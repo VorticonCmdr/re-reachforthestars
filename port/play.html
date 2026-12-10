@@ -32,6 +32,18 @@
       padding: 8px 14px; font: inherit; cursor: pointer;
     }
     button.file:hover { background: #26335a; }
+    #opts { display: none; margin: 16px; max-width: 620px; width: calc(100% - 32px); background: #10131d; border: 1px solid #222a40; border-radius: 12px; padding: 20px 22px; }
+    #opts h2 { margin: 0 0 4px; font-size: 15px; color: #e6ebf5; }
+    #opts .sub { color: #7f8aa3; font-size: 12px; margin: 0 0 14px; }
+    #opts fieldset { border: 1px solid #222a40; border-radius: 8px; margin: 0 0 14px; padding: 10px 14px; }
+    #opts legend { color: #ffb547; font-size: 12px; padding: 0 6px; }
+    #opts .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+    #opts label { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: #c7d0e0; cursor: pointer; }
+    #opts .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    #opts select, #opts input[type=number] { background: #1b2030; color: #e6ebf5; border: 1px solid #334066; border-radius: 6px; padding: 4px 8px; font: inherit; }
+    #opts .start { background: #ffb547; color: #1a1300; border: 0; border-radius: 8px; padding: 10px 20px; font: inherit; font-weight: 650; cursor: pointer; }
+    #opts .start:hover { background: #ffc569; }
+    #opts.tut fieldset.rules, #opts.tut fieldset.foes { opacity: .4; pointer-events: none; }
     #stage { display: none; flex-direction: column; align-items: center; padding: 8px 0 28px; }
     #screen-wrap { background: #000; padding: 10px; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
     canvas { display: block; }
@@ -56,12 +68,51 @@
     <p id="status" class="" style="margin-top:14px"></p>
   </div>
 
+  <div id="opts">
+    <h2>New game</h2>
+    <p class="sub">Choose the rules, then start. (The tutorial is a fixed scripted game.)</p>
+    <fieldset class="type">
+      <legend>Game</legend>
+      <div class="row">
+        <label><input type="checkbox" id="o-tutorial" /> Tutorial game</label>
+        <span style="margin-left:auto"></span>
+        <label>Game length <input type="number" id="o-length" value="40" min="5" max="400" style="width:72px" /> turns</label>
+      </div>
+    </fieldset>
+    <fieldset class="foes">
+      <legend>Opponents</legend>
+      <div class="row">
+        <label>Three computer players at difficulty
+          <select id="o-level"><option value="0" selected>Beginner</option><option value="1">Experienced</option><option value="2">Veteran</option></select>
+        </label>
+      </div>
+    </fieldset>
+    <fieldset class="rules">
+      <legend>Optional rules</legend>
+      <div class="grid">
+        <label><input type="checkbox" id="o-advanced" /> Advanced Rules</label>
+        <label><input type="checkbox" id="o-taskforce" checked /> Task Force set up</label>
+        <label><input type="checkbox" id="o-novas" /> Novas</label>
+        <label><input type="checkbox" id="o-disasters" /> Natural Disasters</label>
+        <label><input type="checkbox" id="o-xeno" /> Xenophobes</label>
+        <label><input type="checkbox" id="o-debris" /> Solar Debris effects</label>
+        <label><input type="checkbox" id="o-randommap" /> Random star map</label>
+        <label><input type="checkbox" id="o-autoexp" /> Automatic explorer move</label>
+        <label><input type="checkbox" id="o-hiddenvp" /> Hidden victory points</label>
+        <label><input type="checkbox" id="o-enhvet" /> Enhanced Veterans</label>
+        <label><input type="checkbox" id="o-varvp" /> Variable victory points</label>
+      </div>
+    </fieldset>
+    <button class="start" id="o-start">Start game →</button>
+  </div>
+
   <div id="stage">
     <div id="screen-wrap"></div>
     <div id="help">
-      <b>Arrow keys</b> move the cursor across the galaxy · <b>Enter</b> inspects the star ·
-      <b>T</b> twinkle · the viewport scrolls as you reach the edges.
-      <div style="margin-top:6px">Early build: new standard game, galaxy map. Production, fleets and combat are coming.</div>
+      <b>Arrows</b> move the cursor · <b>Enter</b> inspect a star / open fleet or production ·
+      <b>S</b> status reports · <b>F</b> file (save/restore) · <b>X</b> auto-explore ·
+      <b>E</b> end turn · <b>A</b> auto turn.
+      <div style="margin-top:6px">In production: digits set orders, <kbd>A</kbd> advice, <kbd>N</kbd>/<kbd>P</kbd> planet, <kbd>E</kbd> end. In the fleet window: move the cursor to order; <kbd>Tab</kbd> edit ships, <kbd>N</kbd> new TF, <kbd>C</kbd> colonise, <kbd>Esc</kbd> close.</div>
     </div>
   </div>
 

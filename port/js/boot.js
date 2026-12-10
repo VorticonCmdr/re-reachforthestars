@@ -26,21 +26,61 @@ async function tryServer() {
   return null;
 }
 
-async function start(files) {
-  try {
-    assets = buildAssets(files);
-  } catch (e) { setStatus(e.message, true); return; }
+// After files load, present the new-game options panel.
+function showOpts(files) {
+  try { assets = buildAssets(files); }
+  catch (e) { setStatus(e.message, true); return; }
   if (!assets.hasBaseFont) setStatus('Loaded (note: HGC.FNT missing — text 0x00–0x7F will be blank).');
+  dropEl.style.display = 'none';
+  const optsEl = $('opts'); optsEl.style.display = 'block';
+  const tut = $('o-tutorial');
+  const sync = () => optsEl.classList.toggle('tut', tut.checked);
+  tut.addEventListener('change', sync); sync();
+  $('o-start').addEventListener('click', () => {
+    const opts = {
+      tutorial: tut.checked,
+      length: Math.max(5, Math.min(400, parseInt($('o-length').value, 10) || 40)),
+      level: parseInt($('o-level').value, 10),
+      advanced: $('o-advanced').checked, taskForce: $('o-taskforce').checked,
+      novas: $('o-novas').checked, disasters: $('o-disasters').checked,
+      xeno: $('o-xeno').checked, debris: $('o-debris').checked,
+      randomMap: $('o-randommap').checked, autoExp: $('o-autoexp').checked,
+      hiddenVp: $('o-hiddenvp').checked, enhVet: $('o-enhvet').checked,
+      variableVp: $('o-varvp').checked,
+    }, _ = optsEl.style.display = 'none';
+    start(assets, opts);
+  }, { once: true });
+}
 
+function start(a, opts) {
+  assets = a;
   scr = new Screen(COLS, ROWS, assets, 2);
   win.attachScreen(scr);
   $('screen-wrap').appendChild(scr.canvas);
-  dropEl.style.display = 'none';
   stageEl.style.display = 'flex';
 
   S = createState(assets, { seed: (Date.now() & 0x7fffffff) || 1 });
-  // Player 1 is the human (level 3); players 2-4 are Beginner computer players.
-  newGame(S, { levels: [3, 2, 2, 2], advanced: false });
+  if (opts.tutorial) {
+    // Tutorial: the fixed seed (srand 23) + standard home placement reproduce
+    // the known map (player 1 -> Furud, player 2 -> Megrez). No task force.
+    newGame(S, { levels: [3, 2, 2, 2], tutorial: true });
+  } else {
+    // Player 1 is the human (level 3); the three opponents play at the chosen
+    // difficulty (0 Beginner / 1 Experienced / 2 Veteran).
+    const levels = [3, opts.level, opts.level, opts.level];
+    newGame(S, {
+      levels, advanced: opts.advanced, taskForce: opts.taskForce,
+      randomMap: opts.randomMap, variableVp: opts.variableVp,
+    });
+    S.options[1] = opts.novas ? 1 : 0;
+    S.options[2] = opts.disasters ? 1 : 0;
+    S.options[3] = opts.xeno ? 1 : 0;
+    S.options[4] = opts.debris ? 1 : 0; S.debris = S.options[4];
+    S.options[7] = opts.autoExp ? 1 : 0;
+    S.options[8] = opts.hiddenVp ? 1 : 0;
+    S.options[9] = opts.enhVet ? 1 : 0;
+    S.game_len = opts.length;
+  }
   const home = S.stars[S.players[1].home];
   S.cursor_col = home.y; S.cursor_row = home.x;   // y = column axis, x = row axis
   S.cur_star = S.players[1].home;
@@ -140,15 +180,15 @@ dropEl.addEventListener('drop', async (e) => {
   setStatus('Reading files…');
   const files = await loadFromDrop(e.dataTransfer);
   if (!files.has('RFTS.EXE')) return setStatus('No RFTS.EXE found in what you dropped.', true);
-  start(files);
+  showOpts(files);
 });
 $('pickbtn').addEventListener('click', () => $('file-input').click());
 $('file-input').addEventListener('change', async (e) => {
   setStatus('Reading files…');
   const files = await loadFromDrop(e.target.files);
   if (!files.has('RFTS.EXE')) return setStatus('No RFTS.EXE found in that folder.', true);
-  start(files);
+  showOpts(files);
 });
 
 // Auto-load from ../game/ when the dev server serves it.
-tryServer().then((files) => { if (files) start(files); });
+tryServer().then((files) => { if (files) showOpts(files); });
