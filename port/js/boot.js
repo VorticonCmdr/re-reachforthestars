@@ -6,6 +6,7 @@ import { createState, newGame, MAP_ROWS, MAP_COLS, SPEC_NAMES, PLANET_CLASS } fr
 import { drawMap, ensureVisible, starAtCursor } from './mapview.js';
 import * as win from './win.js';
 import { createShell } from './shell.js';
+import { save_bytes, load_bytes } from './save.js';
 
 const $ = (id) => document.getElementById(id);
 const dropEl = $('drop'), stageEl = $('stage'), statusEl = $('status');
@@ -46,6 +47,30 @@ async function start(files) {
   S.cur_star = S.players[1].home;
   ensureVisible(S, MAP_VIEW);
   shell = createShell(S, scr, redraw);
+
+  // Save/Restore: the DOS file I/O becomes a browser download / file-pick.
+  S.hooks.save_game = () => {
+    const bytes = save_bytes(S);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'RFTS.RFS'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  S.hooks.restore_game = () => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.RFS,.rfs,application/octet-stream';
+    inp.addEventListener('change', async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      if (load_bytes(S, bytes)) {
+        const h = S.stars[S.players[1].home];
+        S.cursor_col = h.y; S.cursor_row = h.x;
+        ensureVisible(S, MAP_VIEW);
+        redraw();
+      }
+    });
+    inp.click();
+  };
 
   window.addEventListener('keydown', onKey);
   window.S = S; // handy for debugging in the console

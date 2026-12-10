@@ -295,6 +295,73 @@ export function fleet_setships(S, type, count, delta) {
   }
 }
 
+// ---- fleet management / movement (fleet.c) --------------------------------
+
+// fleets_init -- clear every fleet and the per-star index.
+export function fleets_init(S) {
+  for (let s = 1; s < 108; s++) S.fleets[s].owner = 0;
+  for (let s = 0; s < 54; s++) for (let p = 1; p < 5; p++) S.starfleet[s][p] = 0;
+}
+
+// fleets_reindex -- rebuild g_starfleet from the idle (state 0) fleets.
+export function fleets_reindex(S) {
+  for (let s = 0; s < 54; s++) for (let p = 1; p < 5; p++) S.starfleet[s][p] = 0;
+  for (let s = 1; s < 108; s++)
+    if (S.fleets[s].owner > 0 && S.fleets[s].state === 0)
+      S.starfleet[S.fleets[s].star][S.fleets[s].owner] = s;
+}
+
+// stars_update_seen -- any star with one of a player's fleets becomes "seen".
+export function stars_update_seen(S) {
+  for (let s = 0; s < 54; s++) for (let p = 1; p < 5; p++)
+    if (S.starfleet[s][p] > 0) S.stars[s].seen[p] = 1;
+}
+
+// fleets_move -- advance every moving fleet toward its destination. dest >= 0
+// is a star (travel fleet_speed hex steps, arriving == merge via fleet_add);
+// dest < 0 is a transport landing on planet (-dest-1) of its current star.
+export function fleets_move(S) {
+  for (let player = 1; player < 5; player++) {
+    for (let i = 1; i < 108; i++) {
+      const F = S.fleets[i];
+      if (F.owner !== player) continue;
+      if (F.state === 1) F.state = 2;
+      if (F.state !== 2) continue;
+      if (F.dest >= 0) {
+        let hit = 0;
+        const steps = fleet_speed(S, i);
+        for (let step = 0; step < steps && !hit; step++) {
+          hex_step(S, F, star_dir(S, F, S.stars[F.dest]));
+          if (S.grid[F.y][F.x] >= 55 && S.debris) hit = 1;
+          else if (S.grid[F.y][F.x] === F.dest) {
+            F.owner = 0;
+            fleet_add(S, F.dest, player, F.ships[0], F.ships[1], F.ships[2], F.ships[3], F.ships[4], F.ships[5], 1);
+            hit = 1;
+          }
+        }
+      } else {
+        let planet = -F.dest - 1 + S.stars[F.star].first_planet;
+        const P = S.planets[planet];
+        if (P.orig_owner === player) {
+          P.pop_cur += F.ships[1];
+          if (S.plans && S.plans[planet]) S.plans[planet].service += F.ships[1];
+        } else if (P.pop_cur === 0) {
+          P.pop_cur = F.ships[1];
+          if (S.plans && S.plans[planet]) S.plans[planet].service = P.pop_cur;
+          P.owner = player; P.orig_owner = player;
+          S.players[player].home = P.star;
+        } else {
+          if (S.options[10]) P.armies += F.ships[1]; else P.pdbs += F.ships[1];
+          P.owner = player;
+          S.players[player].home = P.star;
+        }
+        F.owner = 0;
+      }
+    }
+    uiHook(S, 'stars_redraw');   // the C delays 33ms and repaints per player
+  }
+}
+
 /*
  * Hand-traced self-tests (not executed), with core.js's oddCol/hexDist:
  *

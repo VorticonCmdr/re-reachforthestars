@@ -12,6 +12,10 @@ import * as win from './win.js';
 import * as sysrep from './sysrep.js';
 import * as report from './report.js';
 import * as prod from './prod.js';
+import * as ai from './ai.js';
+import * as fleetui from './fleetui.js';
+import { fleets_reindex } from './fleet.js';
+import { gridInit } from './core.js';
 
 // ---- main.c presence helpers (0000:2347 / 0000:23C9) --------------------
 export function player_at(S, p, s) {
@@ -66,10 +70,27 @@ export function createShell(S, scr, requestRedraw) {
     // sys_draw/sys_mark paint the system panel *beside* another window (prod,
     // combat). Cosmetic; left as no-ops until that layout is ported.
     sys_draw: () => {}, sys_mark: () => {},
-    fleet_row,
-    // main.c event queue + window close; AI + sound. No-ops until wired.
-    ev_push: () => {}, wins_close: () => {}, ai_produce: () => {},
-    ai_turn: () => {}, ai_scouts: () => {}, ai_fleets: () => {},
+    fleet_row: (s, ...a) => fleetui.fleet_row(s, ...a),
+    // the computer players (ai.c)
+    ai_produce: (s, pl) => ai.ai_produce(s, pl),
+    ai_turn: (s, p) => ai.ai_turn(s, p),
+    ai_scouts: (s, p) => ai.ai_scouts(s, p),
+    ai_fleets: (s, p) => ai.ai_fleets(s, p),
+    ai_combat: (s) => ai.ai_combat(s),
+    ai_attack: (s, star, p) => ai.ai_attack(s, star, p),
+    ai_hit: (s, atk, vic, pl) => ai.ai_hit(s, atk, vic, pl),
+    ai_done: () => {},
+    // fleet-window UI (fleetui.js), used by combat's withdraw/planets branch
+    fleet_open: (s) => fleetui.fleet_open(s),
+    fleets_gather: (s) => fleetui.fleets_gather(s),
+    fleets_cancel: (s) => fleetui.fleets_cancel(s),
+    // main.c event queue + window close; still no-ops until the turn cycle.
+    ev_push: () => {}, wins_close: () => {},
+    view_refresh: () => requestRedraw(), idle_hook: () => {},
+    buzz: () => {}, sfx_blip: () => {}, sfx_call: () => {}, sfx_steps: () => {},
+    sfx_double_buzz: () => {}, kbd_flush: () => {}, win_focus: () => {},
+    col_raise_sys: () => {}, col_raise_fleet: () => {},
+    sys_hilite: (s, pl) => sysrep.sys_hilite && sysrep.sys_hilite(s, pl),
     map_goto: (s, star, centre) => mapGoto(star, centre),
     star_select: (s, open) => starSelect(open),
     cursor_show: () => {}, cursor_hide: () => {},  // the redraw draws the cursor
@@ -85,6 +106,11 @@ export function createShell(S, scr, requestRedraw) {
     hook_ready: () => {}, hook_hline: () => {}, page_lists: () => {}, page_set: () => {},
     win_raise: (s, w) => { win.winUnlink(w); win.pushWindow(w); win.winSelect(w); },
     win_raise2: (s, w) => { win.winUnlink(w); win.pushWindow(w); win.winSelect(w); },
+    // save/restore (save.js): rebuild derived tables after a load.
+    grid_init: (s) => gridInit(s),
+    fleets_reindex: (s) => fleets_reindex(s),
+    err_box: () => {}, busy_show: () => {}, busy_close: () => {},
+    planet_kill: (s, pl) => prod.planet_kill(s, pl),
   };
 
   // ---- map navigation plumbing (subset of map.c map_goto) ----
@@ -168,8 +194,9 @@ export function createShell(S, scr, requestRedraw) {
   }
   function openFileMenu() {
     runMenu('File Menu', CB_ROW - 5, 1, [
-      { label: 'Save / Restore…', run: () => flash('Save & restore arrive with the save/AI wave.') },
-      { label: 'End Game', run: () => flash('End Game arrives with the AI wave.') },
+      { label: 'Save Game', run: () => { if (S.hooks.save_game) S.hooks.save_game(S); } },
+      { label: 'Restore Game', run: () => { if (S.hooks.restore_game) S.hooks.restore_game(S); } },
+      { label: 'End Game', run: () => flash('End Game arrives with the turn cycle.') },
     ]);
   }
 
@@ -223,9 +250,9 @@ export function createShell(S, scr, requestRedraw) {
       const label = cb[0];
       if (label === 'File') openFileMenu();
       else if (label === 'Status') openStatusMenu();
-      else if (label === 'AutoExp') flash('Auto-explore arrives with the AI wave.');
-      else if (label === 'EndTurn') flash('End-of-turn processing arrives with the AI wave.');
-      else if (label === 'AutoTurn') flash('Auto Turn arrives with the AI wave.');
+      else if (label === 'AutoExp') { ai.ai_scouts(S, S.cur_player); flash('Auto-Explore: scouts dispatched.'); requestRedraw(); }
+      else if (label === 'EndTurn') flash('End Turn (full turn cycle) arrives in the next wave.');
+      else if (label === 'AutoTurn') flash('Auto Turn arrives in the next wave.');
       return true;
     }
     if (key === 'Enter') { starSelect(1); requestRedraw(); return true; }
