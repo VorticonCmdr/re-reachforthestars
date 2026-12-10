@@ -5,14 +5,34 @@ reconstructed C in `../reconstruction/src/*.c`; assets are read from the
 player's own game files like the viewer. This file is the shared contract every
 ported module must follow so the modules integrate.
 
+## Status
+Feature-complete and playable end to end: galaxy map, star-system and the four
+status reports, interactive production, fleets (orders, task forces, colonise/
+invade), space & planet combat, the computer players, the full turn cycle,
+save/load, sound, the optional rules (novas, disasters, xenophobes, …) and a
+new-game options screen. All logic is translated from the reconstructed C and
+verified headlessly against the real game assets.
+
 ## Layout
 - `js/core.js` — state model, RNG, hex geometry, data tables, galaxy/game
-  generation. **Committed, stable.**
+  generation (`newgame.c`). **Committed, stable.**
 - `js/screen.js` — `class Screen` (canvas text-mode cells + original fonts).
-- `js/win.js` — window / menu / item / dialog library (from `win.c` + `asm.asm`).
-- `js/fleet.js` — fleet geometry + management (from `fleet.c`).
+- `js/assets.js` — asset loading (fonts/PCX/EXE tables) from the game files.
+- `js/win.js` — window / menu / item / dialog library (`win.c` + `asm.asm`).
 - `js/mapview.js` — hex-map rendering (subset of `map.c`).
-- `js/boot.js` — loader + main shell wiring.
+- `js/fleet.js` — fleet geometry + movement/management (`fleet.c`).
+- `js/fleetui.js` — the fleet window + orders (`fleet.c` UI).
+- `js/sysrep.js` — star-system report (`sysrep.c`).
+- `js/report.js` — exploration / task / VP / full-map + status views (`report.c`).
+- `js/prod.js` — production window + economic turn (`prod.c`).
+- `js/combat.js` — space/planet combat, bombardment, invasion (`combat.c`).
+- `js/colony.js` — colonise / invade dialog (`colony.c`).
+- `js/ai.js` — the computer players (`ai.c`).
+- `js/turn.js` — turn cycle, movement, novas, xenophobes, scoring (`main.c`).
+- `js/save.js` — byte-exact `.RFS` save / load (`save.c`).
+- `js/sound.js` — PC-speaker sound effects (`sfx.c`) via WebAudio.
+- `js/shell.js` — integration layer: command bar, menus, overlays, turn driver.
+- `js/boot.js` — loader page, new-game options, render loop, key routing.
 
 ## State
 One mutable `S` object (`core.createState`). Plain objects mirror the C structs
@@ -50,16 +70,16 @@ callers, e.g. `opt_dialog` checks `== 12`). Keys reach it via `handleKey(key)`
 (string keys: 'ArrowUp/Down/Left/Right','Enter','Escape',' ','Backspace','Tab',
 single chars). `await winDialog(...)` instead of looping.
 
-## Cross-module calls not yet ported: `S.hooks`
-When your module calls into a module that isn't ported yet (map.c rendering,
-sfx.c sounds, main.c helpers, ai.c, save.c), route the call through an optional
-dispatcher so the module stays decoupled and testable:
+## Cross-module calls: `S.hooks`
+Modules stay decoupled by routing cross-cutting calls (map redraw/goto, sounds,
+main.c helpers) through an optional dispatcher rather than importing each other:
 ```js
 function hook(S, name, ...args) { const h = S.hooks && S.hooks[name]; return h ? h(S, ...args) : undefined; }
 ```
-Call e.g. `hook(S, 'map_goto', star, 1)`. Do **not** import not-yet-ported
-modules. In your final report, list every hook name you used and its intended
-behaviour, so the integrator can wire real implementations.
+Call e.g. `hook(S, 'map_goto', star, 1)`. `shell.js` installs the real
+implementations in `S.hooks` at startup; an unwired hook is a safe no-op, so a
+module runs standalone in tests. When adding a module, list every hook name it
+uses so the shell can wire it.
 
 ## Fidelity
 Translate control flow and integer math faithfully (use `| 0` / `Math.trunc`
