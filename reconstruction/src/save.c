@@ -8,7 +8,7 @@
 #include "rfts.h"
 
 char *g_savename = "01234567.RFS";  /* save_name_set overwrites the 8 digits */
-int g_1662 = 0;
+int g_have_savename = 0;
 
 /* 1BFD:0007 -- write the game to g_savename */
 void game_save()
@@ -29,16 +29,16 @@ void game_save()
         && write(fd0, g_players, 0x6e) != -1
         && write(fd0, g_ai, 0x82) != -1
         && write(fd0, g_fleets, 0x948) != -1
-        && write(fd0, g_marks, 0xc) != -1
+        && write(fd0, g_xeno, 0xc) != -1
         && write(fd0, g_options, 0x18) != -1
         && write(fd0, g_costs, 0x3e) != -1
         && write(fd0, g_speed, 0xc) != -1
-        && write(fd0, &g_587E, 2) != -1
-        && write(fd0, &g_2AB4, 2) != -1
-        && write(fd0, &g_03F8, 2) != -1
-        && write(fd0, &g_5B78, 2) != -1
+        && write(fd0, &g_turn, 2) != -1
+        && write(fd0, &g_init_rps, 2) != -1
+        && write(fd0, &g_game_len, 2) != -1
+        && write(fd0, &g_prod_turn, 2) != -1
         && write(fd0, &g_cur_player, 2) != -1
-        && write(fd0, &g_587C, 2) != -1) {
+        && write(fd0, &g_ovw_check, 2) != -1) {
         i = 1;
         do {
             lenv = str_len2(g_names[i]) + 1;
@@ -68,7 +68,7 @@ char *msg, *detail;
 
     if (g_winlist == &g_busywin)
         win_close(&g_busywin);
-    g_1662 = 0;
+    g_have_savename = 0;
     if (detail == 0) {
         detail = strerror(0);
         for (i = 0; detail[i] != '\n'; i++)
@@ -99,16 +99,16 @@ void game_save_as()
     char *name;
 
     disk_prompt(0);
-    name = g_31E2;
+    name = g_savebase;
     if ((r2 = file_choose(&name, "*.RFS")) >= 0) {
         if (r2) {
             free(name);
-            g_1662 = 0;
+            g_have_savename = 0;
             err_box("Error accessing directory", "");
         } else {
-            free(g_31E2);
-            g_31E2 = name;
-            g_1662 = 1;
+            free(g_savebase);
+            g_savebase = name;
+            g_have_savename = 1;
             save_name_set();
             game_save();
         }
@@ -131,42 +131,42 @@ void game_restore()
     char *names;
 
     disk_prompt(0);
-    names = g_31E2;
+    names = g_savebase;
     if ((r0 = file_choose(&names, "*.RFS")) >= 0) {
         if (r0) {
             free(names);
-            g_1662 = 0;
+            g_have_savename = 0;
             err_box("Error accessing directory", "");
         } else {
-            free(g_31E2);
-            g_31E2 = names;
-            g_1662 = 1;
+            free(g_savebase);
+            g_savebase = names;
+            g_have_savename = 1;
             save_name_set();
             game_load();
             if (g_idle_hook_on) {
-                g_2E54 = 0;
+                g_plan_shown = 0;
                 wins_close();
                 page_lists(0);
                 page_set(0);
                 stars_redraw();
                 ai_done();
                 /* adv is never set: the windows are rebuilt at random */
-                if (adv != g_5162) {
-                    win_close(g_2F0C);
+                if (adv != g_advanced) {
+                    win_close(g_planwin);
                     plan_open();
                     win_close(g_fleetwin);
                     fleet_init();
                 }
                 opt_items();
                 win_drawitems(g_optwin);
-                win_close(g_2D74);
+                win_close(g_costwin);
                 costs_window(0);
-                win_drawitems(g_2D74);
-                win_unlink(g_2D74);
-                win_close(g_2D94);
+                win_drawitems(g_costwin);
+                win_unlink(g_costwin);
+                win_close(g_movewin);
                 moves_window(0);
-                win_drawitems(g_2D94);
-                win_unlink(g_2D94);
+                win_drawitems(g_movewin);
+                win_unlink(g_movewin);
             }
         }
     }
@@ -179,7 +179,7 @@ void save_name_set()
     register int i;
 
     for (i = 0; i < 8; i++)
-        g_savename[i] = g_31E2[i];
+        g_savename[i] = g_savebase[i];
 }
 
 /* 1BFD:05F7 -- read the game from g_savename */
@@ -204,16 +204,16 @@ void game_load()
             && read(fd0, g_players, 0x6e) != -1
             && read(fd0, g_ai, 0x82) != -1
             && read(fd0, g_fleets, 0x948) != -1
-            && read(fd0, g_marks, 0xc) != -1
+            && read(fd0, g_xeno, 0xc) != -1
             && read(fd0, g_options, 0x18) != -1
             && read(fd0, g_costs, 0x3e) != -1
             && read(fd0, g_speed, 0xc) != -1
-            && read(fd0, &g_587E, 2) != -1
-            && read(fd0, &g_2AB4, 2) != -1
-            && read(fd0, &g_03F8, 2) != -1
-            && read(fd0, &g_5B78, 2) != -1
-            && read(fd0, &g_58DC, 2) != -1
-            && read(fd0, &g_587C, 2) != -1) {
+            && read(fd0, &g_turn, 2) != -1
+            && read(fd0, &g_init_rps, 2) != -1
+            && read(fd0, &g_game_len, 2) != -1
+            && read(fd0, &g_prod_turn, 2) != -1
+            && read(fd0, &g_resume_player, 2) != -1
+            && read(fd0, &g_ovw_check, 2) != -1) {
             i = 1;
             do {
                 if (read(fd0, &lenv, 2) == -1)
@@ -225,11 +225,11 @@ void game_load()
             if (i == 5) {
                 close(fd0);
                 if (ver < 8)
-                    g_1662 = 0;
+                    g_have_savename = 0;
                 grid_init();
                 fleets_reindex();
-                g_2AB6 = 1;
-                g_61DA = 1;
+                g_end_turn = 1;
+                g_restored = 1;
                 win_close(&g_busywin);
                 return;
             }
@@ -313,10 +313,10 @@ void config_load()
         printf("Setup file created by incompatible version of RFTS");
     else if (read(fd, &g_card, 1) != -1
              && read(fd, &g_2AAC, 1) != -1
-             && read(fd, &g_3296, 1) != -1
-             && read(fd, &g_5804, 1) != -1
+             && read(fd, &g_mono, 1) != -1
+             && read(fd, &g_video_flags, 1) != -1
              && read(fd, &g_sound_on, 2) != -1
-             && read(fd, &g_5AFC, 2) != -1
+             && read(fd, &g_twinkle_on, 2) != -1
              && read(fd, &len0, 2) != -1
              && (g_savedir = malloc(len0), read(fd, g_savedir, len0) != -1)) {
         close(fd);

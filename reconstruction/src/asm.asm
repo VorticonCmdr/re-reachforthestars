@@ -30,10 +30,10 @@ _DATA	segment word public 'DATA'
 	extrn	_g_2956:byte
 	extrn	_g_2AAC:byte
 	extrn	_g_2D96:word
-	extrn	_g_3296:byte
+	extrn	_g_mono:byte
 	extrn	_g_32D0:word
 	extrn	_g_44D2:word
-	extrn	_g_5804:byte
+	extrn	_g_video_flags:byte
 	extrn	_g_card:byte
 	extrn	_g_curwin:word
 	extrn	_g_flags_0F5C:byte
@@ -1366,7 +1366,7 @@ L23FD:
 	cmp	byte ptr [bp+6], 1
 	je	L242D
 	mov	si, offset DGROUP:crtc_cga_g
-	test	byte ptr _g_5804, 2
+	test	byte ptr _g_video_flags, 2
 	je	L2410
 	mov	si, offset DGROUP:crtc_cga_gc
 L2410:
@@ -1375,7 +1375,7 @@ L2410:
 	je	L241D
 	mov	ax, 102Ah
 L241D:
-	test	byte ptr _g_5804, 4
+	test	byte ptr _g_video_flags, 4
 	je	L2426
 	or	al, 4
 L2426:
@@ -1386,7 +1386,7 @@ L2426:
 	ret
 L242D:
 	mov	si, offset DGROUP:crtc_cga_t
-	test	byte ptr _g_5804, 2
+	test	byte ptr _g_video_flags, 2
 	je	L243A
 	mov	si, offset DGROUP:crtc_cga_tc
 L243A:
@@ -1399,7 +1399,7 @@ L243F:
 	cmp	byte ptr [bp+6], 1
 	je	L24B9
 	mov	si, offset DGROUP:crtc_tdy_g
-	test	byte ptr _g_5804, 2
+	test	byte ptr _g_video_flags, 2
 	je	L2458
 	mov	si, offset DGROUP:crtc_tdy_gc
 L2458:
@@ -1443,7 +1443,7 @@ L2476:
 	mov	ax, 1Bh
 L24A6:
 	mov	cx, 0Eh
-	test	byte ptr _g_5804, 4
+	test	byte ptr _g_video_flags, 4
 	je	L24B2
 	or	al, 4
 L24B2:
@@ -1454,7 +1454,7 @@ L24B2:
 	ret
 L24B9:
 	mov	si, offset DGROUP:crtc_tdy_t
-	test	byte ptr _g_5804, 2
+	test	byte ptr _g_video_flags, 2
 	je	L24C6
 	mov	si, offset DGROUP:crtc_tdy_tc
 L24C6:
@@ -1564,7 +1564,7 @@ L2556:
 	inc	ah
 	dec	dx
 	loop	L2556
-	test	byte ptr _g_5804, 1
+	test	byte ptr _g_video_flags, 1
 	jne	L2570
 	mov	dx, 3DAh
 L256B:
@@ -1613,7 +1613,7 @@ put_cga:
 	push	es
 	les	di, dword ptr cell_ptr
 	add	word ptr cell_ptr, 2
-	test	byte ptr _g_3296, 1
+	test	byte ptr _g_mono, 1
 	je	L25C1
 	and	ah, 8Fh
 	or	ah, 7
@@ -1855,7 +1855,7 @@ put_text:
 L276D:
 	les	di, dword ptr cell_ptr
 	add	word ptr cell_ptr, 2
-	test	byte ptr _g_3296, 1
+	test	byte ptr _g_mono, 1
 	je	L278C
 	and	ah, 8Fh
 	or	ah, 7

@@ -12,7 +12,7 @@
 
 
 /* 12DD:000E -- 1 for odd columns, which are shifted down half a hex */
-int odd_row(n)
+int odd_col(n)
 int n;
 {
     return n / 2 * 2 != n;
@@ -22,17 +22,17 @@ int n;
 void hex_putc(c, hx, hy, attr)
 int c, hx, hy, attr;
 {
-    hy += odd_row(hx) + hy;
+    hy += odd_col(hx) + hy;
     hx *= 2;
     if (g_mapwin->view.left <= hx && hy + 1 >= g_mapwin->view.top
-        && hx + 1 < g_mapwin->view.right && hy < g_31EA) {
+        && hx + 1 < g_mapwin->view.right && hy < g_map_lines) {
         if (g_mapwin->view.top <= hy) {
             gotoxy(hx, hy);
             win_putca(c++, attr);
             win_putca(c++, attr);
         } else
             c += 2;
-        if (++hy < g_31EA) {
+        if (++hy < g_map_lines) {
             gotoxy(hx, hy);
             win_putca(c++, attr);
             win_putca(c, attr);
@@ -44,16 +44,16 @@ int c, hx, hy, attr;
 void hex_blank(hx, hy)
 int hx, hy;
 {
-    hy += odd_row(hx) + hy;
+    hy += odd_col(hx) + hy;
     hx *= 2;
     if (g_mapwin->view.left <= hx && hy + 1 >= g_mapwin->view.top
-        && hx + 1 < g_mapwin->view.right && hy < g_31EA) {
+        && hx + 1 < g_mapwin->view.right && hy < g_map_lines) {
         if (g_mapwin->view.top <= hy) {
             gotoxy(hx, hy);
             win_putca(' ', 7);
             win_putca(' ', 7);
         }
-        if (++hy < g_31EA) {
+        if (++hy < g_map_lines) {
             gotoxy(hx, hy);
             win_putca(' ', 7);
             win_putca(' ', 7);
@@ -69,12 +69,12 @@ int hx, hy, star, mask, ch;
 {
     int attrs[4], charss[4], i, attr;
 
-    hy += odd_row(hx) + hy;
+    hy += odd_col(hx) + hy;
     hx *= 2;
     if (ch == 0)
-        ch = g_starglyph[g_starclass[star]][g_44D8[star]];
+        ch = g_starglyph[g_starclass[star]][g_twinkle_frame[star]];
     else if (ch == 0xce)
-        ch += g_44D8[star] * 4;
+        ch += g_twinkle_frame[star] * 4;
     attr = g_starattr[g_starclass[star]];
     for (i = 0; i < 2; i++) {
         if (mask & 1) {
@@ -98,13 +98,13 @@ int hx, hy, star, mask, ch;
         i++;
     }
     if (g_mapwin->view.left <= hx && hy + 1 >= g_mapwin->view.top
-        && hx + 1 < g_mapwin->view.right && hy < g_31EA) {
+        && hx + 1 < g_mapwin->view.right && hy < g_map_lines) {
         if (g_mapwin->view.top <= hy) {
             gotoxy(hx, hy);
             win_putca(charss[0], attrs[0]);
             win_putca(charss[1], attrs[1]);
         }
-        if (++hy < g_31EA) {
+        if (++hy < g_map_lines) {
             gotoxy(hx, hy);
             win_putca(charss[2], attrs[2]);
             win_putca(charss[3], attrs[3]);
@@ -113,10 +113,10 @@ int hx, hy, star, mask, ch;
 }
 
 /* 12DD:0330 -- draw map hex hx, hy (absolute) with mark kind: a star is
- * drawn framed (0xDA) when flag is set; elsewhere flag -1 restores the
- * saved cells, any other flag draws the mark glyphs over them */
-void map_cell(hx, hy, flag, kind)
-int hx, hy, flag, kind;
+ * drawn framed (0xDA) when planned is set; elsewhere planned -1 restores the
+ * saved cells, any other planned draws the mark glyphs over them */
+void map_cell(hx, hy, planned, kind)
+int hx, hy, planned, kind;
 {
     int dyv, dxv, v;
 
@@ -126,27 +126,27 @@ int hx, hy, flag, kind;
         dyv += 23;
     v = g_grid[hx][hy];
     if (v < 54 && v > -1) {
-        if (flag)
-            flag = 0xda;
-        star_draw(dxv, dyv, v, 0, flag);
+        if (planned)
+            planned = 0xda;
+        star_draw(dxv, dyv, v, 0, planned);
         return;
     }
-    if (flag)
-        flag = 0xda;
-    else if ((flag = v) >= 55)
-        flag = 0xe2;
-    dyv += odd_row(dxv) + dyv;
+    if (planned)
+        planned = 0xda;
+    else if ((planned = v) >= 55)
+        planned = 0xe2;
+    dyv += odd_col(dxv) + dyv;
     dxv *= 2;
-    if (flag == -1) {
+    if (planned == -1) {
         if (g_mapwin->view.left <= dxv && dyv + 1 >= g_mapwin->view.top
-            && dxv + 1 < g_mapwin->view.right && dyv < g_31EA) {
+            && dxv + 1 < g_mapwin->view.right && dyv < g_map_lines) {
             if (g_mapwin->view.top <= dyv) {
                 gotoxy(dxv, dyv);
                 win_putca(g_cellch[kind], g_cellattr[kind]);
                 gotoxy(dxv + 1, dyv);
                 win_putca(g_cellch[kind + 1], g_cellattr[kind + 1]);
             }
-            if (++dyv < g_31EA) {
+            if (++dyv < g_map_lines) {
                 gotoxy(dxv, dyv);
                 win_putca(g_cellch[kind + 2], g_cellattr[kind + 2]);
                 gotoxy(dxv + 1, dyv);
@@ -154,21 +154,21 @@ int hx, hy, flag, kind;
             }
         }
     } else if (g_mapwin->view.left <= dxv && dyv + 1 >= g_mapwin->view.top
-               && dxv + 1 < g_mapwin->view.right && dyv < g_31EA) {
+               && dxv + 1 < g_mapwin->view.right && dyv < g_map_lines) {
         if (g_mapwin->view.top <= dyv) {
             gotoxy(dxv, dyv);
             win_getcell(&g_cellch[kind], &g_cellattr[kind]);
-            win_putca(flag++, 7);
+            win_putca(planned++, 7);
             win_getcell(&g_cellch[kind + 1], &g_cellattr[kind + 1]);
-            win_putca(flag++, 7);
+            win_putca(planned++, 7);
         } else
-            flag += 2;
-        if (++dyv < g_31EA) {
+            planned += 2;
+        if (++dyv < g_map_lines) {
             gotoxy(dxv, dyv);
             win_getcell(&g_cellch[kind + 2], &g_cellattr[kind + 2]);
-            win_putca(flag++, 7);
+            win_putca(planned++, 7);
             win_getcell(&g_cellch[kind + 3], &g_cellattr[kind + 3]);
-            win_putca(flag, 7);
+            win_putca(planned, 7);
         }
     }
 }
@@ -182,7 +182,7 @@ void idle_hook()
     int at0, ch, dy0, dxs, c1ap, c1b, c2a, c2bx;
     WINDOW *saved;
 
-    if (g_5AFC) {
+    if (g_twinkle_on) {
         win_current(&saved);
         win_select(g_mapwin);
         if (++g_twinkle >= 54)
@@ -192,16 +192,16 @@ void idle_hook()
         dy0 = g_stars[g_twinkle].x - g_map_y0;
         if (dy0 < -1)
             dy0 += 23;
-        dy0 += odd_row(dxs) + dy0;
+        dy0 += odd_col(dxs) + dy0;
         dxs *= 2;
-        c1ap = g_starglyph[g_starclass[g_twinkle]][g_44D8[g_twinkle]];
-        c2a = g_44D8[g_twinkle] * 4 + 0xce;
-        if (++g_44D8[g_twinkle] >= 3)
-            g_44D8[g_twinkle] = 0;
-        c1b = g_starglyph[g_starclass[g_twinkle]][g_44D8[g_twinkle]];
-        c2bx = g_44D8[g_twinkle] * 4 + 0xce;
+        c1ap = g_starglyph[g_starclass[g_twinkle]][g_twinkle_frame[g_twinkle]];
+        c2a = g_twinkle_frame[g_twinkle] * 4 + 0xce;
+        if (++g_twinkle_frame[g_twinkle] >= 3)
+            g_twinkle_frame[g_twinkle] = 0;
+        c1b = g_starglyph[g_starclass[g_twinkle]][g_twinkle_frame[g_twinkle]];
+        c2bx = g_twinkle_frame[g_twinkle] * 4 + 0xce;
         if (g_mapwin->view.left <= dxs && dy0 + 1 >= g_mapwin->view.top
-            && dxs + 1 < g_mapwin->view.right && dy0 < g_31EA) {
+            && dxs + 1 < g_mapwin->view.right && dy0 < g_map_lines) {
             if (g_mapwin->view.top <= dy0) {
                 gotoxy(dxs, dy0);
                 win_getcell(&ch, &at0);
@@ -220,7 +220,7 @@ void idle_hook()
                 c1ap += 2;
                 c2a += 2;
             }
-            if (++dy0 < g_31EA) {
+            if (++dy0 < g_map_lines) {
                 gotoxy(dxs, dy0);
                 win_getcell(&ch, &at0);
                 if (ch == c1ap++)
@@ -279,7 +279,7 @@ int x, y, star;
 }
 
 /* 12DD:0955 -- draw the whole map, advanced game: star names, and stars
- * out of the player's range dimmed */
+ * lost_vp of the player's range dimmed */
 void map_draw_adv(player, show)
 int player, show;
 {
@@ -289,7 +289,7 @@ int player, show;
 
     win_current(&saved);
     win_select(g_mapwin);
-    g_5142 = 1;
+    g_map_drawn = 1;
     gx_c = g_map_x0;
     if ((gyi = g_map_y0 - 1) < 0)
         gyi += 23;
@@ -323,11 +323,11 @@ int player, show;
             if (col2 >= 0 && row2 > 0) {
                 v2 = g_grid[gx_c][gy2];
                 if (v2 > -1 && v2 < 55) {
-                    if (show && g_5162 && !in_range(v2, player))
-                        g_mapwin->attr = g_44D4;
+                    if (show && g_advanced && !in_range(v2, player))
+                        g_mapwin->attr = g_attr_dim;
                     else
                         g_mapwin->attr = 7;
-                    star_label(col2 * 2 + 1, row2 * 2 + odd_row(col2) - 2, v2);
+                    star_label(col2 * 2 + 1, row2 * 2 + odd_col(col2) - 2, v2);
                 }
             }
             if (++gx_c >= 34)
@@ -343,11 +343,11 @@ int player, show;
             gy2 = 0;
     }
     for (i0 = 0; i0 < 2; i0++)
-        if (g_marks[i0].on)
-            map_cell(g_marks[i0].x, g_marks[i0].y, 1, i0 * 4);
-    g_2F88 = g_map_x0;
-    g_2F86 = g_map_y0;
-    cursor_show(g_2E64, g_2E66);
+        if (g_xeno[i0].on)
+            map_cell(g_xeno[i0].x, g_xeno[i0].y, 1, i0 * 4);
+    g_drawn_x0 = g_map_x0;
+    g_drawn_y0 = g_map_y0;
+    cursor_show(g_cursor_row, g_cursor_col);
     win_select(saved);
 }
 
@@ -359,8 +359,8 @@ int player, show;
     WINDOW *saved;
     int as, v2, mask0, b0, u2, u1;
 
-    g_5142 = 1;
-    if (g_5162) {
+    g_map_drawn = 1;
+    if (g_advanced) {
         map_draw_adv(player, show);
         return;
     }
@@ -397,12 +397,12 @@ int player, show;
             gy = 0;
     }
     for (iv = 0; iv < 2; iv++)
-        if (g_marks[iv].on) {
-            v2 = g_grid[g_marks[iv].x][g_marks[iv].y];
+        if (g_xeno[iv].on) {
+            v2 = g_grid[g_xeno[iv].x][g_xeno[iv].y];
             if (v2 < 54 && v2 > -1)
-                map_cell(g_marks[iv].x, g_marks[iv].y, 1, iv * 4);
+                map_cell(g_xeno[iv].x, g_xeno[iv].y, 1, iv * 4);
         }
-    cursor_show(g_2E64, g_2E66);
+    cursor_show(g_cursor_row, g_cursor_col);
     win_select(saved);
 }
 
@@ -420,12 +420,12 @@ int star, player;
         dx += 34;
     if ((dy = g_stars[star].x - g_map_y0) < 0)
         dy += 23;
-    dy += player / 2 + odd_row(dx) + dy;
+    dy += player / 2 + odd_col(dx) + dy;
     dx *= 2;
     if (player == 1 || player == 2)
         dx++;
     if (g_mapwin->view.left <= dx && g_mapwin->view.top <= dy
-        && g_mapwin->view.right > dx && dy < g_31EA) {
+        && g_mapwin->view.right > dx && dy < g_map_lines) {
         gotoxy(dx, dy);
         win_putca(player + 0xc4, 15);
     }
@@ -453,10 +453,10 @@ void stars_redraw()
             gy = 0;
     }
     for (iv = 0; iv < 2; iv++)
-        if (g_marks[iv].on) {
-            vs = g_grid[g_marks[iv].x][g_marks[iv].y];
+        if (g_xeno[iv].on) {
+            vs = g_grid[g_xeno[iv].x][g_xeno[iv].y];
             if (vs < 54 && vs > -1)
-                map_cell(g_marks[iv].x, g_marks[iv].y, 1, iv * 4);
+                map_cell(g_xeno[iv].x, g_xeno[iv].y, 1, iv * 4);
         }
 }
 
@@ -499,7 +499,7 @@ int y, x;
     if ((dy0 = y - g_map_y0) < 0)
         dy0 += 23;
     visv = dxs >= 0 && dxs < g_map_cols && dy0 >= 1 && dy0 < g_map_rows - 1;
-    dy0 = dy0 * 2 + odd_row(dxs);
+    dy0 = dy0 * 2 + odd_col(dxs);
     dxs *= 2;
     if (visv) {
         gotoxy(dxs, dy0);
@@ -521,8 +521,8 @@ int y, x;
             g_curattr[3] = at0;
         win_putca(ch, attr);
     }
-    if (g_2F8A) {
-        win_select(g_31E6);
+    if (g_fullmap_open) {
+        win_select(g_fullmap);
         gotoxy(x * 2, y);
         win_getcell(&ch, &at0);
         if (at0 < 16)
@@ -546,7 +546,7 @@ int y, x;
     if ((dy = y - g_map_y0) < 0)
         dy += 23;
     vis = dx >= 0 && dx < g_map_cols && dy >= 1 && dy < g_map_rows - 1;
-    dy = dy * 2 + odd_row(dx);
+    dy = dy * 2 + odd_col(dx);
     dx *= 2;
     gotoxy(dx, dy);
     if (vis) {
@@ -560,8 +560,8 @@ int y, x;
         win_getcell(&ch0, &ats);
         win_putca(ch0, ats > 15 && g_curattr[3] ? g_curattr[3] : ats);
     }
-    if (g_2F8A) {
-        win_select(g_31E6);
+    if (g_fullmap_open) {
+        win_select(g_fullmap);
         gotoxy(x * 2, y);
         win_getcell(&ch0, &ats);
         win_putca(ch0, ats > 15 && g_513C ? g_513C : ats);

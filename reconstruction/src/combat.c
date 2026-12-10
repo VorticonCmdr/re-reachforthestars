@@ -25,7 +25,7 @@ void combat_space()
             while (bios_ticks() < ts)
                 idle_hook();
             if (combat_check(star)) {
-                g_2CF0 = 1;
+                g_phase = 1;
                 humanp = 0;
                 for (p = 1; p < 5; p++) {
                     fl0 = g_starfleet[star][p];
@@ -40,14 +40,14 @@ void combat_space()
                         g_combat[p].lost[2] = 0;
                         g_combat[p].lost[3] = 0;
                         g_combat[p].lost[4] = 0;
-                        g_combat[p].out = 0;
+                        g_combat[p].lost_vp = 0;
                         g_combat[p].active = 1;
                         g_combat[p].fleet = fl0;
                         if (g_players[p].tech_b == 3)
                             humanp = 1;
                     } else {
                         g_combat[p].active = 0;
-                        g_combat[p].out = 0;
+                        g_combat[p].lost_vp = 0;
                     }
                 }
                 if (humanp) {
@@ -85,7 +85,7 @@ void combat_space()
         if (drawn)
             star_redraw(star, 1);
     }
-    g_2CF0 = 0;
+    g_phase = 0;
 }
 
 /* 1828:0277 -- a player's fleet alone at a star with enemy planets: a
@@ -98,7 +98,7 @@ void combat_planets()
     register int plp;
     int attackeds;
 
-    g_2CF0 = 5;
+    g_phase = 5;
     for (star = 0; star < 54; star++) {
         if (planet_attackable(star)) {
             g_cur_star = star;
@@ -137,7 +137,7 @@ void combat_planets()
             star_redraw(g_cur_star, 1);
         }
     }
-    g_2CF0 = 0;
+    g_phase = 0;
 }
 
 /* 1828:0454 -- is there a battle at star: two players with warships,
@@ -266,7 +266,7 @@ void combat_round()
             star = g_fleets[g_combat[p].fleet].star;
     if (star > -1)
         for (i = 0; i < 2; i++)
-            if (g_marks[i].on && g_stars[star].x == g_marks[i].y && g_stars[star].y == g_marks[i].x)
+            if (g_xeno[i].on && g_stars[star].x == g_xeno[i].y && g_stars[star].y == g_xeno[i].x)
                 mark0 = 1;
     for (p = 1; p < 5; p++)
         if (g_combat[p].active > 0) {
@@ -312,7 +312,7 @@ void combat_round()
                 if (acc[p] < rnd(100)) {
                     g_combat[p].ships[0]--;
                     g_combat[p].lost[0]++;
-                    g_combat[p].out += 10;
+                    g_combat[p].lost_vp += 10;
                 }
                 if (n > 100)
                     n -= 10;
@@ -326,7 +326,7 @@ void combat_round()
                 if (rnd(100) > 90) {
                     g_combat[p].ships[1]--;
                     g_combat[p].lost[1]++;
-                    g_combat[p].out += 5;
+                    g_combat[p].lost_vp += 5;
                 }
                 if (n > 100)
                     n -= 10;
@@ -340,7 +340,7 @@ void combat_round()
                 if (rnd(100) > 92) {
                     g_combat[p].ships[2]--;
                     g_combat[p].lost[2]++;
-                    g_combat[p].out += 8;
+                    g_combat[p].lost_vp += 8;
                 }
                 if (n > 100)
                     n -= 10;
@@ -354,7 +354,7 @@ void combat_round()
                 if (rnd(100) > 94) {
                     g_combat[p].ships[3]--;
                     g_combat[p].lost[3]++;
-                    g_combat[p].out += 12;
+                    g_combat[p].lost_vp += 12;
                 }
                 if (n > 100)
                     n -= 10;
@@ -368,7 +368,7 @@ void combat_round()
                 if (rnd(100) > 96) {
                     g_combat[p].ships[4]--;
                     g_combat[p].lost[4]++;
-                    g_combat[p].out += 20;
+                    g_combat[p].lost_vp += 20;
                 }
                 if (n > 100)
                     n -= 10;
@@ -381,7 +381,7 @@ void combat_round()
                 if (rnd(100) > 94) {
                     g_combat[p].ships[3]--;
                     g_combat[p].lost[3]++;
-                    g_combat[p].out += 12;
+                    g_combat[p].lost_vp += 12;
                 }
                 if (n > 100)
                     n -= 10;
@@ -394,7 +394,7 @@ void combat_round()
                 if (rnd(100) > 92) {
                     g_combat[p].ships[2]--;
                     g_combat[p].lost[2]++;
-                    g_combat[p].out += 8;
+                    g_combat[p].lost_vp += 8;
                 }
                 if (n > 100)
                     n -= 10;
@@ -407,7 +407,7 @@ void combat_round()
                 if (rnd(100) > 90) {
                     g_combat[p].ships[1]--;
                     g_combat[p].lost[1]++;
-                    g_combat[p].out += 5;
+                    g_combat[p].lost_vp += 5;
                 }
                 if (n > 100)
                     n -= 10;
@@ -420,7 +420,7 @@ void combat_round()
                 if (acc[p] < rnd(100)) {
                     g_combat[p].ships[0]--;
                     g_combat[p].lost[0]++;
-                    g_combat[p].out += 10;
+                    g_combat[p].lost_vp += 10;
                 }
                 if (n > 100)
                     n -= 10;
@@ -441,7 +441,7 @@ void combat_end()
     total = 0;
     for (pv = 1; pv < 5; pv++)
         if (!g_combat[pv].active)
-            total += g_combat[pv].out;
+            total += g_combat[pv].lost_vp;
         else
             winner = pv;
     if (winner > 0)
@@ -515,7 +515,7 @@ int star;
 }
 
 /* 1828:1107 -- copy the survivors back; a side with nothing left drops
- * out (a planet falls back to its original owner) */
+ * lost_vp (a planet falls back to its original owner) */
 void combat_apply()
 {
     int fls, p;
@@ -531,7 +531,7 @@ void combat_apply()
             if (g_fleets[fls].ships[1] < 1 && g_fleets[fls].ships[2] < 1
                 && g_fleets[fls].ships[3] < 1 && g_fleets[fls].ships[4] < 1
                 && g_fleets[fls].ships[5] < 1) {
-                if (g_2CF0 == 1)
+                if (g_phase == 1)
                 cse:
                     g_starfleet[g_fleets[fls].star][p] = 0;
                 g_fleets[fls].owner = 0;
@@ -541,7 +541,7 @@ void combat_apply()
             g_planets[fls]._16 = g_combat[p].ships[1] + g_combat[p].ships[2] + g_combat[p].ships[3];
             if (g_planets[fls]._16 < 1) {
                 g_planets[fls]._16 = 0;
-                if (!g_5162)
+                if (!g_advanced)
                     g_planets[fls].owner = g_planets[fls]._08;
                 g_combat[p].active = 0;
             }
@@ -645,7 +645,7 @@ void combat_wait()
                     donev = 1;
                 else {
                     p = ev;
-                    if (g_2CF0 == 1) {
+                    if (g_phase == 1) {
                         combat_close();
                         sfx_hook_033C();
                         combat_withdraw(p);
@@ -669,7 +669,7 @@ int p;
     g_cur_player = p;
     g_cur_star = g_fleets[g_combat[p].fleet].star;
     fleet_open();
-    g_32D4 = 1;
+    g_show_fleets = 1;
     map_draw(g_cur_player, 1);
     fleet_modal();
     g_cur_star = g_fleets[g_combat[p].fleet].star;
@@ -682,7 +682,7 @@ cse:
     g_combat[p].ships[3] = g_fleets[g_combat[p].fleet].ships[4];
     g_combat[p].ships[4] = g_fleets[g_combat[p].fleet].ships[5];
     combat_apply();
-    g_32D4 = 0;
+    g_show_fleets = 0;
     map_draw(0, 0);
 }
 
@@ -805,7 +805,7 @@ int fl, pl;
                 np--;
             if (rnd(100) > 90) {
                 g_players[g_fleets[fl].owner].destruct += 4;
-                if (g_5162) {
+                if (g_advanced) {
                     k = rnd(10);
                     k = (k - 1) / 3 + 1;
                 }
@@ -818,8 +818,8 @@ int fl, pl;
                         break;
                     g_planets[pl]._10 = 0;
                 case 2:
-                    g_planets[pl]._0c--;
-                    if (g_planets[pl]._0c < 1) {
+                    g_planets[pl].pop_cur--;
+                    if (g_planets[pl].pop_cur < 1) {
                         g_players[g_fleets[fl].owner].destruct += g_planets[pl]._10 * 4;
                         planet_kill(pl);
                     }
@@ -828,7 +828,7 @@ int fl, pl;
                     g_planets[pl]._14--;
                     if (g_planets[pl]._14 < 1) {
                         g_planets[pl]._14 = 0;
-                        g_players[g_fleets[fl].owner].destruct += g_planets[pl]._0c * 4
+                        g_players[g_fleets[fl].owner].destruct += g_planets[pl].pop_cur * 4
                                                                 + g_planets[pl]._10 * 4;
                         planet_kill(pl);
                     }
@@ -856,7 +856,7 @@ int fl, pl;
             g_combat[p].lost[2] = 0;
             g_combat[p].lost[3] = 0;
             g_combat[p].lost[4] = 0;
-            g_combat[p].out = 0;
+            g_combat[p].lost_vp = 0;
             g_combat[p].active = 0;
             g_combat[p].fleet = 0;
         }
@@ -869,9 +869,9 @@ int fl, pl;
         g_combat[p].active = 1;
         g_combat[p].fleet = fl;
         p = g_planets[pl].owner;
-        if (!g_players[p].tech_d)
+        if (!g_players[p].tech_ship)
             g_combat[p].ships[1] = g_planets[pl]._16;
-        else if (g_players[p].tech_d == 1)
+        else if (g_players[p].tech_ship == 1)
             g_combat[p].ships[2] = g_planets[pl]._16;
         else
             g_combat[p].ships[3] = g_planets[pl]._16;
@@ -987,7 +987,7 @@ int fl, pl;
             g_combat[p].lost[2] = 0;
             g_combat[p].lost[3] = 0;
             g_combat[p].lost[4] = 0;
-            g_combat[p].out = 0;
+            g_combat[p].lost_vp = 0;
             g_combat[p].active = 0;
             g_combat[p].fleet = 0;
         }

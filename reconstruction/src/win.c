@@ -253,7 +253,7 @@ char *v;
         win_redraw(w);
 }
 
-/* 0F96:05B8 -- set or clear the highlight flag (0x10) */
+/* 0F96:05B8 -- set or clear the highlight planned (0x10) */
 void win_highlight(w, on)
 WINDOW *w;
 int on;
@@ -709,7 +709,7 @@ int (*cb)();
     return -1;
 }
 
-/* 0F96:11AA -- clamp the selected item's value (flag 0x4000) */
+/* 0F96:11AA -- clamp the selected item's value (planned 0x4000) */
 void item_clamp(w)
 WINDOW *w;
 {
@@ -788,7 +788,7 @@ int on;
     }
     if (it->flags & ITEM_BUTTON) {
         if (on)
-            g_curwin->attr = (g_page && !g_3296) ? 0x4f : g_2D78;
+            g_curwin->attr = (g_page && !g_mono) ? 0x4f : g_2D78;
         else
             g_curwin->attr = g_page ? 0xf : g_attr_hi;
     } else

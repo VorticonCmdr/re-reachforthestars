@@ -4,7 +4,7 @@
  * Reconstructed from RFTS.EXE v3.01, image 0x03C51-0x043D9.
  * The dialog lists the planets of the current star with a number field
  * per planet: how many transports to land there. Transports at the star
- * are pooled and then handed out (colonise) or sent as invasion fleets.
+ * are pooled and then handed lost_vp (colonise) or sent as invasion fleets.
  */
 
 #include "rfts.h"
@@ -25,7 +25,7 @@ void colon_header()
     gotoxy(4, 1);
     win_puts(" Maximum ");
     gotoxy(6, 2);
-    win_puts(g_2CF0 == 0 ? " Landing " : " Invading ");
+    win_puts(g_phase == 0 ? " Landing " : " Invading ");
 }
 
 /* 03C5:00DD -- dialog callback: recompute each planet's maximum from the
@@ -45,11 +45,11 @@ int colon_update()
     for (i = 0; i < g_stars[g_cur_star].nplanets; i++) {
         pls = g_stars[g_cur_star].first_planet + i;
         n2 = it->value - total + g_col_ships;
-        if (g_2CF0 == 0) {
+        if (g_phase == 0) {
             if (g_cur_player == g_planets[pls].owner || g_planets[pls].owner == 0) {
                 if (g_planets[pls].owner == g_planets[pls]._08
-                    && n2 > g_planets[pls]._0a - g_planets[pls]._0c) {
-                    n2 = g_planets[pls]._0a - g_planets[pls]._0c;
+                    && n2 > g_planets[pls]._0a - g_planets[pls].pop_cur) {
+                    n2 = g_planets[pls]._0a - g_planets[pls].pop_cur;
                     if (n2 < 0)
                         n2 = 0;
                 }
@@ -58,7 +58,7 @@ int colon_update()
         } else if (g_planets[pls].owner == g_cur_player || g_planets[pls].owner == 0
                    || g_planets[pls]._16 > 0)
             n2 = 0;
-        if (n2 > 50 && !g_5162)
+        if (n2 > 50 && !g_advanced)
             n2 = 50;
         it->max = n2;
         gotoxy(i * 5 + 17, 1);
@@ -81,7 +81,7 @@ void colonise()
 
     if ((g_card == 1 || g_card == 3) && !g_2AAC && g_syswin_open)
         win_raise2(g_syswin);
-    if (g_2CF0 == 0)
+    if (g_phase == 0)
         title0 = "Colonise Planets";
     else
         title0 = "Invade Planets";
@@ -90,7 +90,7 @@ void colonise()
         n = 19;
     win_select(g_colwin = win_create(&g_colwin_s, 0, 3, 0, 0, n, 4, n, 4, 0, 31, 1,
                                      title0, 0, (WINDOW *)-1));
-    if (g_2CF0 == 0)
+    if (g_phase == 0)
         title0 = "Done";         /* never used: the button says "Done" */
     else
         title0 = "Invade";
@@ -131,9 +131,9 @@ void colonise()
         totalp = 0;
         for (n = 0; n < g_stars[g_cur_star].nplanets; n++) {
             if (itx->value > 0) {
-                if (g_2CF0) {
+                if (g_phase) {
                     pl = g_stars[g_cur_star].first_planet + n;
-                    if (g_5162) {
+                    if (g_advanced) {
                         nf = fleet_new(g_cur_star, g_cur_player, 0, itx->value, 0, 0, 0, 0);
                         invade(nf, pl);
                     } else {
@@ -152,7 +152,7 @@ void colonise()
             totalp += itx->value;
             itx = itx->next;
         }
-        /* take the landed transports out of the idle fleets */
+        /* take the landed transports lost_vp of the idle fleets */
         for (n = 1; n < 108 && totalp; n++)
             if (g_fleets[n].owner == g_cur_player && g_fleets[n].star == g_cur_star
                 && g_fleets[n].state == 0) {
@@ -181,20 +181,20 @@ void colonise()
  * enemy planet and no idle transports are waiting */
 void colonise_check()
 {
-    register int i, flag;
+    register int i, planned;
 
-    flag = 0;
+    planned = 0;
     for (i = g_stars[g_cur_star].first_planet;
          i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets; i++)
         if (g_planets[i].owner > 0 && g_planets[i].owner != g_cur_player
             && g_planets[i]._16 < 1)
-            flag = 1;
-    if (flag) {
+            planned = 1;
+    if (planned) {
         for (i = 1; i < 108; i++)
             if (g_fleets[i].owner == g_cur_player && g_fleets[i].star == g_cur_star
                 && g_fleets[i].state == 0 && g_fleets[i].ships[1] > 0)
-                flag = 0;
-        if (!flag)
+                planned = 0;
+        if (!planned)
             colonise();
     }
 }

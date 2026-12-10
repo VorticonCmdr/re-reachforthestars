@@ -11,7 +11,7 @@
 void colors_init()
 {
     if (g_card == 1 && !g_2AAC || g_card == 3 && g_2AAC == 1) {
-        g_44D4 = 3;
+        g_attr_dim = 3;
         g_5140 = 0x31;
         g_attr_hi = 2;
         g_attr_lo = 3;
@@ -20,7 +20,7 @@ void colors_init()
         g_3192 = 0x1e;
         g_0368 = 1;
     } else {
-        g_44D4 = 1;
+        g_attr_dim = 1;
         g_5140 = 0x4f;
         g_attr_hi = 0xf;
         g_attr_lo = 7;
@@ -30,17 +30,17 @@ void colors_init()
         g_0368 = 0xe;
     }
     if (g_card == 2 || g_card == 1 && g_2AAC == 1) {
-        g_44D4 = 0xd;
+        g_attr_dim = 0xd;
         g_attr_lo = 0xd;
         g_2D78 = 0x80;
         g_5AFA = 0x80;
     }
-    if (g_3296 == 1) {
+    if (g_mono == 1) {
         g_3192 = 0x80;
         g_5AFA = 0x80;
         g_2D78 = 0x80;
         if (g_card == 0 || g_card == 5 || g_card == 6)
-            g_44D4 = 0x80;
+            g_attr_dim = 0x80;
     }
 }
 
@@ -60,8 +60,8 @@ void game_setup()
     view_init();
     colors_init();
     speeds_init();
-    g_31E2 = strdup("        ");
-    g_1662 = 0;
+    g_savebase = strdup("        ");
+    g_have_savename = 0;
     g_31EC = 0;
     row = g_scr_rows - 1;
 
@@ -116,9 +116,9 @@ void game_setup()
     item_add(g_optwin, 3, 4, g_optnames[4], (g_options[4] ? 0x200 : 0) + 0x1100);
     item_add(g_optwin, 3, 5, g_optnames[5], (g_options[5] ? 0x200 : 0) + 0x1100);
     item_add(g_optwin, 3, 6, g_optnames[6],
-             g_5162 ? 0x1000 : (g_options[6] ? 0x200 : 0) + 0x1100);
+             g_advanced ? 0x1000 : (g_options[6] ? 0x200 : 0) + 0x1100);
     item_add(g_optwin, 3, 7, g_optnames[7],
-             g_5162 ? 0x1000 : (g_options[7] ? 0x200 : 0) + 0x1100);
+             g_advanced ? 0x1000 : (g_options[7] ? 0x200 : 0) + 0x1100);
     item_add(g_optwin, 3, 8, g_optnames[8], (g_options[8] ? 0x200 : 0) + 0x1100);
     item_add(g_optwin, 3, 9, g_optnames[9], (g_options[9] ? 0x200 : 0) + 0x1100);
     item_add(g_optwin, 3, 10, g_optnames[10], (g_options[10] ? 0x200 : 0) + 0x1100);
@@ -159,10 +159,10 @@ void view_init()
                           r10.right, r10.bottom, 0, 7, 0, (char *)0, 10, (WINDOW *)-1);
     g_cmdbar = win_create(&g_cmdbar_s, r2p.left, r2p.top, 0, 0, r2p.right, r2p.bottom,
                           r2p.right, r2p.bottom, 0, 7, 0, (char *)0, 1, (WINDOW *)-1);
-    g_31EA = g_map_rows * 2;
+    g_map_lines = g_map_rows * 2;
     win_select(g_mapwin);
     for (i2 = 0; i2 < 54; i2++)
-        g_44D8[i2] = i2 % 3;
+        g_twinkle_frame[i2] = i2 % 3;
 }
 
 /* 09B7:0925 -- ship speeds by type */

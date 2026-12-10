@@ -31,7 +31,7 @@ int star;
             afterv = g_fleetwin;
         else
             afterv = (WINDOW *)-1;
-        if ((g_card == 1 || g_card == 3) && !g_2AAC || g_583E) {
+        if ((g_card == 1 || g_card == 3) && !g_2AAC || g_fullmap_1page) {
             xp = 0;
             yp = 11;
         } else {
@@ -152,7 +152,7 @@ int star, x, y, w, h;
                 }
                 win_pad(padxw);
                 gotoxy(colxx, row2++);
-                sprintf(g_tmp, "%3d/%3d", g_planets[plw]._0c, g_planets[plw]._0a);
+                sprintf(g_tmp, "%3d/%3d", g_planets[plw].pop_cur, g_planets[plw]._0a);
                 win_puts(g_tmp);
                 win_pad(padxw);
                 gotoxy(colxx, row2++);
@@ -164,7 +164,7 @@ int star, x, y, w, h;
                 win_puts(g_tmp);
                 win_pad(padxw);
                 gotoxy(colxx, row2++);
-                if (g_5162)
+                if (g_advanced)
                     sprintf(g_tmp, "%3d/%3d", g_planets[plw]._16, g_planets[plw]._18);
                 else
                     sprintf(g_tmp, "%3d", g_planets[plw]._16);
@@ -232,7 +232,7 @@ int star, x, y, w, h;
         rect_set(&r, g_syscol[k] + x, y + 2, right, bottom);
         rect_clear(&r);
     }
-    if (g_2CF0 == 5)
+    if (g_phase == 5)
         sys_hilite(g_cur_planet);
 }
 

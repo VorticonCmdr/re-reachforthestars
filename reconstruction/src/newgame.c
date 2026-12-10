@@ -17,12 +17,12 @@
 int     g_typed_len;    /* DGROUP:2D92 */
 int     g_2D96;         /* DGROUP:2D96 */
 int     g_plan_max;     /* DGROUP:2D98 */
-int     g_2DA8;         /* DGROUP:2DA8 */
+int     g_tasksel;         /* DGROUP:2DA8 */
 int     g_pon06;        /* DGROUP:2DAC */
 int     g_pm02;         /* DGROUP:2DE4 */
 int     g_pm10;         /* DGROUP:2E62 */
 int     g_pm17;         /* DGROUP:2E68 */
-int     g_2F0E;         /* DGROUP:2F0E */
+int     g_ftop;         /* DGROUP:2F0E */
 int     g_pm04;         /* DGROUP:2F10 */
 
 /* DGROUP:08C4 -- star positions of the standard map (row, column) */
@@ -65,22 +65,22 @@ int g_classprob[5][3] = {
 
 /* DGROUP:0AF8 -- new planets by class: population, industry and environment
  * bases (0AF8, 0B00, 0B08), plus five times a d(n) of 0B10, 0B18, 0B20 */
-int g_t0AF8[4] = {65, 35, 5, 5};
-int g_t0B00[4] = {20, 20, 20, 20};
-int g_t0B08[4] = {50, 25, 5, 0};
-int g_t0B10[4] = {7, 9, 9, 5};
-int g_t0B18[4] = {8, 10, 11, 15};
-int g_t0B20[4] = {10, 11, 10, 4};
+int g_nppop[4] = {65, 35, 5, 5};
+int g_npind[4] = {20, 20, 20, 20};
+int g_npenv[4] = {50, 25, 5, 0};
+int g_nppopd[4] = {7, 9, 9, 5};
+int g_npindd[4] = {8, 10, 11, 15};
+int g_npenvd[4] = {10, 11, 10, 4};
 
 /* DGROUP:0B28 -- production costs: standard game (0B28-0B38), option 10 (0B40-0B60) */
-int g_t0B28[4] = {0, 400, 1000, 2000};
-int g_t0B30[4] = {1, 2, 2, 2};
-int g_t0B38[4] = {4, 8, 16, 16};
-int g_t0B40[4] = {0, 700, 2000, 5000};
-int g_t0B48[4] = {0, 400, 1500, 4000};
-int g_t0B50[4] = {0, 500, 1800, 6500};
-int g_t0B58[4] = {0, 0, 0, 0};
-int g_t0B60[4] = {50, 50, 50, 50};
+int g_shp_s[4] = {0, 400, 1000, 2000};
+int g_pdm_s[4] = {1, 2, 2, 2};
+int g_pdc_s[4] = {4, 8, 16, 16};
+int g_shp_a[4] = {0, 700, 2000, 5000};
+int g_nav_a[4] = {0, 400, 1500, 4000};
+int g_ind_a[4] = {0, 500, 1800, 6500};
+int g_pdm_a[4] = {0, 0, 0, 0};
+int g_pdc_a[4] = {50, 50, 50, 50};
 
 /* DGROUP:0B68 -- title picture per display adapter */
 char *g_pcx[7] = {
@@ -94,14 +94,14 @@ WINDOW  g_costwin_s;            /* DGROUP:1FD8 Production Costs window */
 WINDOW  g_movewin_s;            /* DGROUP:2962 Movement Points window */
 WINDOW  g_vpmwin_s;             /* DGROUP:299A Victory Point Multipliers window */
 WINDOW  g_selwin_s;             /* DGROUP:2CF8 Player Select window */
-int     g_328E;                 /* DGROUP:328E Victory Point Multipliers built */
-WINDOW *g_3292;                 /* DGROUP:3292 Victory Point Multipliers */
+int     g_vpm_ok;                 /* DGROUP:328E Victory Point Multipliers built */
+WINDOW *g_vpmwin;                 /* DGROUP:3292 Victory Point Multipliers */
 WINDOW  g_paramwin_s;           /* DGROUP:4548 Change Param window */
-int     g_5802;                 /* DGROUP:5802 set: leave the set-up screen */
-int     g_58C2;                 /* DGROUP:58C2 Player Select built */
-WINDOW *g_58D6;                 /* DGROUP:58D6 Change Param menu */
-int     g_58DA;                 /* DGROUP:58DA next free planet slot */
-WINDOW *g_5B04;                 /* DGROUP:5B04 Player Select */
+int     g_quit;                 /* DGROUP:5802 set: leave the set-up screen */
+int     g_sel_ok;                 /* DGROUP:58C2 Player Select built */
+WINDOW *g_pmenu;                 /* DGROUP:58D6 Change Param menu */
+int     g_nextpl;                 /* DGROUP:58DA next free planet slot */
+WINDOW *g_selwin;                 /* DGROUP:5B04 Player Select */
 int     g_5B08;                 /* DGROUP:5B08 set by the set-up screen */
 int     g_295C;                 /* DGROUP:295C CGA palette byte saved by pcx_show */
 int     g_5102;                 /* DGROUP:5102 screen columns saved by pcx_show */
@@ -113,10 +113,10 @@ void game_new()
 {
     int i0, j;
 
-    g_vp_weighted = 0;
+    g_game_over = 0;
     point_set(&g_map_y0, 0, 0);
-    point_set(&g_2F86, 0, 0);
-    point_set(&g_2E64, g_map_cols / 2, g_map_rows / 2);
+    point_set(&g_drawn_y0, 0, 0);
+    point_set(&g_cursor_row, g_map_cols / 2, g_map_rows / 2);
     for (i0 = 0; i0 < 54; i0++) {
         g_stars[i0].x = g_star_pos[i0][0];
         g_stars[i0].y = g_star_pos[i0][1];
@@ -127,13 +127,13 @@ void game_new()
     for (i0 = 1; i0 < 5; i0++) {
         g_players[i0].tech_b = 2;
         g_players[i0]._02 = 200;
-        g_players[i0]._04 = 0;
-        g_players[i0].tech_d = 0;
+        g_players[i0].ship_rps = 0;
+        g_players[i0].tech_ship = 0;
         g_players[i0]._08 = 0;
         g_players[i0].tech_r = 0;
-        g_players[i0]._06 = 0;
+        g_players[i0].ind_rps = 0;
         g_players[i0].tech_i = 0;
-        g_players[i0]._b4 = 0;
+        g_players[i0].has_moved = 0;
         g_players[i0].develop = 0;
         g_players[i0].battles = 0;
         g_players[i0].destruct = 0;
@@ -157,9 +157,9 @@ void game_new()
     for (i0 = 0; i0 < 34; i0++)
         for (j = 0; j < 23; j++)
             g_grid[i0][j] = -1;
-    g_587E = 1;
-    g_5B78 = 1;
-    g_587C = 1;
+    g_turn = 1;
+    g_prod_turn = 1;
+    g_ovw_check = 1;
 }
 
 /* 0720:0211 -- the set-up screen: players, levels and game length on the
@@ -178,28 +178,28 @@ void setup_screen()
     RECT r;
 
     g_5B08 = 1;
-    g_2AB4 = g_players[1]._02;
-    g_1662 = 0;
+    g_init_rps = g_players[1]._02;
+    g_have_savename = 0;
     g_idle_hook_on = 0;
     g_mapwin->shown = 0;
     gotoxy(0, g_scr_rows - 1);
     win_pad(40);
     g_mapwin->shown = 1;
     pcx_show();
-    g_2D74_open = 0;
-    g_2D94_open = 0;
-    g_58C2 = 0;
-    g_328E = 0;
+    g_costwin_open = 0;
+    g_movewin_open = 0;
+    g_sel_ok = 0;
+    g_vpm_ok = 0;
     g_optwin->view.bottom += 2;
     g_optwin->frame.bottom += 2;
-    g_58D6 = win_create(&g_paramwin_s, 7, g_scr_rows - 7, 0, 0, 18, 4, 18, 4,
+    g_pmenu = win_create(&g_paramwin_s, 7, g_scr_rows - 7, 0, 0, 18, 4, 18, 4,
         0x1f, 3, 1, "Change Param", 0, -1);
-    item_add(g_58D6, 0, 0, "Production Costs", 0x2100);
-    item_add(g_58D6, 0, 1, "Victory Conditions", 0x2100);
-    item_add(g_58D6, 0, 2, "Movement Points", 0x2100);
-    item_add(g_58D6, 0, 3, "Optional Rules", 0x2100);
-    win_drawitems(g_58D6);
-    win_unlink(g_58D6);
+    item_add(g_pmenu, 0, 0, "Production Costs", 0x2100);
+    item_add(g_pmenu, 0, 1, "Victory Conditions", 0x2100);
+    item_add(g_pmenu, 0, 2, "Movement Points", 0x2100);
+    item_add(g_pmenu, 0, 3, "Optional Rules", 0x2100);
+    win_drawitems(g_pmenu);
+    win_unlink(g_pmenu);
     saveds = g_mapwin->items;
     g_mapwin->items = 0;
     g_mapwin->attr = 15;
@@ -231,9 +231,9 @@ void setup_screen()
             }
         }
     }
-    if (g_03F8 > 150)
-        g_03F8 = 40;
-    item_add(g_mapwin, 28, row0++, "Game Length", 0x4100, g_03F8, 40, 150);
+    if (g_game_len > 150)
+        g_game_len = 40;
+    item_add(g_mapwin, 28, row0++, "Game Length", 0x4100, g_game_len, 40, 150);
     item_add(g_mapwin, 1, g_scr_rows - 1, "File", 0x2100);
     item_add(g_mapwin, 7, g_scr_rows - 1, "Option", 0x2100);
     item_add(g_mapwin, 14, g_scr_rows - 1, "Start", 0x2100);
@@ -251,13 +251,13 @@ void setup_screen()
     item_setflags(g_filemenu, 0, 0x2000);
     item_setflags(g_filemenu, 1, 0x2000);
     item_setflags(g_filemenu, 3, 0x2000);
-    g_61DA = 0;
+    g_restored = 0;
     done = 0;
     g_mapwin->btnmode = 0;
     g_mapwin->cur = g_mapwin->items;
     item_hilite(g_mapwin->cur, 1);
     while (!done) {
-        item_setflags(g_58D6, 1, g_options[11] ? 0x2100 : 0x2000);
+        item_setflags(g_pmenu, 1, g_options[11] ? 0x2100 : 0x2000);
         while (!poll_event(&keyw))
             ;
         if (keyw == 0x1b) {
@@ -284,7 +284,7 @@ void setup_screen()
                 item_hilite(g_mapwin->cur, 1);
                 break;
             case 0x16:                          /* Option */
-                menu_run(g_58D6);
+                menu_run(g_pmenu);
                 g_mapwin->cur = curv;
                 g_mapwin->btnmode = 0;
                 item_hilite(g_mapwin->cur, 1);
@@ -309,14 +309,14 @@ void setup_screen()
                         g_players[i].tech_b = 2;
                     it0 = it0->next;
                 }
-                g_03F8 = it0->value;
+                g_game_len = it0->value;
             }
         }
-        if (g_5802)
+        if (g_quit)
             return;
     }
     if (done) {
-        if (!g_61DA) {
+        if (!g_restored) {
             if (g_options[11])
                 for (j = 1; j < 5; j++)
                     if (g_players[j].tech_b < 3) {
@@ -340,15 +340,15 @@ void setup_screen()
             else
                 homes_place();
         }
-        win_free(g_58D6);
+        win_free(g_pmenu);
         opt_items();
         win_drawitems(g_optwin);
         g_optwin->view.bottom -= 2;
         g_optwin->frame.bottom -= 2;
-        g_32D4 = 0;
+        g_show_fleets = 0;
         g_idle_hook_on = 1;
         grid_init();
-        if (g_1662)
+        if (g_have_savename)
             item_setflags(g_filemenu, 0, 0x2100);
         item_setflags(g_filemenu, 1, 0x2100);
         item_setflags(g_filemenu, 3, 0x2100);
@@ -371,16 +371,16 @@ void setup_screen()
             g_curattr[j] = 0;
         map_draw_adv(0, 0);
         costs_window(0);
-        win_drawitems(g_2D74);
-        win_unlink(g_2D74);
+        win_drawitems(g_costwin);
+        win_unlink(g_costwin);
         moves_window(0);
-        win_drawitems(g_2D94);
-        win_unlink(g_2D94);
+        win_drawitems(g_movewin);
+        win_unlink(g_movewin);
         win_select(g_mapwin);
         plan_open();
         fleet_init();
         g_31EC = 0;
-        g_583E = 0;
+        g_fullmap_1page = 0;
     }
 }
 
@@ -404,15 +404,15 @@ void opt_items()
     it->flags = (g_options[5] ? ITEM_TICK : 0) + 0x1100;
     it = it->next;
     /* the cast makes C1 evaluate the left term first, as the original */
-    it->flags = (g_options[6] ? ITEM_TICK : 0) + (unsigned)(g_5162 ? 0 : ITEM_BRIGHT) + 0x1000;
+    it->flags = (g_options[6] ? ITEM_TICK : 0) + (unsigned)(g_advanced ? 0 : ITEM_BRIGHT) + 0x1000;
     it = it->next;
-    it->flags = (g_options[7] ? ITEM_TICK : 0) + (unsigned)(g_5162 ? 0 : ITEM_BRIGHT) + 0x1000;
+    it->flags = (g_options[7] ? ITEM_TICK : 0) + (unsigned)(g_advanced ? 0 : ITEM_BRIGHT) + 0x1000;
     it = it->next;
     it->flags = (g_options[8] ? ITEM_TICK : 0) + 0x1100;
     it = it->next;
     it->flags = (g_options[9] ? ITEM_TICK : 0) + 0x1100;
     it = it->next;
-    it->flags = (g_5162 ? ITEM_TICK : 0) + 0x1100;
+    it->flags = (g_advanced ? ITEM_TICK : 0) + 0x1100;
     it = it->next;
     it->flags = (g_options[11] ? ITEM_TICK : 0) + 0x1100;
 }
@@ -439,33 +439,33 @@ void player_items()
         it = it->next;
     } while (++p < 5);
     it->flags = 0x4100;
-    it->value = g_03F8;
+    it->value = g_game_len;
     win_drawitems(g_mapwin);
 }
 
-/* 0720:0F4E -- adds planet g_58DA of class klass at star s */
+/* 0720:0F4E -- adds planet g_nextpl of class klass at star s */
 void planet_new(klass, s)
 int klass, s;
 {
-    if (g_stars[s].first_planet == g_58DA)
-        g_planets[g_58DA]._02 = rnd(4) - 1;
+    if (g_stars[s].first_planet == g_nextpl)
+        g_planets[g_nextpl]._02 = rnd(4) - 1;
     else
-        g_planets[g_58DA]._02 = g_planets[g_58DA - 1]._02 + rnd(3);
-    g_planets[g_58DA].star = s;
-    g_planets[g_58DA].klass = klass;
-    g_planets[g_58DA].event = 0;
-    g_planets[g_58DA].owner = 0;
-    g_planets[g_58DA]._08 = 0;
-    g_planets[g_58DA]._0a = g_t0AF8[klass] + rnd(g_t0B10[klass]) * 5;
-    g_planets[g_58DA]._0e = g_t0B00[klass] + rnd(g_t0B18[klass]) * 5;
-    g_planets[g_58DA]._14 = g_t0B08[klass] + rnd(g_t0B20[klass]) * 5;
-    g_planets[g_58DA]._0c = 0;
-    g_planets[g_58DA]._10 = 0;
-    g_planets[g_58DA]._12 = 0;
-    g_planets[g_58DA]._16 = 0;
-    g_planets[g_58DA]._18 = 0;
-    g_planets[g_58DA].flag = 0;
-    g_58DA++;
+        g_planets[g_nextpl]._02 = g_planets[g_nextpl - 1]._02 + rnd(3);
+    g_planets[g_nextpl].star = s;
+    g_planets[g_nextpl].klass = klass;
+    g_planets[g_nextpl].event = 0;
+    g_planets[g_nextpl].owner = 0;
+    g_planets[g_nextpl]._08 = 0;
+    g_planets[g_nextpl]._0a = g_nppop[klass] + rnd(g_nppopd[klass]) * 5;
+    g_planets[g_nextpl]._0e = g_npind[klass] + rnd(g_npindd[klass]) * 5;
+    g_planets[g_nextpl]._14 = g_npenv[klass] + rnd(g_npenvd[klass]) * 5;
+    g_planets[g_nextpl].pop_cur = 0;
+    g_planets[g_nextpl]._10 = 0;
+    g_planets[g_nextpl]._12 = 0;
+    g_planets[g_nextpl]._16 = 0;
+    g_planets[g_nextpl]._18 = 0;
+    g_planets[g_nextpl].planned = 0;
+    g_nextpl++;
 }
 
 /* 0720:109B -- places the four home worlds: a star with planets, at
@@ -489,7 +489,7 @@ void homes_place()
             for (j = 1; j < ps; j++)
                 if (star_dist(&g_stars[sp], &g_stars[g_players[j].home]) < 6)
                     okw = 0;
-            if (g_5162 && g_players[ps].tech_b < 3) {
+            if (g_advanced && g_players[ps].tech_b < 3) {
                 close = 0;
                 for (j = 0; j < 54 && !close; j++)
                     if (j != sp && star_dist(&g_stars[sp], &g_stars[j]) < 4)
@@ -537,11 +537,11 @@ void homes_place()
             g_planets[plx]._0e = 40;
             g_planets[plx]._14 = 75;
         }
-        g_planets[plx]._0c = 50;
+        g_planets[plx].pop_cur = 50;
         g_planets[plx]._10 = 15;
         g_planets[plx]._12 = 52;
         g_planets[plx]._16 = 12;
-        if (g_5162)
+        if (g_advanced)
             g_planets[plx]._18 = 6;
         g_players[ps].home = sp;
         g_stars[sp].seen[ps] = 1;
@@ -554,16 +554,16 @@ void planets_make()
 {
     int r2, klass2, had0, s, k2, had1s;
 
-    g_58DA = 1;
+    g_nextpl = 1;
     s = 0;
     do {
         g_stars[s].nplanets = (rnd(4) + rnd(4) - 1) / 2;
-        if (g_stars[s].nplanets + g_58DA > 108)
+        if (g_stars[s].nplanets + g_nextpl > 108)
             g_stars[s].nplanets = 0;
         had0 = 0;
         had1s = 0;
         if (g_stars[s].nplanets > 0)
-            g_stars[s].first_planet = g_58DA;
+            g_stars[s].first_planet = g_nextpl;
         for (k2 = 0; k2 < g_stars[s].nplanets; k2++) {
             r2 = rnd(100);
             klass2 = 3;
@@ -674,10 +674,10 @@ void opt_dialog()
         it = it->next;
         g_options[9] = it->flags & ITEM_TICK ? 1 : 0;
         it = it->next;
-        g_5162 = it->flags & ITEM_TICK ? 1 : 0;
+        g_advanced = it->flags & ITEM_TICK ? 1 : 0;
         it = it->next;
         g_options[11] = it->flags & ITEM_TICK ? 1 : 0;
-        if (g_5162)
+        if (g_advanced)
             costs_opt10();
         else
             costs_std();
@@ -692,9 +692,9 @@ void costs_std()
     g_costs[0] = 10;
     g_costs[1] = 5;
     for (k = 0; k < 4; k++) {
-        g_costs[2 + k] = g_t0B28[k];
-        g_costs[14 + k] = g_t0B30[k];
-        g_costs[18 + k] = g_t0B38[k];
+        g_costs[2 + k] = g_shp_s[k];
+        g_costs[14 + k] = g_pdm_s[k];
+        g_costs[18 + k] = g_pdc_s[k];
     }
     g_costs[22] = 4;
     g_costs[23] = 12;
@@ -715,11 +715,11 @@ void costs_opt10()
     g_costs[0] = 10;
     g_costs[1] = 25;
     for (k = 0; k < 4; k++) {
-        g_costs[2 + k] = g_t0B40[k];
-        g_costs[6 + k] = g_t0B48[k];
-        g_costs[10 + k] = g_t0B50[k];
-        g_costs[14 + k] = g_t0B58[k];
-        g_costs[18 + k] = g_t0B60[k];
+        g_costs[2 + k] = g_shp_a[k];
+        g_costs[6 + k] = g_nav_a[k];
+        g_costs[10 + k] = g_ind_a[k];
+        g_costs[14 + k] = g_pdm_a[k];
+        g_costs[18 + k] = g_pdc_a[k];
     }
     g_costs[22] = 4;
     g_costs[23] = 12;
@@ -760,99 +760,99 @@ int buttons;
     register int row;
     int ws, lo0;
 
-    if (g_5162)
+    if (g_advanced)
         h = 22;
     else
         h = 18;
     if (!buttons)
         h -= 2;
     ws = 30;
-    g_2D74 = win_create(&g_costwin_s, 0, 0, 0, 0, ws, h, ws, h, 0x1f, 0x1f, 1,
+    g_costwin = win_create(&g_costwin_s, 0, 0, 0, 0, ws, h, ws, h, 0x1f, 0x1f, 1,
         "Production Costs", 0, -1);
-    win_select(g_2D74);
+    win_select(g_costwin);
     row = 0;
     lo0 = 5;
     hi2 = 50;
 first:  /* a join point here: the original reloads lo0 and hi2 instead of
          * using the constants just stored, as it does for Mk 2 PDBs */
-    item_add(g_2D74, 24, row++, "Industry", 0x4100, g_costs[0], lo0, hi2);
-    item_add(g_2D74, 24, row++, "Social Env", 0x4100, g_costs[29], 3, 10);
-    item_add(g_2D74, 24, row++, "Planet Env", 0x4100, g_costs[30], 6, 25);
-    if (!g_5162)
-        item_add(g_2D74, 24, row++, "Scouts", 0x4100, g_costs[24], 2, 10);
-    if (g_5162) {
+    item_add(g_costwin, 24, row++, "Industry", 0x4100, g_costs[0], lo0, hi2);
+    item_add(g_costwin, 24, row++, "Social Env", 0x4100, g_costs[29], 3, 10);
+    item_add(g_costwin, 24, row++, "Planet Env", 0x4100, g_costs[30], 6, 25);
+    if (!g_advanced)
+        item_add(g_costwin, 24, row++, "Scouts", 0x4100, g_costs[24], 2, 10);
+    if (g_advanced) {
         lo0 = 15;
         hi2 = 40;
     } else {
         lo0 = 2;
         hi2 = 15;
     }
-    item_add(g_2D74, 24, row++, "Transports", 0x4100, g_costs[1], lo0, hi2);
-    if (g_5162) {
+    item_add(g_costwin, 24, row++, "Transports", 0x4100, g_costs[1], lo0, hi2);
+    if (g_advanced) {
         lo0 = 20;
         hi2 = 70;
     } else {
         lo0 = 10;
         hi2 = 20;
     }
-    item_add(g_2D74, 24, row++, "Mark 1s", 0x4100, g_costs[25], lo0, hi2);
-    if (g_5162) {
+    item_add(g_costwin, 24, row++, "Mark 1s", 0x4100, g_costs[25], lo0, hi2);
+    if (g_advanced) {
         lo0 = 50;
         hi2 = 140;
     } else {
         lo0 = 10;
         hi2 = 50;
     }
-    item_add(g_2D74, 24, row++, "Mark 2s", 0x4100, g_costs[26], lo0, hi2);
-    if (g_5162) {
+    item_add(g_costwin, 24, row++, "Mark 2s", 0x4100, g_costs[26], lo0, hi2);
+    if (g_advanced) {
         lo0 = 120;
         hi2 = 350;
     } else {
         lo0 = 30;
         hi2 = 100;
     }
-    item_add(g_2D74, 24, row++, "Mark 3s", 0x4100, g_costs[27], lo0, hi2);
-    if (g_5162) {
+    item_add(g_costwin, 24, row++, "Mark 3s", 0x4100, g_costs[27], lo0, hi2);
+    if (g_advanced) {
         lo0 = 300;
         hi2 = 900;
     } else {
         lo0 = 50;
         hi2 = 200;
     }
-    item_add(g_2D74, 24, row++, "Mark 4s", 0x4100, g_costs[28], lo0, hi2);
-    if (g_5162) {
+    item_add(g_costwin, 24, row++, "Mark 4s", 0x4100, g_costs[28], lo0, hi2);
+    if (g_advanced) {
         lo0 = 30;
         hi2 = 120;
     } else {
         lo0 = 1;
         hi2 = 10;
     }
-    item_add(g_2D74, 24, row++, "Mk 1 PDBs", 0x4100, g_costs[18], lo0, hi2);
-    if (!g_5162) {
+    item_add(g_costwin, 24, row++, "Mk 1 PDBs", 0x4100, g_costs[18], lo0, hi2);
+    if (!g_advanced) {
         lo0 = 4;
         hi2 = 16;
-        item_add(g_2D74, 24, row++, "Mk 2 PDBs", 0x4100, g_costs[19], lo0, hi2);
+        item_add(g_costwin, 24, row++, "Mk 2 PDBs", 0x4100, g_costs[19], lo0, hi2);
         lo0 = 10;
         hi2 = 20;
-        item_add(g_2D74, 24, row++, "Mk 3 PDBs", 0x4100, g_costs[20], lo0, hi2);
+        item_add(g_costwin, 24, row++, "Mk 3 PDBs", 0x4100, g_costs[20], lo0, hi2);
     }
-    if (g_5162)
-        item_add(g_2D74, 24, row++, "Army", 0x4100, g_costs[23], 8, 20);
-    item_add(g_2D74, 24, row++, "Mk 2 Tech", 0x4100, g_costs[3] / 100, 1, 97);
-    item_add(g_2D74, 24, row++, "Mk 3 Tech", 0x4100, g_costs[4] / 100, 2, 98);
-    item_add(g_2D74, 24, row++, "Mk 4 Tech", 0x4100, g_costs[5] / 100, 3, 99);
-    if (g_5162) {
-        item_add(g_2D74, 24, row++, "Nav 2 Tech", 0x4100, g_costs[7] / 100, 1, 97);
-        item_add(g_2D74, 24, row++, "Nav 3 Tech", 0x4100, g_costs[8] / 100, 2, 98);
-        item_add(g_2D74, 24, row++, "Nav 4 Tech", 0x4100, g_costs[9] / 100, 3, 99);
-        item_add(g_2D74, 24, row++, "Ind 2 Tech", 0x4100, g_costs[11] / 100, 1, 97);
-        item_add(g_2D74, 24, row++, "Ind 3 Tech", 0x4100, g_costs[12] / 100, 2, 98);
-        item_add(g_2D74, 24, row++, "Ind 4 Tech", 0x4100, g_costs[13] / 100, 3, 99);
+    if (g_advanced)
+        item_add(g_costwin, 24, row++, "Army", 0x4100, g_costs[23], 8, 20);
+    item_add(g_costwin, 24, row++, "Mk 2 Tech", 0x4100, g_costs[3] / 100, 1, 97);
+    item_add(g_costwin, 24, row++, "Mk 3 Tech", 0x4100, g_costs[4] / 100, 2, 98);
+    item_add(g_costwin, 24, row++, "Mk 4 Tech", 0x4100, g_costs[5] / 100, 3, 99);
+    if (g_advanced) {
+        item_add(g_costwin, 24, row++, "Nav 2 Tech", 0x4100, g_costs[7] / 100, 1, 97);
+        item_add(g_costwin, 24, row++, "Nav 3 Tech", 0x4100, g_costs[8] / 100, 2, 98);
+        item_add(g_costwin, 24, row++, "Nav 4 Tech", 0x4100, g_costs[9] / 100, 3, 99);
+        item_add(g_costwin, 24, row++, "Ind 2 Tech", 0x4100, g_costs[11] / 100, 1, 97);
+        item_add(g_costwin, 24, row++, "Ind 3 Tech", 0x4100, g_costs[12] / 100, 2, 98);
+        item_add(g_costwin, 24, row++, "Ind 4 Tech", 0x4100, g_costs[13] / 100, 3, 99);
     }
-    item_add(g_2D74, 24, row++, "Initial RPs", 0x4100, g_2AB4 / 100, 2, 30);
+    item_add(g_costwin, 24, row++, "Initial RPs", 0x4100, g_init_rps / 100, 2, 30);
     if (buttons) {
-        item_add(g_2D74, 1, ++row, "Done", 0x2100);
-        item_add(g_2D74, 6, row, "Cancel", 0x2100);
+        item_add(g_costwin, 1, ++row, "Done", 0x2100);
+        item_add(g_costwin, 6, row, "Cancel", 0x2100);
         return row;
     }
 }
@@ -862,12 +862,12 @@ void costs_edit()
 {
     register int row, res0;
 
-    if (!g_2D74_open)
+    if (!g_costwin_open)
         row = costs_window(1);
-    res0 = win_dialog(g_2D74, ng_nothing, 0);
+    res0 = win_dialog(g_costwin, ng_nothing, 0);
     if (row - 1 == res0)
         costs_read();
-    win_free(g_2D74);
+    win_free(g_costwin);
 }
 
 /* 0720:1F13 -- reads the Production Costs window back into g_costs */
@@ -876,14 +876,14 @@ void costs_read()
     register ITEM *it;
     register int p;
 
-    it = g_2D74->items;
+    it = g_costwin->items;
     g_costs[0] = it->value;
     it = it->next;
     g_costs[29] = it->value;
     it = it->next;
     g_costs[30] = it->value;
     it = it->next;
-    if (!g_5162) {
+    if (!g_advanced) {
         g_costs[24] = it->value;
         it = it->next;
     }
@@ -899,7 +899,7 @@ void costs_read()
     it = it->next;
     g_costs[18] = it->value;
     it = it->next;
-    if (g_5162) {
+    if (g_advanced) {
         g_costs[19] = g_costs[18];
         g_costs[20] = g_costs[18];
         g_costs[21] = g_costs[18];
@@ -910,7 +910,7 @@ void costs_read()
         it = it->next;
         g_costs[21] = g_costs[20];
     }
-    if (g_5162) {
+    if (g_advanced) {
         g_costs[23] = it->value;
         it = it->next;
     }
@@ -920,7 +920,7 @@ void costs_read()
     it = it->next;
     g_costs[5] = 100 * it->value;
     it = it->next;
-    if (g_5162) {
+    if (g_advanced) {
         g_costs[7] = 100 * it->value;
         it = it->next;
         g_costs[8] = 100 * it->value;
@@ -934,7 +934,7 @@ void costs_read()
         g_costs[13] = 100 * it->value;
         it = it->next;
     }
-    if (!g_61DA)
+    if (!g_restored)
         for (p = 1; p < 5; p++)
             g_players[p]._02 = 100 * it->value;
 }
@@ -949,27 +949,27 @@ int buttons;
     int ws, lo0;
 
     h = 8;
-    if (g_5162)
+    if (g_advanced)
         h--;
     if (!buttons)
         h -= 2;
     ws = 30;
-    g_2D94 = win_create(&g_movewin_s, 0, 0, 0, 0, ws, h, ws, h, 0x1f, 0x1f, 1,
+    g_movewin = win_create(&g_movewin_s, 0, 0, 0, 0, ws, h, ws, h, 0x1f, 0x1f, 1,
         "Movement Points", 0, -1);
-    win_select(g_2D94);
+    win_select(g_movewin);
     row = 0;
     lo0 = 1;
     hi2 = 30;
-    if (!g_5162)
-        item_add(g_2D94, 24, row++, "Scouts", 0x4100, g_speed[0], lo0, hi2);
-    item_add(g_2D94, 24, row++, "Transports", 0x4100, g_speed[1], lo0, hi2);
-    item_add(g_2D94, 24, row++, "Mark 1s", 0x4100, g_speed[2], lo0, hi2);
-    item_add(g_2D94, 24, row++, "Mark 2s", 0x4100, g_speed[3], lo0, hi2);
-    item_add(g_2D94, 24, row++, "Mark 3s", 0x4100, g_speed[4], lo0, hi2);
-    item_add(g_2D94, 24, row++, "Mark 4s", 0x4100, g_speed[5], lo0, hi2);
+    if (!g_advanced)
+        item_add(g_movewin, 24, row++, "Scouts", 0x4100, g_speed[0], lo0, hi2);
+    item_add(g_movewin, 24, row++, "Transports", 0x4100, g_speed[1], lo0, hi2);
+    item_add(g_movewin, 24, row++, "Mark 1s", 0x4100, g_speed[2], lo0, hi2);
+    item_add(g_movewin, 24, row++, "Mark 2s", 0x4100, g_speed[3], lo0, hi2);
+    item_add(g_movewin, 24, row++, "Mark 3s", 0x4100, g_speed[4], lo0, hi2);
+    item_add(g_movewin, 24, row++, "Mark 4s", 0x4100, g_speed[5], lo0, hi2);
     if (buttons) {
-        item_add(g_2D94, 1, ++row, "Done", 0x2100);
-        item_add(g_2D94, 6, row, "Cancel", 0x2100);
+        item_add(g_movewin, 1, ++row, "Done", 0x2100);
+        item_add(g_movewin, 6, row, "Cancel", 0x2100);
         return row;
     }
 }
@@ -981,12 +981,12 @@ void moves_edit()
     register int row;
     int res0;
 
-    if (!g_2D94_open)
+    if (!g_movewin_open)
         row = moves_window(1);
-    res0 = win_dialog(g_2D94, ng_nothing, 0);
+    res0 = win_dialog(g_movewin, ng_nothing, 0);
     if (res0 == row - 1) {
-        it = g_2D94->items;
-        if (!g_5162) {
+        it = g_movewin->items;
+        if (!g_advanced) {
             g_speed[0] = it->value;
             it = it->next;
         }
@@ -1000,7 +1000,7 @@ void moves_edit()
         it = it->next;
         g_speed[5] = it->value;
     }
-    win_free(g_2D94);
+    win_free(g_movewin);
 }
 
 /* 0720:2282 -- Player Select: picks a human player whose victory
@@ -1014,15 +1014,15 @@ void vp_select()
         if (str_len(g_names[i]) + 4 > w)
             w = str_len(g_names[i]) + 4;
     h0 = 4;
-    g_5B04 = win_create(&g_selwin_s, 10, 10, 0, 0, w, h0, w, h0, 0x1f, 0x1f, 1,
+    g_selwin = win_create(&g_selwin_s, 10, 10, 0, 0, w, h0, w, h0, 0x1f, 0x1f, 1,
         "Player Select", 0, -1);
-    g_58C2 = 1;
-    win_select(g_5B04);
+    g_sel_ok = 1;
+    win_select(g_selwin);
     for (i = 1; i < 5; i++)
-        item_add(g_5B04, 1, i - 1, g_names[i],
+        item_add(g_selwin, 1, i - 1, g_names[i],
             g_players[i].tech_b == 3 ? 0x2100 : 0x2000);
-    i = win_dialog(g_5B04, ng_nothing, 0) + 1;
-    win_close(g_5B04);
+    i = win_dialog(g_selwin, ng_nothing, 0) + 1;
+    win_close(g_selwin);
     if (i > 0)
         vp_edit(i);
 }
@@ -1043,7 +1043,7 @@ WINDOW *w;
     sum0 += it->value;
     it = it->next;
     sum0 += it->value;
-    item_setflags(g_3292, 4, sum0 == 8 ? 0x2100 : 0x2000);
+    item_setflags(g_vpmwin, 4, sum0 == 8 ? 0x2100 : 0x2000);
 }
 
 /* 0720:2408 -- Victory Point Multipliers of player p */
@@ -1053,31 +1053,31 @@ int p;
     int resw, hiw, h0, w, los;
     ITEM *it;
 
-    if (!g_328E) {
+    if (!g_vpm_ok) {
         h0 = 8;
         w = 40;
-        g_3292 = win_create(&g_vpmwin_s, 0, 0, 0, 0, w, h0, w, h0, 0x1f, 0x1f, 1,
+        g_vpmwin = win_create(&g_vpmwin_s, 0, 0, 0, 0, w, h0, w, h0, 0x1f, 0x1f, 1,
             "Victory Point Multipliers", 0, -1);
-        win_select(g_3292);
+        win_select(g_vpmwin);
         gotoxy((w - str_len(g_names[p])) / 2, 0);
         win_puts(g_names[p]);
         los = 1;
         hiw = 4;
-        item_add(g_3292, 30, 2, "Colony Development", 0x4100,
+        item_add(g_vpmwin, 30, 2, "Colony Development", 0x4100,
             g_players[p].w_dev, los, hiw);
-        item_add(g_3292, 30, 3, "Starship Battles", 0x4100,
+        item_add(g_vpmwin, 30, 3, "Starship Battles", 0x4100,
             g_players[p].w_bat, los, hiw);
-        item_add(g_3292, 30, 4, "Planetary Conquest", 0x4100,
+        item_add(g_vpmwin, 30, 4, "Planetary Conquest", 0x4100,
             g_players[p].w_con, los, hiw);
-        item_add(g_3292, 30, 5, "Colony Destruction", 0x4100,
+        item_add(g_vpmwin, 30, 5, "Colony Destruction", 0x4100,
             g_players[p].w_des, los, hiw);
-        item_add(g_3292, 1, 7, "Done", 0x2100);
-        item_add(g_3292, 6, 7, "Cancel", 0x2100);
-        vp_callback(g_3292, 0);
+        item_add(g_vpmwin, 1, 7, "Done", 0x2100);
+        item_add(g_vpmwin, 6, 7, "Cancel", 0x2100);
+        vp_callback(g_vpmwin, 0);
     }
-    resw = win_dialog(g_3292, vp_callback, 0);
+    resw = win_dialog(g_vpmwin, vp_callback, 0);
     if (resw == 4) {
-        it = g_3292->items;
+        it = g_vpmwin->items;
         g_players[p].w_dev = it->value;
         it = it->next;
         g_players[p].w_bat = it->value;

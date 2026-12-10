@@ -176,7 +176,7 @@ extern int g_attr_hi;               /* DGROUP:58D4 */
 extern int g_attr_lo;               /* DGROUP:3288 */
 extern char g_tmp[];                /* DGROUP:5B0A scratch for sprintf */
 extern EVENT *g_evq;                /* DGROUP:2A74 pending events */
-extern unsigned char g_3296;        /* DGROUP:3296 */
+extern unsigned char g_mono;        /* DGROUP:3296 */
 extern int g_2D78;                  /* DGROUP:2D78 */
 
 /* ================================================================
@@ -210,12 +210,12 @@ typedef struct planet {         /* 26 bytes */
     int  star;                  /* +00 */
     int  _02;
     unsigned klass : 2;         /* +04 index into g_planet_class */
-    unsigned flag : 1;          /*     cleared after production */
+    unsigned planned : 1;          /*     cleared after production */
     unsigned event : 3;         /*     1 riots, 2 rebels, 3 quakes, 4 pollution, 5 plague */
     unsigned : 10;
     int  owner;                 /* +06 */
     int  _08;                   /* +08 original owner (shown as "(n)") */
-    int  _0a, _0c;              /* +0A population: maximum, current */
+    int  _0a, pop_cur;              /* +0A population: maximum, current */
     int  _0e, _10;              /* +0E industry: second, first figure */
     int  _12, _14;              /* +12 environment */
     int  _16, _18;              /* +16 defence (second figure only in DGROUP:5162 games) */
@@ -223,7 +223,7 @@ typedef struct planet {         /* 26 bytes */
 
 typedef struct player {         /* 22 bytes */
     int  home;                  /* +00 */
-    int  _02, _04, _06, _08;
+    int  _02, ship_rps, ind_rps, _08;
     int  develop, battles;      /* +0A victory points by category */
     int  conquest, destruct;    /* +0E */
     unsigned w_dev : 3;         /* +12 weights of the four categories */
@@ -231,11 +231,11 @@ typedef struct player {         /* 22 bytes */
     unsigned tech_b : 2;
     unsigned w_con : 3;
     unsigned w_des : 3;
-    unsigned tech_d : 2;        /*     planet defence type: ships[1..3] */
+    unsigned tech_ship : 2;        /*     planet defence type: ships[1..3] */
     unsigned tech_i : 2;        /* +14 industry tech level, 3 counts as 4 */
     unsigned tech_r : 2;
-    unsigned _b4 : 1;
-    unsigned _b5 : 1;           /*     cleared after the AI's production */
+    unsigned has_moved : 1;
+    unsigned may_produce : 1;           /*     cleared after the AI's production */
     unsigned : 10;
 } PLAYER;
 
@@ -243,7 +243,7 @@ extern STAR   g_stars[];                /* DGROUP:5166 */
 extern FLEET  g_fleets[];               /* DGROUP:200E */
 extern PLANET g_planets[];              /* DGROUP:457E */
 typedef struct plan {           /* 42 bytes: a planet's orders for this turn */
-    int  _00;                   /* +00 RPs left, added to the owner's PLAYER._02 */
+    int  rp_avail;                   /* +00 RPs left, added to the owner's PLAYER._02 */
     int  _02;
     int  industry;              /* +04 added to PLANET._10 */
     int  social;                /* +06 social environment, PLANET._12 */
@@ -252,10 +252,10 @@ typedef struct plan {           /* 42 bytes: a planet's orders for this turn */
     int  pdb_maint, pdb_new;    /* +0C planetary defence bases (PLANET._16) */
     int  army_maint, army_new;  /* +10 armies (PLANET._18), option 10 only */
     int  ships[6];              /* +14 colonists, scouts, Mark 1-4 */
-    int  ship_tech;             /* +20 RPs added to PLAYER._04 */
+    int  ship_tech;             /* +20 RPs added to PLAYER.ship_rps */
     int  nav_tech;              /* +22 PLAYER._08, option 10 only */
-    int  ind_tech;              /* +24 PLAYER._06, option 10 only */
-    int  _26;
+    int  ind_tech;              /* +24 PLAYER.ind_rps, option 10 only */
+    int  interdicted;
     int  mult;                  /* +28 cost multiplier */
 } PLAN;
 
@@ -288,18 +288,18 @@ extern char  *g_levels[];               /* DGROUP:0412 */
 extern int    g_options[];              /* DGROUP:514E option flags */
 /* Names for single elements, as the code uses them. They are not separate
  * variables: each would otherwise be a global of its own in the link. */
-#define g_5152  g_options[2]            /* DGROUP:5152 random events on */
-#define g_5156  g_options[4]            /* DGROUP:5156 */
-#define g_515A  g_options[6]            /* DGROUP:515A */
-#define g_5162  g_options[10]           /* DGROUP:5162 */
+#define g_disasters  g_options[2]            /* DGROUP:5152 random events on */
+#define g_debris  g_options[4]            /* DGROUP:5156 */
+#define g_tf_setup  g_options[6]            /* DGROUP:515A */
+#define g_advanced  g_options[10]           /* DGROUP:5162 */
 extern int    g_map_cols;               /* DGROUP:44CC hexes shown across */
 extern int    g_map_rows;               /* DGROUP:44CA hexes shown down */
-extern int    g_31EA;                   /* DGROUP:31EA */
-extern int    g_44D8[];                 /* DGROUP:44D8 per star: index % 3 */
-extern int    g_44D4;                   /* DGROUP:44D4 attribute */
+extern int    g_map_lines;                   /* DGROUP:31EA */
+extern int    g_twinkle_frame[];                 /* DGROUP:44D8 per star: index % 3 */
+extern int    g_attr_dim;                   /* DGROUP:44D4 attribute */
 extern int    g_5140;                   /* DGROUP:5140 attribute */
-extern char  *g_31E2;                   /* DGROUP:31E2 */
-extern int    g_1662;                   /* DGROUP:1662 */
+extern char  *g_savebase;                   /* DGROUP:31E2 */
+extern int    g_have_savename;                   /* DGROUP:1662 */
 extern int    g_31EC;                   /* DGROUP:31EC */
 extern int    g_map_y0;                 /* DGROUP:5084 map row shown at the top */
 extern int    g_map_x0;                 /* DGROUP:5086 map column shown at the left */
@@ -308,22 +308,22 @@ extern int    g_starattr[];             /* DGROUP:0364 by spectral class */
 #define g_0368  g_starattr[2]           /* DGROUP:0368 */
 extern int    g_cellch[];               /* DGROUP:2E6A characters under the marks */
 extern int    g_cellattr[];             /* DGROUP:2E7A their attributes */
-extern int    g_2F88;                   /* DGROUP:2F88 */
-extern int    g_2F86;                   /* DGROUP:2F86 */
-extern int    g_5142;                   /* DGROUP:5142 */
+extern int    g_drawn_x0;                   /* DGROUP:2F88 */
+extern int    g_drawn_y0;                   /* DGROUP:2F86 */
+extern int    g_map_drawn;                   /* DGROUP:5142 */
 extern int    g_curattr[];              /* DGROUP:507A attributes under the cursor */
 extern int    g_513C;                   /* DGROUP:513C same, in the full map */
-extern int    g_2F8A;                   /* DGROUP:2F8A full map shown */
-extern WINDOW *g_31E6;                  /* DGROUP:31E6 full map window */
+extern int    g_fullmap_open;                   /* DGROUP:2F8A full map shown */
+extern WINDOW *g_fullmap;                  /* DGROUP:31E6 full map window */
 extern WINDOW g_fullmap_s;              /* DGROUP:588A */
 extern unsigned char g_card_saved;      /* DGROUP:5B7E display before the full map */
 extern int    g_vp_open;                /* DGROUP:58C4 */
 extern WINDOW *g_vpwin;                 /* DGROUP:5B06 Victory Points */
 extern WINDOW g_vpwin_s;                /* DGROUP:29D0 */
-extern int    g_vp_weighted;            /* DGROUP:44C6 show weighted totals for all */
+extern int    g_game_over;            /* DGROUP:44C6 show weighted totals for all */
 extern int    g_optwin_open;            /* DGROUP:61D2 */
-extern int    g_2D74_open;              /* DGROUP:2CF4 */
-extern int    g_2D94_open;              /* DGROUP:2D7A */
+extern int    g_costwin_open;              /* DGROUP:2CF4 */
+extern int    g_movewin_open;              /* DGROUP:2D7A */
 extern int    g_exp_open;               /* DGROUP:2AAE */
 extern WINDOW *g_expwin;                /* DGROUP:5B6E Exploration Report */
 extern WINDOW g_expwin_s;               /* DGROUP:5104 */
@@ -339,16 +339,16 @@ extern char  *g_curdir;                 /* DGROUP:5B00 directory at start */
 extern char  *g_savedir;                /* DGROUP:2F8C from RFTS.INI */
 extern WINDOW g_busywin;                /* DGROUP:2D32 "Saving game..." */
 extern char  *g_names[];                /* DGROUP:0350 player names [1..4] */
-extern int    g_2E54;                   /* DGROUP:2E54 */
-extern WINDOW *g_2F0C;                  /* DGROUP:2F0C */
-extern WINDOW *g_2D74;                  /* DGROUP:2D74 */
-extern WINDOW *g_2D94;                  /* DGROUP:2D94 */
-extern int    g_2AB6;                   /* DGROUP:2AB6 */
-extern int    g_61DA;                   /* DGROUP:61DA */
+extern int    g_plan_shown;                   /* DGROUP:2E54 */
+extern WINDOW *g_planwin;                  /* DGROUP:2F0C */
+extern WINDOW *g_costwin;                  /* DGROUP:2D74 */
+extern WINDOW *g_movewin;                  /* DGROUP:2D94 */
+extern int    g_end_turn;                   /* DGROUP:2AB6 */
+extern int    g_restored;                   /* DGROUP:61DA */
 typedef struct ai {             /* 26 bytes, g_ai[5]: computer player state */
     unsigned mode : 2;          /* +00 0 idle, 1 build up, 2 attack */
     unsigned wait : 4;          /*     turns left in attack mode */
-    unsigned lv_d : 2;          /*     wanted tech levels: ships, */
+    unsigned lv_ship : 2;          /*     wanted tech levels: ships, */
     unsigned lv_r : 2;          /*     range, */
     unsigned lv_i : 2;          /*     industry */
     unsigned wait2 : 4;         /*     turns left in build-up mode */
@@ -364,20 +364,20 @@ extern AI     g_ai[];                   /* DGROUP:3206 saved, 0x82 bytes */
 typedef struct mark {           /* 6 bytes: highlighted map cell */
     int  y, x, on;
 } MARK;
-extern MARK   g_marks[];                /* DGROUP:2E56 the two xenophobe fleets, saved */
-#define g_2E5A  g_marks[0].on           /* DGROUP:2E5A */
-#define g_2E60  g_marks[1].on           /* DGROUP:2E60 */
+extern MARK   g_xeno[];                /* DGROUP:2E56 the two xenophobe fleets, saved */
+#define g_2E5A  g_xeno[0].on           /* DGROUP:2E5A */
+#define g_2E60  g_xeno[1].on           /* DGROUP:2E60 */
 extern int    g_costs[];                /* DGROUP:2F48 production costs, saved (31 words) */
-extern int    g_587E;                   /* DGROUP:587E */
-extern int    g_2AB4;                   /* DGROUP:2AB4 */
-extern int    g_03F8;                   /* DGROUP:03F8 */
-extern int    g_5B78;                   /* DGROUP:5B78 */
-extern int    g_587C;                   /* DGROUP:587C */
+extern int    g_turn;                   /* DGROUP:587E */
+extern int    g_init_rps;                   /* DGROUP:2AB4 */
+extern int    g_game_len;                   /* DGROUP:03F8 */
+extern int    g_prod_turn;                   /* DGROUP:5B78 */
+extern int    g_ovw_check;                   /* DGROUP:587C */
 #define g_5A36  g_starfleet[34][2]      /* DGROUP:5A36 tutorial: fleet removed on turn 8 */
 #define g_5A5E  g_starfleet[38][2]      /* DGROUP:5A5E tutorial: fleet removed on turn 6 */
-extern int    g_58DC;                   /* DGROUP:58DC */
-extern unsigned char g_5804;            /* DGROUP:5804 */
-extern int    g_5AFC;                   /* DGROUP:5AFC */
+extern int    g_resume_player;                   /* DGROUP:58DC */
+extern unsigned char g_video_flags;            /* DGROUP:5804 */
+extern int    g_twinkle_on;                   /* DGROUP:5AFC */
 extern WINDOW g_colwin_s;               /* DGROUP:2DE8 */
 extern int    g_col_ships;              /* DGROUP:2D8E transports available to land */
 extern int    g_syswin_open;            /* DGROUP:328A */
@@ -385,14 +385,14 @@ extern WINDOW *g_syswin;                /* DGROUP:32D2 star-system report */
 extern WINDOW g_syswin_s;               /* DGROUP:2DAE */
 extern int    g_syscol[];               /* DGROUP:31F2 column x of each planet */
 extern int    g_3192;                   /* DGROUP:3192 attribute */
-extern int    g_583E;                   /* DGROUP:583E */
+extern int    g_fullmap_1page;                   /* DGROUP:583E */
 extern int    g_starclass[];            /* DGROUP:099C spectral class per star */
 extern char  *g_specnames[];            /* DGROUP:035A */
 extern char  *g_planet_class[];         /* DGROUP:058A */
 extern WINDOW g_fleetwin_s;             /* DGROUP:5B80 */
 extern char   g_fleettitle[];           /* DGROUP:2D7E "TFC:" + star name */
 extern ITEM  *g_fleetbtn_std;           /* DGROUP:2D9A buttons: normal turn */
-extern ITEM  *g_fleetbtn_col;           /* DGROUP:2AB0 buttons: colonising */
+extern ITEM  *g_fleetbtn_wd;           /* DGROUP:2AB0 buttons: colonising */
 extern ITEM  *g_fleetbtn_atk;           /* DGROUP:583C buttons: attacking */
 extern int    g_fleetwin_open;          /* DGROUP:31A2 */
 extern RECT   g_editrect;               /* DGROUP:2D9C field being edited */
@@ -405,21 +405,21 @@ extern int    g_avail;                  /* DGROUP:57FE */
 extern int    g_enemy_rows;             /* DGROUP:3290 */
 extern int    g_cur_planet;             /* DGROUP:2DA4 */
 extern int    g_5AFA;                   /* DGROUP:5AFA */
-extern int    g_3298;                   /* DGROUP:3298 */
-extern int    g_31A4;                   /* DGROUP:31A4 */
-extern int    g_31E4;                   /* DGROUP:31E4 */
-extern int    g_31F0;                   /* DGROUP:31F0 */
-extern int    g_3294;                   /* DGROUP:3294 */
-extern int    g_5B50;                   /* DGROUP:5B50 */
+extern int    g_idle_trn;                   /* DGROUP:3298 */
+extern int    g_idle_mk1;                   /* DGROUP:31A4 */
+extern int    g_idle_mk2;                   /* DGROUP:31E4 */
+extern int    g_idle_mk3;                   /* DGROUP:31F0 */
+extern int    g_idle_mk4;                   /* DGROUP:3294 */
+extern int    g_idle_sct;                   /* DGROUP:5B50 */
 extern int    g_cur_fleet;              /* DGROUP:2F90 */
 extern int    g_cur_star;               /* DGROUP:5AFE */
 extern int    g_cur_player;             /* DGROUP:2DAA */
-extern int    g_2CF0;                   /* DGROUP:2CF0 */
-extern int    g_2CF2;                   /* DGROUP:2CF2 */
-extern int    g_2E64;                   /* DGROUP:2E64 */
-extern int    g_2E66;                   /* DGROUP:2E66 */
-extern int    g_2F0E;                   /* DGROUP:2F0E */
-extern int    g_2DA8;                   /* DGROUP:2DA8 */
+extern int    g_phase;                   /* DGROUP:2CF0 */
+extern int    g_edit_val;                   /* DGROUP:2CF2 */
+extern int    g_cursor_row;                   /* DGROUP:2E64 */
+extern int    g_cursor_col;                   /* DGROUP:2E66 */
+extern int    g_ftop;                   /* DGROUP:2F0E */
+extern int    g_tasksel;                   /* DGROUP:2DA8 */
 
 /* ---- fleet.c (segment 043D) */
 int  fleet_new();       /* 043D:0163 */
@@ -449,7 +449,7 @@ void fleet_init();      /* 043D:2BD4 */
 
 /* ---- other segments, not yet reconstructed */
 void map_nop();         /* 12DD:0000, in sfx.c */
-int  odd_row();         /* 12DD:000E (y) */
+int  odd_col();         /* 12DD:000E (y) */
 void hex_putc();        /* 12DD:0030 */
 void hex_blank();       /* 12DD:00F2 */
 void star_draw();       /* 12DD:01AA */
@@ -468,8 +468,8 @@ void win_center();      /* 1A7C:0009 (int *x, int *y, int *page, w, h) */
 void status_turn();     /* 1A7C:007D */
 void pages_restore();   /* 1A7C:0149 */
 void optwin_close();    /* 1A7C:01A1 */
-void win2D74_close();   /* 1A7C:01E7 */
-void win2D94_close();   /* 1A7C:022D */
+void costwin_close();   /* 1A7C:01E7 */
+void movewin_close();   /* 1A7C:022D */
 void vp_open();         /* 1A7C:0273 */
 void vp_draw();         /* 1A7C:0331 */
 void vp_close();        /* 1A7C:087A */
@@ -494,7 +494,7 @@ void sfx_hook_032E();   /* 12A1:032E */
 typedef struct combat {         /* 26 bytes, g_combat[5] at DGROUP:2E8A */
     int  ships[5];              /* +00 ship types 1..5 */
     int  lost[5];               /* +0A this round */
-    int  out;                   /* +14 */
+    int  lost_vp;                   /* +14 */
     int  active;                /* +16 still in the fight */
     int  fleet;                 /* +18 */
 } COMBAT;
@@ -520,7 +520,7 @@ void combat_withdraw(); /* 1828:161E (p) */
 void combat_retreat();  /* 1828:2071 (p) */
 void fleet_modal();     /* 1828:171B */
 int  planet_attackable(); /* 1828:19D3 (star) */
-extern int    g_32D4;                   /* DGROUP:32D4 fleet window opened from combat */
+extern int    g_show_fleets;                   /* DGROUP:32D4 fleet window opened from combat */
 void win_focus();       /* 0F96:05F9 */
 int  ev_get();          /* 0F96:14EC (EVENT *) */
 void sfx_hook_0304();   /* 12A1:0304 */
@@ -564,7 +564,7 @@ int  combat_more();     /* 1828:1FA7 */
 void planet_kill();     /* 1420:387E (planet) */
 /* prod.c -- segment 1420 */
 void plan_produce();    /* 1420:0001 (planet) */
-void f_1420_0201();     /* 1420:0201 */
+void plan_hide();     /* 1420:0201 */
 void plan_set();        /* 1420:024E (item, old, new) */
 void plan_key();        /* 1420:0510 (key) */
 void plan_field();      /* 1420:0811 (item, int *old, int *val, int *max) */
@@ -582,7 +582,7 @@ void plan_endturn();    /* 1420:2207 (player) */
 void ai_produce();      /* 0A4C:1777 (planet) */
 void sfx_warble();      /* 12A1:0048 */
 void ev_push();         /* 0F96:1477 (type, a, b) */
-extern int    g_58D8;                   /* DGROUP:58D8 nav tech went up */
+extern int    g_nav_up;                   /* DGROUP:58D8 nav tech went up */
 void plan_calc();       /* 1420:2E46 (planet) */
 void plan_buttons();    /* 1420:37EA */
 int  plan_svcost();     /* 1420:38EF (planet) */
@@ -590,13 +590,13 @@ void plan_begin();      /* 1420:3982 (planet) */
 void plan_end();        /* 1420:39B3 */
 void plan_charge();     /* 1420:39D3 (planet, cost) */
 void plan_rphead();     /* 1420:3ABA */
-extern int    g_57BA;                   /* DGROUP:57BA production window open */
+extern int    g_plan_active;                   /* DGROUP:57BA production window open */
 void plan_unmark();     /* 1420:4061 */
 void plan_refresh();     /* 1420:4040 */
 void win_raise();       /* 0F96:0A63 */
-extern WINDOW g_2AB8;                   /* DGROUP:2AB8 the Prod Orders window */
+extern WINDOW g_planwin_s;                   /* DGROUP:2AB8 the Prod Orders window */
 extern WINDOW *g_57FA;                  /* DGROUP:57FA */
-extern int    g_5B7A;                   /* DGROUP:5B7A */
+extern int    g_plan_xtech;                   /* DGROUP:5B7A */
 extern int    g_plan_edit;              /* DGROUP:31E8 a number is being typed */
 extern int    g_plan_item;              /* DGROUP:2D7C field 1..17 */
 extern int    g_plan_old;               /* DGROUP:4546 its value before editing */
@@ -637,37 +637,37 @@ extern int    g_pon14;                  /* DGROUP:50FC plan field 14 shown */
 extern int    g_pon15;                  /* DGROUP:5B52 plan field 15 shown */
 extern int    g_pon16;                  /* DGROUP:57FC plan field 16 shown */
 extern int    g_pon17;                  /* DGROUP:4544 plan field 17 shown */
-extern int    g_5B4A;                   /* DGROUP:5B4A */
-extern int    g_5B66;                   /* DGROUP:5B66 */
-extern int    g_5B68;                   /* DGROUP:5B68 */
+extern int    g_plan_xmax;                   /* DGROUP:5B4A */
+extern int    g_plan_xunits;                   /* DGROUP:5B66 */
+extern int    g_plan_xrps;                   /* DGROUP:5B68 */
 extern char   g_plan_col[][17];         /* DGROUP:10CC screen line of each field */
 void sfx_steps2();      /* 12A1:0241 */
 void win_close();       /* 0F96:0476 */
 
 /* ---- segment 0A4C: computer players (src/ai.c) ---- */
 void view_refresh();    /* 043D:0CF7 */
-extern int    g_2D6A;                   /* DGROUP:2D6A */
+extern int    g_speed_transports;                   /* DGROUP:2D6A */
 void ai_scouts();       /* 0A4C:000D (player) */
 void ai_scouts10();     /* 0A4C:025E (player) */
-extern int    g_1FA0;                   /* DGROUP:1FA0 player whose early attack is under way */
+extern int    g_early_attacker;                   /* DGROUP:1FA0 player whose early attack is under way */
 void ai_turn();         /* 0A4C:0449 (player) */
-void ai_hold();         /* 0A4C:0BF1 (sit, player) */
+void ai_home_score();         /* 0A4C:0BF1 (sit, player) */
 void ai_assess();       /* 0A4C:0E71 (sit, player) */
 void ai_pick_base();     /* 0A4C:1BCE (player) */
 void ai_grudge();     /* 0A4C:2717 (player) */
 int  ai_near_own();     /* 0A4C:51C0 (planet, player) */
-int  ai_near_strong();  /* 0A4C:5237 (planet; callers pass a second argument) */
-extern int    g_5880[];                 /* DGROUP:5880 per player */
+int  ai_near_human();  /* 0A4C:5237 (planet; callers pass a second argument) */
+extern int    g_ai_col_ordered[];                 /* DGROUP:5880 per player */
 void ai_hit();          /* 0A4C:166A (player, owner, planet) */
 void ai_production();   /* 0A4C:16E6 (player) */
 void ai_want();     /* 0A4C:1D86 (planet, want) */
 void ai_fleets();       /* 0A4C:267B (player) */
-void ai_fleet_turn();     /* 0A4C:4616 (fleet) */
-void ai_fleet_move();     /* 0A4C:34BC (fleet) */
+void ai_fleet_local();     /* 0A4C:4616 (fleet) */
+void ai_fleet_attack();     /* 0A4C:34BC (fleet) */
 void ai_colonize();     /* 0A4C:3AF8 (fleet) */
 void ai_settle();     /* 0A4C:40D9 (fleet) */
 void ai_retreat();      /* 0A4C:2AF2 (side) */
-void ai_scouts_out();   /* 0A4C:2CC2 (side) */
+void ai_transports_out();   /* 0A4C:2CC2 (side) */
 int  ai_refuge();     /* 0A4C:53FF (star, player) */
 void ai_escort();     /* 0A4C:52B0 (fleet, newfleet) */
 

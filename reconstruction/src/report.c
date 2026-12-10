@@ -28,10 +28,10 @@ void status_turn()
 {
     int a;
 
-    if ((g_card == 1 || g_card == 3) && (!g_2AAC || g_583E)) {
-        if (!g_2E54 && g_2F0C->shown) {
-            g_2F0C->shown = 0;
-            win_unlink(g_2F0C);
+    if ((g_card == 1 || g_card == 3) && (!g_2AAC || g_fullmap_1page)) {
+        if (!g_plan_shown && g_planwin->shown) {
+            g_planwin->shown = 0;
+            win_unlink(g_planwin);
             shadow_clear();
         }
         page_lists(1);
@@ -41,7 +41,7 @@ void status_turn()
         gotoxy(0x42, g_scr_rows - 1);
         a = g_cmdbar->attr;
         g_cmdbar->attr = 15;
-        sprintf(g_tmp, "Turn %3d", g_587E);
+        sprintf(g_tmp, "Turn %3d", g_turn);
         win_puts(g_tmp);
         g_cmdbar->attr = a;
     }
@@ -50,8 +50,8 @@ void status_turn()
 /* 1A7C:0149 -- back to page 0 once only the command bar is left */
 void pages_restore()
 {
-    if (g_winlist == g_cmdbar || g_winlist == g_2F0C && g_winlist->next == g_cmdbar) {
-        if (!g_2F0C->shown) {
+    if (g_winlist == g_cmdbar || g_winlist == g_planwin && g_winlist->next == g_cmdbar) {
+        if (!g_planwin->shown) {
             page_lists(0);
             page_set(0);
             g_curwin = g_winlist;
@@ -71,21 +71,21 @@ void optwin_close()
 }
 
 /* 1A7C:01E7 */
-void win2D74_close()
+void costwin_close()
 {
-    if (g_2D74_open && ((g_2D74->flags & 7) == 1) == g_page) {
-        win_unlink(g_2D74);
-        g_2D74_open = 0;
+    if (g_costwin_open && ((g_costwin->flags & 7) == 1) == g_page) {
+        win_unlink(g_costwin);
+        g_costwin_open = 0;
         pages_restore();
     }
 }
 
 /* 1A7C:022D */
-void win2D94_close()
+void movewin_close()
 {
-    if (g_2D94_open && ((g_2D94->flags & 7) == 1) == g_page) {
-        win_unlink(g_2D94);
-        g_2D94_open = 0;
+    if (g_movewin_open && ((g_movewin->flags & 7) == 1) == g_page) {
+        win_unlink(g_movewin);
+        g_movewin_open = 0;
         pages_restore();
     }
 }
@@ -111,7 +111,7 @@ void vp_open()
 }
 
 /* 1A7C:0331 -- players ranked by victory points; the weights are shown
- * only for the current player unless g_vp_weighted */
+ * only for the current player unless g_game_over */
 void vp_draw()
 {
     int wscore[5], yx, wsum, xx, scorev[5], ip, colw, p2, x0s, k, order[5], sum, ts;
@@ -131,7 +131,7 @@ void vp_draw()
              + (int)g_players[p2].w_con * g_players[p2].conquest / 2
              + (int)g_players[p2].w_des * g_players[p2].destruct / 2;
         for (ip = 1; ip < 5 && sum > -1; ip++)
-            if (scorev[ip] <= sum && !g_vp_weighted || wscore[ip] <= wsum && g_vp_weighted) {
+            if (scorev[ip] <= sum && !g_game_over || wscore[ip] <= wsum && g_game_over) {
                 for (k = 4; k > ip; k--) {
                     order[k] = order[k - 1];
                     scorev[k] = scorev[k - 1];
@@ -188,13 +188,13 @@ void vp_draw()
         win_puts(g_tmp);
         xx += colw;
         gotoxy(xx, yx);
-        if (g_vp_weighted)
+        if (g_game_over)
             win_puts("      ");
         else {
             sprintf(g_tmp, "%6d", scorev[ip]);
             win_puts(g_tmp);
         }
-        if (p2 == g_cur_player || g_vp_weighted) {
+        if (p2 == g_cur_player || g_game_over) {
             xx = x0s;
             yx++;
             g_vpwin->attr = 0x17;
@@ -425,9 +425,9 @@ void task_open()
     win_select(g_taskwin);
     gotoxy(0, 0);
     win_puts("Location  Dest      ETA Hex Trn Mk1 Mk2 Mk3 Mk4");
-    if (!g_5162)
+    if (!g_advanced)
         win_puts(" Sct");
-    g_2DA8 = -1;
+    g_tasksel = -1;
     task_draw();
     win_raise(g_taskwin);
 }
@@ -450,7 +450,7 @@ int key;
     register int n;
     int sel2, dir;
 
-    if (g_2DA8 >= 0) {
+    if (g_tasksel >= 0) {
         switch (key) {
         case 0x148:
             n = -1;
@@ -478,7 +478,7 @@ int key;
             n = -n;
         } else
             dir = 1;
-        f = sel2 = g_2DA8;
+        f = sel2 = g_tasksel;
         while (f += dir, n) {
             if (f >= 108 || f < 0)
                 break;
@@ -489,8 +489,8 @@ int key;
                 n--;
             }
         }
-        if (sel2 != g_2DA8 && (f != 108 || !n || key == 0x14f)) {
-            g_2DA8 = sel2;
+        if (sel2 != g_tasksel && (f != 108 || !n || key == 0x14f)) {
+            g_tasksel = sel2;
             task_draw();
         }
     }
@@ -509,25 +509,25 @@ void task_draw()
     if (g_task_open && ((g_taskwin->flags & 7) == 1) == g_page) {
         win_current(&saved);
         win_select(g_taskwin);
-        g_3298 = 0;
-        g_31A4 = 0;
-        g_31E4 = 0;
-        g_31F0 = 0;
-        g_3294 = 0;
-        g_5B50 = 0;
-        if (g_2DA8 < 0)
+        g_idle_trn = 0;
+        g_idle_mk1 = 0;
+        g_idle_mk2 = 0;
+        g_idle_mk3 = 0;
+        g_idle_mk4 = 0;
+        g_idle_sct = 0;
+        if (g_tasksel < 0)
             start = 1;
         else
-            start = g_2DA8;
-        g_2DA8 = -1;
+            start = g_tasksel;
+        g_tasksel = -1;
         row = 1;
         for (f = start; f < 108; f++) {
             if (row <= 13) {
                 if (g_fleets[f].owner == g_cur_player
                     && (g_fleets[f].ships[0] || g_fleets[f].ships[1] || g_fleets[f].ships[2]
                         || g_fleets[f].ships[3] || g_fleets[f].ships[4] || g_fleets[f].ships[5])) {
-                    if (g_2DA8 < 0)
-                        g_2DA8 = f;
+                    if (g_tasksel < 0)
+                        g_tasksel = f;
                     gotoxy(0, row);
                     if (g_fleets[f].state == 2)
                         win_puts("In Flight ");
@@ -548,7 +548,7 @@ void task_draw()
             rect_set(&rx, 0, row, g_taskwin->view.right, g_taskwin->view.bottom);
             rect_clear(&rx);
             if (row == 1) {
-                g_2DA8 = -1;
+                g_tasksel = -1;
                 gotoxy((g_taskwin->view.right - 8) / 2, 7);
                 win_puts("No Ships");
             }
@@ -556,12 +556,12 @@ void task_draw()
         for (f = 1; f < 108; f++)
             if (g_fleets[f].star == g_cur_star && g_fleets[f].owner == g_cur_player
                 && !g_fleets[f].state) {
-                g_3298 += g_fleets[f].ships[1];
-                g_31A4 += g_fleets[f].ships[2];
-                g_31E4 += g_fleets[f].ships[3];
-                g_31F0 += g_fleets[f].ships[4];
-                g_3294 += g_fleets[f].ships[5];
-                g_5B50 += g_fleets[f].ships[0];
+                g_idle_trn += g_fleets[f].ships[1];
+                g_idle_mk1 += g_fleets[f].ships[2];
+                g_idle_mk2 += g_fleets[f].ships[3];
+                g_idle_mk3 += g_fleets[f].ships[4];
+                g_idle_mk4 += g_fleets[f].ships[5];
+                g_idle_sct += g_fleets[f].ships[0];
             }
         win_select(saved);
     }
@@ -575,13 +575,13 @@ void fullmap_open()
     WINDOW *p;
     int u2, u1, h2, wp;
 
-    if (!g_2F8A) {
+    if (!g_fullmap_open) {
         h2 = 23;
         wp = 68;
         if ((g_card == 1 || g_card == 3) && !g_2AAC) {
             page_lists(0);
             page_set(0);
-            g_583E = 1;
+            g_fullmap_1page = 1;
             g_card_saved = g_card;
             g_card = 1;
             g_2AAC = 1;
@@ -590,16 +590,16 @@ void fullmap_open()
             scr_init();
             win_drawitems(g_mapwin);
         }
-        g_31E6 = win_create(&g_fullmap_s, 1, 0, 0, 0, wp, h2, wp, h2, 0, 7, 1, "Full Map", 8, -1);
-        g_2F8A = 1;
+        g_fullmap = win_create(&g_fullmap_s, 1, 0, 0, 0, wp, h2, wp, h2, 0, 7, 1, "Full Map", 8, -1);
+        g_fullmap_open = 1;
         fullmap_draw(g_cur_player);
-        win_show(g_31E6);
+        win_show(g_fullmap);
     } else
-        win_raise2(g_31E6);
-    if (g_583E)
+        win_raise2(g_fullmap);
+    if (g_fullmap_1page)
         for (p = g_winlist; p != g_mapwin; p = p->next)
             win_show(p);
-    win_select(g_31E6);
+    win_select(g_fullmap);
 }
 
 /* 1A7C:1455 -- stars first, then the names */
@@ -616,7 +616,7 @@ int player;
         for (x = 0; x < 34; x++)
             if (g_grid[x][yx] > -1)
                 fullmap_cell(x, yx, player, 0);
-    cursor_show(g_2E64, g_2E66);
+    cursor_show(g_cursor_row, g_cursor_col);
 }
 
 /* 1A7C:14FF */
@@ -625,14 +625,14 @@ void fullmap_close()
     WINDOW *p2;
     int v;
 
-    if (g_2F8A && !g_page) {
-        g_2F8A = 0;
-        v = g_grid[g_2E66][g_2E64];
+    if (g_fullmap_open && !g_page) {
+        g_fullmap_open = 0;
+        v = g_grid[g_cursor_col][g_cursor_row];
         if (v > -1 && v < 55)
             map_goto(v, 1);
-        if (g_583E) {
-            cursor_hide(g_2E64, g_2E66);
-            g_583E = 0;
+        if (g_fullmap_1page) {
+            cursor_hide(g_cursor_row, g_cursor_col);
+            g_fullmap_1page = 0;
             g_2AAC = 0;
             g_card = g_card_saved;
             colors_init();
@@ -640,15 +640,15 @@ void fullmap_close()
             scr_page(0);
             scr_init();
             win_drawitems(g_mapwin);
-            g_31E6->shown = 0;
-            win_close(g_31E6);
+            g_fullmap->shown = 0;
+            win_close(g_fullmap);
             for (p2 = g_winlist; p2; p2 = p2->next)
                 win_show(p2);
             if (g_fleetwin_open)
                 win_drawitems(g_fleetwin);
-            cursor_show(g_2E64, g_2E66);
+            cursor_show(g_cursor_row, g_cursor_col);
         } else {
-            win_close(g_31E6);
+            win_close(g_fullmap);
             if (g_card == 2)
                 hgc_clear_bottom();
         }
@@ -661,38 +661,38 @@ int key;
 {
     int u1, u2, u3, u4;
 
-    cursor_hide(g_2E64, g_2E66);
+    cursor_hide(g_cursor_row, g_cursor_col);
     switch (key) {
     case 0x14d:
-        g_2E66++;
+        g_cursor_col++;
         break;
     case 0x14b:
-        g_2E66--;
+        g_cursor_col--;
         break;
     case 0x148:
-        g_2E64--;
+        g_cursor_row--;
         break;
     case 0x150:
-        g_2E64++;
+        g_cursor_row++;
         break;
     case 0x147:
-        g_2E66 = 17;
-        g_2E64 = 11;
+        g_cursor_col = 17;
+        g_cursor_row = 11;
         break;
     case 0x14f:
-        g_2E66 = 33;
-        g_2E64 = 22;
+        g_cursor_col = 33;
+        g_cursor_row = 22;
         break;
     }
-    if (g_2E66 < 0)
-        g_2E66 += 34;
-    else if (g_2E66 >= 34)
-        g_2E66 -= 34;
-    if (g_2E64 < 0)
-        g_2E64 += 23;
-    else if (g_2E64 >= 23)
-        g_2E64 -= 23;
-    cursor_show(g_2E64, g_2E66);
+    if (g_cursor_col < 0)
+        g_cursor_col += 34;
+    else if (g_cursor_col >= 34)
+        g_cursor_col -= 34;
+    if (g_cursor_row < 0)
+        g_cursor_row += 23;
+    else if (g_cursor_row >= 23)
+        g_cursor_row -= 23;
+    cursor_show(g_cursor_row, g_cursor_col);
     star_select(0);
 }
 
@@ -724,9 +724,9 @@ int x, y, player, pass;
             gotoxy(x * 2, y);
             win_putc(masks);
         } else {
-            g_31E6->attr = !g_5162 || in_range(v, player) ? 7 : g_44D4;
+            g_fullmap->attr = !g_advanced || in_range(v, player) ? 7 : g_attr_dim;
             star_label(x * 2 + 1, y + 1, v);
-            g_31E6->attr = 7;
+            g_fullmap->attr = 7;
         }
     }
 }

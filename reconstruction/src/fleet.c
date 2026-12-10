@@ -42,7 +42,7 @@ int star, player, a, b, c, d, e, f, redraw;
     } else {
         map_goto(star, 0);
         star_mark(star, player);
-        cursor_hide(g_2E64, g_2E66);
+        cursor_hide(g_cursor_row, g_cursor_col);
         sfx_zap();
     }
 }
@@ -80,12 +80,12 @@ int star;
 {
     int ok;
 
-    if (g_5162)
+    if (g_advanced)
         ok = in_range(star, g_cur_player);
     else
         ok = 1;
     if (!ok || star == g_cur_star
-        || g_2CF0 > 0 && g_fleets[g_cur_fleet].star == star) {
+        || g_phase > 0 && g_fleets[g_cur_fleet].star == star) {
         sfx_double_buzz();
         g_fleets[g_cur_fleet].dest = g_cur_star;
         g_fleets[g_cur_fleet].state = 0;
@@ -117,7 +117,7 @@ void fleets_move()
                                 break;
                             hex_step(&g_fleets[i].x,
                                 star_dir(&g_fleets[i].x, &g_stars[g_fleets[i].dest]));
-                            if (g_grid[g_fleets[i].y][g_fleets[i].x] >= 55 && g_5156)
+                            if (g_grid[g_fleets[i].y][g_fleets[i].x] >= 55 && g_debris)
                                 hit = 1;
                             else if (g_grid[g_fleets[i].y][g_fleets[i].x] == g_fleets[i].dest) {
                                 g_fleets[i].owner = 0;
@@ -132,17 +132,17 @@ void fleets_move()
                         planet = -g_fleets[i].dest - 1;
                         planet += g_stars[g_fleets[i].star].first_planet;
                         if (g_planets[planet]._08 == player) {
-                            g_planets[planet]._0c += g_fleets[i].ships[1];
+                            g_planets[planet].pop_cur += g_fleets[i].ships[1];
                             g_plans[planet].service += g_fleets[i].ships[1];
                         } else {
-                            if (g_planets[planet]._0c == 0) {
-                                g_planets[planet]._0c = g_fleets[i].ships[1];
-                                g_plans[planet].service = g_planets[planet]._0c;
+                            if (g_planets[planet].pop_cur == 0) {
+                                g_planets[planet].pop_cur = g_fleets[i].ships[1];
+                                g_plans[planet].service = g_planets[planet].pop_cur;
                                 g_planets[planet].owner = player;
                                 g_planets[planet]._08 = player;
                                 g_players[player].home = g_planets[planet].star;
                             } else {
-                                if (g_5162)
+                                if (g_advanced)
                                     g_planets[planet]._18 += g_fleets[i].ships[1];
                                 else
                                     g_planets[planet]._16 += g_fleets[i].ships[1];
@@ -286,10 +286,10 @@ HEXPOS *a, *b;
     dxx = a->x - b->x;
     if (dxx > 0) {
         adx = dxx;
-        h = !odd_row(a->y);
+        h = !odd_col(a->y);
     } else {
         adx = -dxx;
-        h = odd_row(a->y);
+        h = odd_col(a->y);
     }
     t0 = (ady2 + h) / 2;
     if (t0 > adx)
@@ -302,7 +302,7 @@ HEXPOS *a, *b;
 {
     int dxw, dyv, adx, adys, odd, dir;
 
-    odd = odd_row(a->y);
+    odd = odd_col(a->y);
     dyv = b->y - a->y;
     adys = dyv;
     if (dyv < 0)
@@ -354,7 +354,7 @@ HEXPOS *pos;
 int dir;
 {
     if (dir > 0 && dir < 7) {
-        if (odd_row(pos->y) == 0)
+        if (odd_col(pos->y) == 0)
             switch (dir) {
             case 1: pos->x--; break;
             case 2: pos->y++; pos->x--; break;
@@ -428,11 +428,11 @@ void view_refresh()
 
     win_current(&w);
     if (g_fleetwin_open) {
-        g_2F0E = 0;
+        g_ftop = 0;
         g_514C = -1;
         fleet_list_draw();
     } else {
-        g_2DA8 = -1;
+        g_tasksel = -1;
         task_draw();
     }
     win_select(w);
@@ -614,7 +614,7 @@ int type, from, to;
         }
     }
     g_cur_fleet = savex;
-    fleet_setships(type, 0, g_2CF2);
+    fleet_setships(type, 0, g_edit_val);
 }
 
 void fleet_key(key)
@@ -654,7 +654,7 @@ int key;
         mode = 4;
     if (mode > 0) {
         if (g_editing == 1) {
-            fleet_transfer(g_shiptype, g_edit_orig, g_2CF2);
+            fleet_transfer(g_shiptype, g_edit_orig, g_edit_val);
             fleet_list_fit();
             redraw = 1;
             g_editing = 0;
@@ -669,7 +669,7 @@ int key;
                     g_shiptype = 6;
                 else if (g_shiptype > 6)
                     g_shiptype = 0;
-                fleet_ship_info(g_shiptype, &g_edit_orig, &g_2CF2, &g_avail);
+                fleet_ship_info(g_shiptype, &g_edit_orig, &g_edit_val, &g_avail);
             }
             break;
         case 3:
@@ -680,31 +680,31 @@ int key;
             if (dir < 0) {
                 for (; n2 > 0; n2--) {
                     fleet_prev();
-                    fleet_ship_info(g_shiptype, &g_edit_orig, &g_2CF2, &g_avail);
+                    fleet_ship_info(g_shiptype, &g_edit_orig, &g_edit_val, &g_avail);
                     if (start2 > g_cur_fleet && g_cur_fleet) {
                         if (g_avail) {
                             start2 = g_cur_fleet;
                             if (mode == 3)
-                                g_2F0E--;
+                                g_ftop--;
                         } else
                             n2++;
                     } else {
-                        if (g_2F0E) {
-                            g_2F0E = 0;
+                        if (g_ftop) {
+                            g_ftop = 0;
                             redraw = 1;
                         }
                         n2 = 1;
                     }
                 }
-                if (g_2F0E < 0)
-                    g_2F0E = 0;
+                if (g_ftop < 0)
+                    g_ftop = 0;
                 g_cur_fleet = start2;
             } else {
                 newcurv = g_cur_fleet;
-                i = g_2F0E;
+                i = g_ftop;
                 for (; n2 > 0; n2--) {
                     fleet_next();
-                    fleet_ship_info(g_shiptype, &g_edit_orig, &g_2CF2, &g_avail);
+                    fleet_ship_info(g_shiptype, &g_edit_orig, &g_edit_val, &g_avail);
                     if (start2 < g_cur_fleet) {
                         if (g_avail) {
                             newcurv = g_cur_fleet;
@@ -718,13 +718,13 @@ int key;
                 }
                 g_cur_fleet = newcurv;
                 if (mode == 3 && start2 != g_cur_fleet)
-                    g_2F0E = i;
+                    g_ftop = i;
             }
             redraw |= fleet_list_fit();
             break;
         case 4:
-            if (g_2F0E) {
-                g_2F0E = 0;
+            if (g_ftop) {
+                g_ftop = 0;
                 redraw = 1;
             }
             fleet_key(-1);
@@ -734,20 +734,20 @@ int key;
             rect_invert(&g_editrect);
     } else if (key == 8) {
         if (g_shiptype == 0) {
-            if (g_typed_len && g_2CF0 != 5) {
+            if (g_typed_len && g_phase != 5) {
                 g_typed_len--;
                 gotoxy(g_editrect.left + g_typed_len, g_editrect.top);
                 win_putc(' ');
             }
         } else {
-            g_2CF2 /= 10;
+            g_edit_val /= 10;
             gotoxy(g_editrect.left, g_editrect.top);
-            sprintf(g_tmp, "%3d", g_2CF2);
+            sprintf(g_tmp, "%3d", g_edit_val);
             win_puts(g_tmp);
         }
     } else if (key > 47 && key < 58) {
         digitp = key - 48;
-        if (g_2CF0 == 5 && g_shiptype == 0) {
+        if (g_phase == 5 && g_shiptype == 0) {
             count = 0;
             for (i = g_stars[g_cur_star].first_planet;
                  i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets; i++)
@@ -770,15 +770,15 @@ int key;
                 rect_invert(&g_editrect);
                 g_editing = 1;
             } else
-                valuep = g_2CF2 * 10 + digitp;
+                valuep = g_edit_val * 10 + digitp;
             if (valuep > g_avail) {
                 buzz(1);
                 valuep = fleet_ships(g_shiptype);
                 g_editing = 0;
             }
-            g_2CF2 = valuep;
+            g_edit_val = valuep;
             gotoxy(g_editrect.left, g_editrect.top);
-            sprintf(g_tmp, "%3d", g_2CF2);
+            sprintf(g_tmp, "%3d", g_edit_val);
             win_puts(g_tmp);
             if (!g_editing)
                 rect_invert(&g_editrect);
@@ -787,7 +787,7 @@ int key;
         fleet_order(g_cur_star);
         g_editing = 0;
         redraw = 1;
-    } else if (g_shiptype == 0 && g_2CF0 != 5
+    } else if (g_shiptype == 0 && g_phase != 5
                && (key >= 'a' && key <= 'z' || key >= 'A' && key <= 'Z')) {
         if (g_editing == 0) {
             g_typed[0] = key;
@@ -810,7 +810,7 @@ int key;
                     matchv = 0;
             if (matchv) {
                 count++;
-                if (!g_5162 || in_range(s, g_cur_player)) {
+                if (!g_advanced || in_range(s, g_cur_player)) {
                     found2 = s;
                     continue;
                 }
@@ -832,7 +832,7 @@ int key;
         g_cur_fleet = 0;
         fleet_next();
         g_shiptype = 0;
-        fleet_ship_info(0, &g_edit_orig, &g_2CF2, &g_avail);
+        fleet_ship_info(0, &g_edit_orig, &g_edit_val, &g_avail);
         fleet_list_fit();
         g_editing = 0;
     }
@@ -853,13 +853,13 @@ int fleet_list_fit()
     for (; fleet_next(), save > g_cur_fleet; ns++)
         ;
     g_cur_fleet = save;
-    if ((g_editrect.top = ns - g_2F0E) < 1) {
+    if ((g_editrect.top = ns - g_ftop) < 1) {
         changed = 1;
-        g_2F0E = ns - 1;
+        g_ftop = ns - 1;
         g_editrect.top = 1;
     } else if (g_editrect.top > 8) {
         changed = 1;
-        g_2F0E = ns - 8;
+        g_ftop = ns - 8;
         g_editrect.top = 8;
     }
     g_editrect.bottom = g_editrect.top + 1;
@@ -948,7 +948,7 @@ int type, *have, *edit, *avail;
     }
     *edit = *have;
     dest = g_fleets[g_cur_fleet].dest;
-    if (type && dest >= -3 && dest <= -1 && g_2CF0 != 5)
+    if (type && dest >= -3 && dest <= -1 && g_phase != 5)
         *avail = 0;
     if (type)
         g_editrect.right = (g_editrect.left = type * 4 + 10) + 3;
@@ -973,7 +973,7 @@ int row, col, state, dest, fleet, s1, s0, s2, s3, s4, s5, enemy, wide;
         if (wide)
             win_puts(g_blank4);
     } else if (dest <= -1 && dest >= -3) {
-        if (g_2CF0 == 5) {
+        if (g_phase == 5) {
             gotoxy(col, row);
             sprintf(g_tmp, "Planet %1d  ATK",
                 g_planets[g_stars[g_fleets[fleet].star].first_planet - dest - 1]._02);
@@ -1010,33 +1010,33 @@ int row, col, state, dest, fleet, s1, s0, s2, s3, s4, s5, enemy, wide;
         }
     }
     gotoxy(col + (wide ? 4 : 0) + 13, row);
-    if (s1 || g_3298 && !enemy) {
+    if (s1 || g_idle_trn && !enemy) {
         sprintf(g_tmp, " %3d", s1);
         win_puts(g_tmp);
     } else
         win_puts(g_blank4);
     if (!skip0) {
-        if (s2 || g_31A4 && !enemy) {
+        if (s2 || g_idle_mk1 && !enemy) {
             sprintf(g_tmp, " %3d", s2);
             win_puts(g_tmp);
         } else
             win_puts(g_blank4);
-        if (s3 || g_31E4 && !enemy) {
+        if (s3 || g_idle_mk2 && !enemy) {
             sprintf(g_tmp, " %3d", s3);
             win_puts(g_tmp);
         } else
             win_puts(g_blank4);
-        if (s4 || g_31F0 && !enemy) {
+        if (s4 || g_idle_mk3 && !enemy) {
             sprintf(g_tmp, " %3d", s4);
             win_puts(g_tmp);
         } else
             win_puts(g_blank4);
-        if (s5 || g_3294 && !enemy) {
+        if (s5 || g_idle_mk4 && !enemy) {
             sprintf(g_tmp, " %3d", s5);
             win_puts(g_tmp);
         } else
             win_puts(g_blank4);
-        if (!g_5162 && s0 || g_5B50 && !enemy) {
+        if (!g_advanced && s0 || g_idle_sct && !enemy) {
             sprintf(g_tmp, " %3d", s0);
             win_puts(g_tmp);
         } else
@@ -1051,11 +1051,11 @@ void fleet_list_draw()
     int t0, t52, i, t4, morev, t3, countx, t2, roww, t1;
     RECT r_c;
 
-    g_2DA8 = -1;
+    g_tasksel = -1;
     task_draw();
     win_select(g_fleetwin);
     roww = 0;
-    if (g_2F0E == 0) {
+    if (g_ftop == 0) {
         t1 = 0;
         t0 = 0;
         t2 = 0;
@@ -1080,21 +1080,21 @@ void fleet_list_draw()
             roww++;
         }
     }
-    g_3298 = 0;
-    g_31A4 = 0;
-    g_31E4 = 0;
-    g_31F0 = 0;
-    g_3294 = 0;
-    g_5B50 = 0;
+    g_idle_trn = 0;
+    g_idle_mk1 = 0;
+    g_idle_mk2 = 0;
+    g_idle_mk3 = 0;
+    g_idle_mk4 = 0;
+    g_idle_sct = 0;
     for (i = 1; i < 108; i++)
         if (g_fleets[i].star == g_cur_star && g_fleets[i].owner == g_cur_player
             && g_fleets[i].state == 0) {
-            g_3298 += g_fleets[i].ships[1];
-            g_31A4 += g_fleets[i].ships[2];
-            g_31E4 += g_fleets[i].ships[3];
-            g_31F0 += g_fleets[i].ships[4];
-            g_3294 += g_fleets[i].ships[5];
-            g_5B50 += g_fleets[i].ships[0];
+            g_idle_trn += g_fleets[i].ships[1];
+            g_idle_mk1 += g_fleets[i].ships[2];
+            g_idle_mk2 += g_fleets[i].ships[3];
+            g_idle_mk3 += g_fleets[i].ships[4];
+            g_idle_mk4 += g_fleets[i].ships[5];
+            g_idle_sct += g_fleets[i].ships[0];
         }
     morev = 1;
     countx = 0;
@@ -1102,18 +1102,18 @@ void fleet_list_draw()
         if (g_fleets[i].star == g_cur_star && g_fleets[i].owner == g_cur_player
             && g_fleets[i].state != 2) {
             countx++;
-            if (roww >= g_2F0E)
-                fleet_row(roww - g_2F0E + 1, 0, g_fleets[i].state, g_fleets[i].dest, i,
+            if (roww >= g_ftop)
+                fleet_row(roww - g_ftop + 1, 0, g_fleets[i].state, g_fleets[i].dest, i,
                     g_fleets[i].ships[1], g_fleets[i].ships[0], g_fleets[i].ships[2],
                     g_fleets[i].ships[3], g_fleets[i].ships[4], g_fleets[i].ships[5],
                     0, 0);
             roww++;
-            if (roww == g_2F0E + 8)
+            if (roww == g_ftop + 8)
                 morev = 0;
         }
     }
     if (morev) {
-        rect_set(&r_c, 0, roww - g_2F0E + 1, g_fleetwin->view.right, 9);
+        rect_set(&r_c, 0, roww - g_ftop + 1, g_fleetwin->view.right, 9);
         rect_clear(&r_c);
     }
     if (countx) {
@@ -1135,7 +1135,7 @@ int arg;
         return;
     redraw = 1;
     if (g_editing == 1) {
-        fleet_transfer(g_shiptype, g_edit_orig, g_2CF2);
+        fleet_transfer(g_shiptype, g_edit_orig, g_edit_val);
         fleet_list_fit();
         g_editing = 0;
     }
@@ -1146,7 +1146,7 @@ int arg;
             g_cur_fleet = fleet_new(g_cur_star, g_cur_player, 0, 0, 0, 0, 0, 0);
             g_shiptype = 0;
         }
-    } else if (ks == 3 && g_2CF0 == 0 || ks == 1 && g_2CF0) {  /* Reform */
+    } else if (ks == 3 && g_phase == 0 || ks == 1 && g_phase) {  /* Reform */
         if (g_cur_fleet == 0)
             redraw = 0;
         else {
@@ -1164,12 +1164,12 @@ int arg;
             g_cur_fleet = g_starfleet[g_cur_star][g_cur_player];
             g_shiptype = 0;
         }
-    } else if (g_2CF0 == 1 && ks == 2 || g_2CF0 == 5 && ks == 3) {  /* Cancel */
+    } else if (g_phase == 1 && ks == 2 || g_phase == 5 && ks == 3) {  /* Cancel */
         fleets_cancel();
         fleet_close();
-    } else if (g_2CF0 == 1 && ks == 3)                  /* Done */
+    } else if (g_phase == 1 && ks == 3)                  /* Done */
         fleet_close();
-    else if (g_2CF0 == 5 && ks == 4) {                  /* Attack */
+    else if (g_phase == 5 && ks == 4) {                  /* Attack */
         fleet_close();
         for (i = 0; i < 3; i++)
             plw[i] = 0;
@@ -1205,7 +1205,7 @@ int arg;
             }
             i++;
         }
-    } else if (g_2CF0 == 5 && ks == 2) {                /* Next Plt */
+    } else if (g_phase == 5 && ks == 2) {                /* Next Plt */
         if (g_shiptype == 0) {
             do {
                 g_cur_planet++;
@@ -1217,7 +1217,7 @@ int arg;
             fleet_key(g_planets[g_cur_planet]._02 + 48);
             redraw = 0;
         }
-    } else if (g_2CF0 == 0) {
+    } else if (g_phase == 0) {
         if (ks == 2 || ks == 1) {                       /* Next/Prev Star */
             best_starv = g_cur_star;
             bestv = 999;
@@ -1246,7 +1246,7 @@ int arg;
             }
             g_shiptype = -1;
             g_cur_fleet = 0;
-            g_2F0E = 0;
+            g_ftop = 0;
             g_cur_star = best_starv;
             map_goto(best_starv, 1);
             star_select(1);
@@ -1258,7 +1258,7 @@ int arg;
         }
     }
     if (g_fleetwin_open && redraw) {
-        fleet_ship_info(g_shiptype, &g_edit_orig, &g_2CF2, &g_avail);
+        fleet_ship_info(g_shiptype, &g_edit_orig, &g_edit_val, &g_avail);
         fleet_list_fit();
         fleet_list_draw();
     }
@@ -1266,40 +1266,40 @@ int arg;
 
 void fleet_buttons()
 {
-    register int i, flag;
+    register int i, planned;
     int any;
 
-    if (g_2CF0 == 0) {
-        any = flag = 0;
+    if (g_phase == 0) {
+        any = planned = 0;
         i = 1;
-        while ((!flag || !any) && i < 108) {
+        while ((!planned || !any) && i < 108) {
             if (g_fleets[i].owner == g_cur_player && g_fleets[i].state != 2) {
                 if (g_fleets[i].star != g_cur_star)
-                    flag = 0x100;
+                    planned = 0x100;
                 else if (g_fleets[i].ships[1] > 0)
                     any = 1;
             }
             i++;
         }
-        item_setflags(g_fleetwin, 1, flag + ITEM_BUTTON);
-        item_setflags(g_fleetwin, 2, flag + ITEM_BUTTON);
-        flag = 0;
+        item_setflags(g_fleetwin, 1, planned + ITEM_BUTTON);
+        item_setflags(g_fleetwin, 2, planned + ITEM_BUTTON);
+        planned = 0;
         if (any)
             for (i = g_stars[g_cur_star].first_planet;
                  i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets; i++)
                 if ((g_planets[i].owner == 0 || g_planets[i].owner == g_cur_player)
                     && g_planets[i]._0a)
-                    flag = 0x100;
-        item_setflags(g_fleetwin, 4, flag + ITEM_BUTTON);
-    } else if (g_2CF0 == 5) {
+                    planned = 0x100;
+        item_setflags(g_fleetwin, 4, planned + ITEM_BUTTON);
+    } else if (g_phase == 5) {
         i = g_cur_planet;
         do {
             i++;
             if (g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets < i)
                 i = g_stars[g_cur_star].first_planet;
         } while (g_planets[i].owner == 0 || g_planets[i].owner == g_cur_player);
-        flag = g_cur_planet == i ? 0 : 0x100;
-        item_setflags(g_fleetwin, 2, flag + ITEM_BUTTON);
+        planned = g_cur_planet == i ? 0 : 0x100;
+        item_setflags(g_fleetwin, 2, planned + ITEM_BUTTON);
     }
 }
 
@@ -1322,7 +1322,7 @@ void fleet_open()
         fleet_list_draw();
         fleet_buttons();
     } else {
-        g_2F0E = 0;
+        g_ftop = 0;
         g_fleetwin_open = 1;
         g_fleetwin->next = g_winlist;
         g_winlist = g_fleetwin;
@@ -1330,9 +1330,9 @@ void fleet_open()
         fleet_list_draw();
         gotoxy(0, 9);
         win_pad(g_fleetwin->view.right);
-        if (g_2CF0 == 1)
-            g_fleetwin->items = g_fleetbtn_col;
-        else if (g_2CF0 == 5)
+        if (g_phase == 1)
+            g_fleetwin->items = g_fleetbtn_wd;
+        else if (g_phase == 5)
             g_fleetwin->items = g_fleetbtn_atk;
         else
             g_fleetwin->items = g_fleetbtn_std;
@@ -1377,11 +1377,11 @@ void fleet_init()
     item_add(g_fleetwin, 8, 9, "Reform", 0x2100);
     item_add(g_fleetwin, 15, 9, "Cancel", 0x2100);
     item_add(g_fleetwin, 22, 9, "Done", 0x2100);
-    g_fleetbtn_col = g_fleetwin->items;
+    g_fleetbtn_wd = g_fleetwin->items;
     win_select(g_fleetwin);
     gotoxy(0, 0);
     win_puts("Dest      ETA Trn Mk1 Mk2 Mk3 Mk4");
-    if (!g_5162)
+    if (!g_advanced)
         win_puts(" Sct");
     win_unlink(g_fleetwin);
     g_fleetwin_open = 0;
