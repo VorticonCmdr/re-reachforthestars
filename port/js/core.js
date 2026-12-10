@@ -188,6 +188,8 @@ export function createState(assets, { seed = 1 } = {}) {
     attr_dim: 0x08, attr_emph: 0x1e, attr_mark: 0x70, attr_alert: 0x4f,
     exp_top: 0, exp_last: 0, exp_next: 0, tasksel: 0, game_over: 0,
     idle_trn: 0, idle_sct: 0, idle_mk1: 0, idle_mk2: 0, idle_mk3: 0, idle_mk4: 0,
+    // turn-cycle state (turn.js / main.c)
+    resume_player: 0, ovw_check: 1, nova_timer: 0, debris: 0,
   };
   // Seed star positions and names from the EXE's own tables when available.
   if (assets && assets.stars) {
@@ -409,6 +411,7 @@ export function newGame(S, { levels = [0, 1, 1, 1], advanced = false, tutorial =
   S.options[10] = advanced ? 1 : 0;
   S.options[11] = variableVp ? 1 : 0;
   costsInit(S);                              // standard/advanced production costs
+  S.debris = S.options[4] ? 1 : 0;           // Solar Debris effects (fleets_move)
   if (variableVp) {
     for (let j = 1; j < 5; j++) if (S.players[j].level < 3) {
       S.players[j].w_dev = S.rng.rnd(3);

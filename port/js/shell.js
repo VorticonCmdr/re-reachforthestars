@@ -16,6 +16,7 @@ import * as ai from './ai.js';
 import * as fleetui from './fleetui.js';
 import { fleets_reindex } from './fleet.js';
 import { gridInit } from './core.js';
+import { turnBegin, turnEnd, runAiPlayer } from './turn.js';
 
 // ---- main.c presence helpers (0000:2347 / 0000:23C9) --------------------
 export function player_at(S, p, s) {
@@ -61,6 +62,7 @@ export function createShell(S, scr, requestRedraw) {
   // overlay stack for modal reports/menus. Each: {name, onKey(key), close()}
   const overlays = [];
   let dialogActive = false;   // a win.js winDialog is awaiting keys
+  let busy = false;           // computer players / end-of-turn resolving
 
   // ---- S.hooks: how the modules reach map/sfx/main helpers ----
   S.hooks = {
@@ -84,8 +86,14 @@ export function createShell(S, scr, requestRedraw) {
     fleet_open: (s) => fleetui.fleet_open(s),
     fleets_gather: (s) => fleetui.fleets_gather(s),
     fleets_cancel: (s) => fleetui.fleets_cancel(s),
-    // main.c event queue + window close; still no-ops until the turn cycle.
-    ev_push: () => {}, wins_close: () => {},
+    // main.c event queue: End Production pushes event type 3 to end the turn.
+    ev_push: (s, type) => { if (type === 3) endTurnHuman(); },
+    wins_close: () => {},
+    game_over: (s, owp, p) => {
+      flash((owp ? 'Overwhelming victory for ' : 'Victory for ') + (S.names[p] || ('player ' + p)) + ` — end of game on turn ${S.turn}`);
+      report.vp_open(S); overlays.push(staticOverlay('vp', () => report.vp_close(S)));
+      requestRedraw();
+    },
     view_refresh: () => requestRedraw(), idle_hook: () => {},
     buzz: () => {}, sfx_blip: () => {}, sfx_call: () => {}, sfx_steps: () => {},
     sfx_double_buzz: () => {}, kbd_flush: () => {}, win_focus: () => {},
@@ -228,8 +236,57 @@ export function createShell(S, scr, requestRedraw) {
   let flashMsg = '', flashUntil = 0;
   function flash(msg) { flashMsg = msg; flashUntil = Date.now() + 2600; requestRedraw(); }
 
+  // ---- the turn cycle (main.c main loop, via turn.js) ----
+  function onHumanTurnStart(p) {
+    mapGoto(S.players[p].home, 1);
+    flash(S.prod_turn ? 'Your turn — Movement & Production' : 'Your turn — Movement Only');
+    requestRedraw();
+  }
+  // Run players from the current point until a human's turn, or game over.
+  async function drive() {
+    busy = true; requestRedraw();
+    for (;;) {
+      const p = turnBegin(S);
+      if (p === 0) {                       // every player has moved: end the turn
+        await turnEnd(S);
+        if (S.game_over) { busy = false; requestRedraw(); return; }
+        continue;                          // turnEnd reset has_moved + turn++
+      }
+      if (S.players[p].level === 3) { busy = false; onHumanTurnStart(p); return; }
+      runAiPlayer(S, p);
+      S.players[p].has_moved = 1;
+      requestRedraw();
+      await new Promise((r) => setTimeout(r, 0));  // let the UI paint between players
+    }
+  }
+  function endTurnHuman() {
+    if (busy) return;
+    while (overlays.length) overlays.pop();            // close any open report
+    if (S.syswin_open) sysrep.sys_close(S);
+    S.players[S.cur_player].has_moved = 1;
+    drive();
+  }
+  function autoTurn() {
+    if (busy) return;
+    const p = S.cur_player;
+    if (S.players[p] && S.players[p].level === 3) {
+      busy = true; requestRedraw();
+      runAiPlayer(S, p);
+      S.players[p].has_moved = 1;
+    }
+    drive();
+  }
+  // Start the cycle at game load: pick the first player (hands control to the
+  // human, or runs opening AI turns).
+  function startCycle() { drive(); }
+
   // ---- public: draw the shell chrome over the map ----
   function drawChrome() {
+    if (busy) {
+      for (let x = 0; x < scr.cols; x++) scr.put(x, CB_ROW, 32, 0x07);
+      scr.text(1, CB_ROW, `Turn ${S.turn}: computer players moving…`, 0x1e);
+      return;
+    }
     if (overlays.some((o) => o.name === 'prod')) {
       for (let x = 0; x < scr.cols; x++) scr.put(x, CB_ROW, 32, 0x07);
       scr.text(1, CB_ROW, 'Prod: arrows/Tab move  digits set  A Advice  N/P planet  E End  Esc leave', 0x0e);
@@ -243,6 +300,7 @@ export function createShell(S, scr, requestRedraw) {
 
   // ---- public: route a key. Returns true if the shell consumed it. ----
   function routeKey(key) {
+    if (busy) return true;   // computer players / turn resolving: ignore input
     if (dialogActive) { win.handleKey(key); requestRedraw(); return true; }
     if (overlays.length) { overlays[overlays.length - 1].onKey(key); requestRedraw(); return true; }
     const cb = CB.find((c) => c[2] === key.toLowerCase());
@@ -251,8 +309,8 @@ export function createShell(S, scr, requestRedraw) {
       if (label === 'File') openFileMenu();
       else if (label === 'Status') openStatusMenu();
       else if (label === 'AutoExp') { ai.ai_scouts(S, S.cur_player); flash('Auto-Explore: scouts dispatched.'); requestRedraw(); }
-      else if (label === 'EndTurn') flash('End Turn (full turn cycle) arrives in the next wave.');
-      else if (label === 'AutoTurn') flash('Auto Turn arrives in the next wave.');
+      else if (label === 'EndTurn') endTurnHuman();
+      else if (label === 'AutoTurn') autoTurn();
       return true;
     }
     if (key === 'Enter') { starSelect(1); requestRedraw(); return true; }
@@ -268,5 +326,5 @@ export function createShell(S, scr, requestRedraw) {
     }
   }
 
-  return { drawChrome, routeKey, onCursorMoved, overlaysOpen: () => overlays.length > 0 || dialogActive };
+  return { drawChrome, routeKey, onCursorMoved, startCycle, overlaysOpen: () => overlays.length > 0 || dialogActive || busy };
 }
