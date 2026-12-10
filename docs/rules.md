@@ -7,7 +7,8 @@ Conventions:
 - Each rule names the function that implements it, as `function` (file.c), or inside parentheses as (`function`, file.c). Function, global and field names are those of the reconstruction (`reconstruction/include/rfts.h`); they are our own names, not SSG's. Where a section names its main source file (prod.c for Production, ai.c for the computer players), a function cited without a file is in that file.
 - `rnd(n)` is the game's random number from 1 to n, computed as `rand() * n / 32768 + 1` (`rnd`, asm.asm), so `rnd(0)` returns 1. `rand()` is the Microsoft C library's (0 to 32767). "d100" means `rnd(100)`, and "chance *k*/*n*" means the code compares `rnd(n)` with a threshold.
 - All arithmetic is 16-bit integer arithmetic: divisions truncate, and the order of operations matters. Formulas are given in the order the code computes them; where the code divides term by term, each term is truncated separately.
-- "(uncertain: …)" marks what the code does but whose purpose, or player-facing meaning, is not clear.
+- "Bug:" marks code that evidently does not do what was meant; the intended behaviour is given where the code or the manual shows it. "(open: …)" marks what neither the code nor the manual settles.
+- "The manual" is the MS-DOS Third Edition manual of January 1988 (sections cited as §n); see [The 1988 manual and the code](#appendix-the-1988-manual-and-the-code).
 - Player levels: each player has a 2-bit field `PLAYER.level`: 0 Beginner, 1 Experienced, 2 Veteran, 3 Human. Beginner, Experienced and Veteran are computer players. Rules are written in terms of this value: "level < 3" means every computer player, "level > 0" means Experienced, Veteran *and* Human. Most rules that differ by level are collected in "The computer players".
 - **Standard** means the game without option 10, **Advanced** the game with option 10, "Advanced Rules".
 - Players are numbered 1 to 4, stars 0 to 53, planets 0 to 107 and fleet slots 0 to 107 (planet slot 0 and fleet slot 0 are never used).
@@ -22,6 +23,7 @@ Contents:
 5. [Combat, invasion and bombardment](#combat-invasion-and-bombardment): space battles, planet attacks, bombardment, invasion
 6. [The computer players](#the-computer-players): when the computer moves, level differences, grudges, plans, production, exploration, fleet orders, attacks, retreat
 7. [Appendix: the shipped README files and the code](#appendix-the-shipped-readme-files-and-the-code): every statement of README.DOC checked against the code
+8. [Appendix: the 1988 manual and the code](#appendix-the-1988-manual-and-the-code): every rule and number of the DOS manual checked against the code
 
 
 ## The galaxy and a new game
@@ -129,7 +131,7 @@ Notes on the table:
 
 - Tech thresholds and Initial RPs are shown and entered in hundreds (e.g. "Mk 2 Tech 4" = 400 RPs); entries are multiplied by 100 when read back (`costs_window`, `costs_read`). The three tech fields are edited independently; nothing forces them to increase.
 - With Advanced Rules the dialog has only one PDB field; its value is copied to all four PDB levels. In the standard game the Mk 4 PDB cost is always set equal to the Mk 3 cost when the dialog is confirmed (`costs_read`).
-- The standard defaults do not touch the navigation- and industry-tech thresholds; they keep whatever values they had (zero at program start, or the advanced values if Advanced Rules was switched on and off again) (`costs_std`). (uncertain: whether these values have any effect in a Standard game; the Nav Tech and Ind Tech orders exist only under Advanced, see [Production and the economy](#production-and-the-economy).)
+- The standard defaults do not touch the navigation- and industry-tech thresholds; they keep whatever values they had (zero at program start, or the advanced values if Advanced Rules was switched on and off again) (`costs_std`). This has no effect: every use of these thresholds (`costs_window`, `costs_read`, newgame.c; `plan_endturn`, `plan_limits`, `plan_rpshow`, prod.c) is under Advanced Rules only, and in a Standard game no Nav or Ind Tech can be ordered (see [Production and the economy](#production-and-the-economy)).
 - How the costs are charged (per-planet multipliers, maintenance) is described in [The production orders and their costs](#the-production-orders-and-their-costs); the item names above are those of the dialog and of the production window (`plan_charge`, `plan_limits`, prod.c).
 - Initial RPs: the dialog shows the RP pool of player 1 at the moment the set-up screen opened, which after `game_new` is always 200. On Done the value is given to all four players, unless a saved game has been restored (`setup_screen`, `costs_read`). With *Task Force set up* an Initial RPs value of exactly 200 is doubled to 400 (see below).
 
@@ -148,7 +150,7 @@ How the multipliers weight the score, and what the option does at the end of the
 
 ### The map
 
-The galaxy is a hex map of 23 rows by 34 columns that wraps around at both edges (a torus); all distances below are hex distances measured across the wrap, taking the shortest way (`star_dist`, `hex_dist`, fleet.c; see [The map and its coordinates](#the-map-and-its-coordinates)). The map has 54 stars, always with the same names and the same spectral classes by star number, and 35 fixed **debris hexes** (`g_star_pos`, `g_starclass`, `g_neb`, newgame.c). (uncertain: the debris hexes are drawn as nebulae by the map code; the code only identifies them as grid value 55, and the option that uses them is called *Solar Debris effects*.)
+The galaxy is a hex map of 23 rows by 34 columns that wraps around at both edges (a torus); all distances below are hex distances measured across the wrap, taking the shortest way (`star_dist`, `hex_dist`, fleet.c; see [The map and its coordinates](#the-map-and-its-coordinates)). The map has 54 stars, always with the same names and the same spectral classes by star number, and 35 fixed **debris hexes** (`g_star_pos`, `g_starclass`, `g_neb`, newgame.c). These are the hexes of the option *Solar Debris effects*, which the manual calls "navigational hazards" that end a task force's move (§10). The map draws them as a 2×2 block of scattered dots, glyphs E2h–E5h (`map_draw`, `map_cell`, map.c). (The reconstruction's names `g_neb`/`g_nebtype` and the word "nebula" are not from the game.)
 
 Each hex of the grid holds a star number, 55 for a debris hex, or -1 for empty space. Debris hexes are written first and stars over them (`grid_init`, newgame.c).
 
@@ -228,7 +230,7 @@ an average of 1.75 per star, about 94 per galaxy. There are 107 usable planet sl
 
 A star can have at most one Primary and at most one Secondary planet: a second Primary becomes a Secondary, and a Secondary (drawn or demoted) when the star already has one becomes a Tertiary (`planets_make`). The percentages above are therefore the chances before this correction.
 
-**Planet number.** Each planet carries a number from 0 to 9, shown as "# n" in the star-system report and usable as a destination key. The first planet of a star gets `rnd(4) - 1` (0-3); each further planet gets the previous number plus `rnd(3)` (`planet_new`, newgame.c). (uncertain: whether this is meant as an orbit position; the code only displays it.)
+**Planet number.** Each planet carries a number from 0 to 9, shown as "# n" in the star-system report (the colonisation window heads the column "Planet ID") and usable as a destination key. The first planet of a star gets `rnd(4) - 1` (0-3); each further planet gets the previous number plus `rnd(3)`, so the numbers increase strictly within a star (`planet_new`, newgame.c). It is only an identifier: no rule uses it.
 
 **Planet values** (`planet_new`, newgame.c). A new planet is unowned, has no event, zero current population, industry, social environment, PDBs and armies, and three values drawn by class: maximum population, maximum industry and planet environment, each a base plus 5 × `rnd(n)`:
 
@@ -249,9 +251,9 @@ Without *Task Force set up*, players 1 to 4 in turn get a home star (`homes_plac
 - it is at least 6 hexes from every home star already chosen;
 - with *Advanced Rules*, for a computer player only (`PLAYER.level` < 3): some other star (with or without planets) lies within 3 hexes of it (`star_dist` < 4).
 
-In the tutorial, player 2's draw is always replaced by star 38 (Megrez). (uncertain: if Megrez failed the conditions the search would never end; with the fixed tutorial seed and the standard map this evidently does not happen, but it might with *Random star map* also ticked.)
+In the tutorial, player 2's draw is always replaced by star 38 (Megrez). If Megrez failed the conditions the search would never end, but with the fixed seed this cannot happen: player 1 always draws star 34 (Furud) first, and Megrez then qualifies on the standard map (1 planet, 7 hexes from Furud, another star 3 hexes away) and on the random map (3 planets, 8 hexes from Furud, another star 2 hexes away), with or without Advanced Rules. (Derived by replaying the seeded draws outside the game; with *Task Force set up* `homes_random` is used and Megrez is not forced.)
 
-The chosen star is then reduced to a single planet, its first one: the maximum population, maximum industry and planet environment of its other planets are set to 0 and the star's planet count to 1, so those planets disappear from the game. (uncertain: the removed planet slots still record the star; whether any later code that scans all planet slots notices them is not examined here.)
+The chosen star is then reduced to a single planet, its first one: the maximum population, maximum industry and planet environment of its other planets are set to 0 and the star's planet count to 1, so those planets disappear from the game, as the manual's "one and only one planet" requires (§13.2). The emptied slots still record the star. Only one routine sees them: the colonisation search of `ai_assess` (ai.c), which scans all planet slots. Under the standard rules such a slot at a computer player's own home star can score 1–2 (always for a Beginner, from turn 40 for the others); when nothing better is found, the computer can then pick colonise mode with its own home star as target, where there is nothing to settle. Under Advanced Rules such a slot never scores above 0.
 
 The remaining planet becomes the player's home world: owned by the player, with the player as original owner, class Primary whatever class it was drawn as, and these values:
 
@@ -286,6 +288,8 @@ With *Task Force set up* (only selectable without Advanced Rules), `homes_random
 - All planets of that star are removed (their maximum population, maximum industry and planet environment set to 0, the star's planet count to 0). The player owns no planet at all.
 - The player gets one task force at that star: **4 scouts, 40 transports and 2 Mark 1s** (`fleet_new`, fleet.c). The star is the player's home star and marked as explored by the player.
 - If the player's RPs are exactly 200 (the default Initial RPs), they are doubled to 400.
+
+The manual (§10) promises "4 Mark 1s, 4 scouts and 60 transports" and 400 Global RPs; the code gives 2 Mark 1s and 40 transports, and 400 RPs only for the default Initial RPs (see [The 1988 manual and the code](#appendix-the-1988-manual-and-the-code)). The pool also earns the Standard interest every turn before the first colony is founded.
 
 ### After Start
 
@@ -356,7 +360,7 @@ Menu availability for a human player (`turn_begin`, `human_turn`, main.c):
 
 `human_turn` (main.c) is an event loop that runs until the game ends or the player ends the turn. When production is finished (End Production), the loop does the following:
 
-1. It runs the computer-player assessment `ai_turn` for the human player as well. (uncertain: this presumably feeds the "Advice" button and the AutoTurn command; the code calls it without using a result here.)
+1. It runs the computer-player assessment `ai_turn` for the human player as well. Its result is the human's computer record `g_ai[p]` (mode, target, timers, tech goals). It is used by the production **Advice** button and by **AutoTurn**: `ai_produce` reads it for production orders, and `ai_fleets` reads it for moves after AutoTurn's own `ai_turn` (`plan_button`, prod.c; `cmd_key`, main.c). It is also how a human can become the early attacker (see [Humans and the computer routines](#humans-and-the-computer-routines)).
 2. It re-enables the Full Map.
 3. If "Automatic explorer move" is on (and Advanced Rules are off), it moves the scouts automatically. If the option is off, it enables AutoExp.
 4. It moves the map to a star where the player has a fleet, preferring the current star and then the home star.
@@ -389,7 +393,7 @@ The File menu offers Save Game, Save Game As.., Restore Game.., End Game and Qui
 12. **End-of-game checks** (see [End of the game and victory](#end-of-the-game-and-victory)).
 13. The production/movement flag is flipped, and the turn number goes up by 1.
 
-Note that the RP additions in step 11 happen every turn, including movement-only turns. (The RP pool is `PLAYER.rps`; how it is spent is described in [Production and the economy](#production-and-the-economy).)
+Note that the RP additions in step 11 happen every turn, including movement-only turns; the manual gives the interest "per production phase" (§5.1). None of them is capped, so a large pool can overflow (see [Planet RPs and the global pool](#planet-rps-and-the-global-pool)). (The RP pool is `PLAYER.rps`; how it is spent is described in [Production and the economy](#production-and-the-economy).)
 
 ### Victory points
 
@@ -412,7 +416,7 @@ Each product is halved and truncated separately. With the default weights of 2, 
 
 The "Victory Conditions" item of the Change Param menu, which lets players set the multipliers, is enabled only when this option is on (`setup_screen`, `vp_select`, `vp_callback`, newgame.c). The dialog requires the four multipliers to add up to 8. `game_new` clears the option at the start of every new game.
 
-When the game reaches its length with this option on, `turn_end` calls `vp_vary` (main.c), which is meant to re-weight a player. It first finds the player with the highest score. If that player is human, it tries every set of weights 1–4 that adds up to 8 and keeps the set giving the highest score. However, it applies this to `g_players[g_cur_player]`, and `turn_end` calls it right after its end-of-turn player loop (`for (g_cur_player = 1; g_cur_player < 5; …)`), which leaves `g_cur_player` at 5. `g_players` has only five entries (0 to 4), so entry 5 lies past the end of the player table: the routine reads and writes the variables that follow the table in memory and changes **no player's weights**. In v3.01 this end-of-game re-weighting therefore has no effect on any player; the option's only effects are the random computer weights at Start and the Victory Conditions dialog. (If no player has a score above 0, the "human leader" flag is also used without being set.) (uncertain: the intended rule.)
+When the game reaches its length with this option on, `turn_end` calls `vp_vary` (main.c), which is meant to re-weight a player. It first finds the player with the highest score. If that player is human, it tries every set of weights 1–4 that adds up to 8 and keeps the set giving the highest score. However, it applies this to `g_players[g_cur_player]`, and `turn_end` calls it right after its end-of-turn player loop (`for (g_cur_player = 1; g_cur_player < 5; …)`), which leaves `g_cur_player` at 5. `g_players` has only five entries (0 to 4), so entry 5 lies past the end of the player table: the routine reads and writes the variables that follow the table in memory and changes **no player's weights**. In v3.01 this end-of-game re-weighting therefore has no effect on any player; the option's only effects are the random computer weights at Start and the Victory Conditions dialog. (If no player has a score above 0, the "human leader" flag is also used without being set.) Bug: the routine has two more defects. Its outer loop `for (px = 1; px < 5; px++)` never uses `px`, and its flag `found` is never set, so its random-choice test is always true. The body was evidently meant to work on `g_players[px]`, re-weighting each player in turn when a human leads. Entry 5 overlays `g_winlist2`, `g_col_sv` and the start of the Explored Systems window record `g_expwin_s`; the only possible write lands in that window's frame, which is rebuilt whenever the report is opened. (open: the intended rule, for example whether it was meant for the computer players only. The manual does not mention an end-of-game re-weighting.)
 
 **The VP Report** (`vp_open`, `vp_draw`, report.c) lists the players in descending order. During play they are sorted by the *unweighted* sum. At the end of the game they are sorted by the *weighted* score. Players with equal scores are listed in increasing player number. Each line shows the four category totals. The Total column shows the unweighted sum, and is left blank at the end of the game. A second line shows the weights as "(w)" and the weighted score, but during play only for the current player. At the end of the game this line is shown for every player. **So during play a player sees the others' raw points, but not their weights or weighted scores.** With "Hidden victory points" the report is not available to human players during play. It is still opened at the end of the game (`turn_begin`, `turn_end`, main.c).
 
@@ -421,7 +425,7 @@ When the game reaches its length with this option on, `turn_end` calls `vp_vary`
 `turn_end` (main.c) checks two conditions after the victory points have been added:
 
 - **Game length.** If the turn number is at least the game length, the game ends. Game length is set on the set-up screen, from 40 to 150 with a default of 40 (`setup_screen`, newgame.c). So a 40-turn game ends after turn 40.
-- **Overwhelming victory.** This is checked only after turn 15 without Advanced Rules, or after turn 25 with them, and only while the "overwhelming victory still possible" flag (`g_ovw_check`) is set. The flag is set at the start of every new game. If some player's weighted score is greater than the combined scores of all three other players (`total − score < score`), the game ends at once as an overwhelming victory.
+- **Overwhelming victory.** This is checked only after turn 15 without Advanced Rules, or after turn 25 with them (the manual says "at any time", §6), and only while the "overwhelming victory still possible" flag (`g_ovw_check`) is set. The flag is set at the start of every new game. If some player's weighted score is greater than the combined scores of all three other players (`total − score < score`), the game ends at once as an overwhelming victory.
 
 The **winner** is the player with the highest weighted score, using strict comparison, so a tie goes to the lower-numbered player. When the game ends, the VP Report is opened with all weights shown. A box then announces "End of game on turn *n*" and "Victory for *name*" or "Overwhelming victory for *name*", with two buttons (`game_over`, main.c):
 
@@ -444,7 +448,7 @@ and the star explodes if `rnd(100) < chance`, that is with probability (chance �
 
 When it explodes, the following happens. The map centres on the star, a growl sounds, and the star becomes a **nova remnant** (state 2). Every planet of the star is wiped out (`planet_kill`, prod.c): owner, original owner, population, industry, social environment, defence, armies and event are all set to 0. The planets' maximum population, maximum industry and environment are also set to 0, and the star's planet count is set to 0. The fleets of all four players at the star (as recorded in the star's fleet table) are removed. The countdown is reset to 0.
 
-If the star does not explode, a second roll is made: if `rnd(100) < (6 − countdown)*5 + 10`, the countdown is set to 0. Otherwise the countdown goes down by 1. The second roll was evidently meant to calm the star, but the statement is written `g_stars[cand].nova == 0` (a comparison, not an assignment), so **an unstable star never becomes stable again**. Each turn the countdown either drops by 1 or jumps to 0, so the explosion chance only grows. For example, on turn 30 with countdown 5 the chance is 3 + 5 + 8 = 16, so the star explodes with probability 15%. With countdown 0 it is 3 + 30 + 8 = 41 (40%).
+If the star does not explode, a second roll is made: if `rnd(100) < (6 − countdown)*5 + 10`, the countdown is set to 0. Otherwise the countdown goes down by 1. The second roll was evidently meant to calm the star (the manual: a chance that the star will "restabilise", §10), but the statement is written `g_stars[cand].nova == 0` (a comparison, not an assignment), so **an unstable star never becomes stable again**. Each turn the countdown either drops by 1 or jumps to 0, so the explosion chance only grows. For example, on turn 30 with countdown 5 the chance is 3 + 5 + 8 = 16, so the star explodes with probability 15%. With countdown 0 it is 3 + 30 + 8 = 41 (40%).
 
 **2. A star may become unstable.** Every turn, whether or not a star is already unstable, a random star `s` that is not a nova remnant is picked (`rnd(54) − 1`, repeated until it is not a remnant). Its chance starts at `turn/10`. For each planet of `s` whose owner's ship-technology level (`PLAYER.tech_ship`, see [Carrying out the orders](#carrying-out-the-orders)) is 2 or more, the chance grows by `turn/10 + 10`. Unowned planets look up player slot 0, which the game never sets, so its level is normally 0. The planet loop stops early if the star's first planet is planet 0. If `rnd(100) < chance`, the star becomes unstable (state 1), and the countdown is set to 5. This can replace or reset a star that is already unstable.
 
@@ -577,13 +581,13 @@ RFTS.INI is written by SETUP.EXE and read at start-up by `config_load` (save.c).
 
 Error handling: if the file is missing, has another version, or cannot be read, a message is printed ("Error when opening setup file", "Setup file created by incompatible version of RFTS" or "Error when reading Setup file"), followed by "Please run SETUP", and the program exits. If the save directory and the program directory are on the same drive, and that drive is A: or B:, the game treats the system as floppy-based. It then asks for the "saved game disk" before each save or restore and for the "program disk" afterwards, and checks that RFTS.EXE can be opened (`disk_prompt`, save.c).
 
-The copy in `game/` reads: version 0x0A02, card 6, flags 0, 0, 0, sound 1, twinkle 1, string length 1 (an empty directory name). It is followed by the stray bytes ":\20WARGMS\RFS". (uncertain: these look like the remains of a longer path. With an empty directory the `chdir` before saving would fail.)
+The copy in `game/` reads: version 0x0A02, card 6, flags 0, 0, 0, sound 1, twinkle 1, string length 1 (an empty directory name). The 16 bytes of the directory field hold a NUL followed by ":\20WARGMS\RFS": a 15-character path whose drive letter has been overwritten, with the length cut to 1. The file ends in CR LF, so it was evidently edited by hand. With an empty directory, every Save and Restore first calls `set_drive` with an invalid drive, which DOS ignores, and `chdir("")` (`disk_prompt`, save.c). In the running game (DOSBox) this gives no error: the file box shows "Current Directory C:\", the program's directory, and Save Game As writes the .RFS file there. So an empty save directory means the current directory.
 
 For Hercules cards, a separate file HGC.FNT supplies 0x700 bytes of font (`hgc_font`, save.c).
 
 #### The saved game (*name*.RFS)
 
-Saved games are written to the save directory as `XXXXXXXX.RFS`. The first eight characters are the name chosen in the file box, padded with blanks to 8 (`save_name_set`, save.c; `file_choose`, win.c). The file is opened read/write in binary mode with create, but *without* truncation (`open(name, 0x8102, 0x180)`), so an older, longer file keeps its tail. The tail is never read. The file is a raw dump of the game's arrays (`game_save`, `game_load`, save.c). Its layout is fixed except for the names at the end:
+Saved games are written to the save directory as `XXXXXXXX.RFS`. The first eight characters are the name chosen in the file box, padded with blanks to 8 (`save_name_set`, save.c; `file_choose`, win.c). The file is opened read/write in binary mode with create, but *without* truncation (`open(name, 0x8102, 0x180)`), so an older, longer file keeps its tail. The tail is never read. The file is a raw dump of the game's arrays (`game_save`, `game_load`, save.c). Its layout is fixed except for the names at the end (checked against a save written by the game: 11,796 bytes, game length 40 at 11696, the four names ending the file):
 
 | offset | size | content |
 |---|---|---|
@@ -628,11 +632,13 @@ A game restored from the set-up screen returns there. The player types can still
 
 - The nova countdown `g_nova_timer`.
 - The game-over flag.
-- Some computer-player variables outside the AI table (uncertain which matter).
+- Two computer-player variables outside the AI table: the early-attack marker `g_early_attacker` (main.c) and the per-player colonist count `g_ai_col_ordered` (ai.c). Loading does not reset them either. After a restore the marker keeps the value of the session (0 after program start), so before turn 10 a restored game may allow, or block, an early computer attack differently from the saved game. For the colonist count see [Production](#production).
+
+Everything else the computer players read is saved or recomputed (`g_starfleet` is rebuilt by `fleets_reindex`).
 
 After a restore within one run of the program, the nova countdown keeps its last value. After a fresh start it is 0, which makes a pending unstable star more likely to explode.
 
-Restoring inside a running game also rebuilds the option, cost and movement windows. Whether the production and fleet windows are rebuilt depends on an uninitialised local variable compared with the Advanced Rules flag (`game_restore`, save.c). (uncertain: the visible effect, if any.)
+Restoring inside a running game also rebuilds the option, cost and movement windows, and always the production and fleet windows too. Bug: the code compares an uninitialised local with the Advanced Rules flag; it was evidently meant to hold the flag from before the load, so that the windows are rebuilt only when the flag changes (`game_restore`, save.c). Its stack slot always holds a window-list address left there by `win_unlink`, called just before from `menu_run` (main.c), so the test is always true. Rebuilding is correct in either case, so there is no visible effect.
 
 
 ## Production and the economy
@@ -699,7 +705,8 @@ The first time a planet is looked at in a turn, its order record is reset and th
 
   `plan_init`
 - **Leftover RPs.** At the end of production, a planet's unspent RPs are added to the owner's global RPs. This happens only while the pool is below 28,000, or while it is below 30,000 and the leftover is at most 2,000. Otherwise the pool is set to exactly 30,000. A pool just under 28,000 can therefore still be pushed above 30,000 by a large leftover. `plan_produce`
-- **Other income at the end of every turn** (`turn_end`, main.c): interest of 1/16 of the pool for every player in Standard, +200 RPs for Veterans with option 9, +50 RPs for Experienced and Veteran players under Advanced. The exact rules are in step 11 of [The end of a turn](#the-end-of-a-turn).
+- **Other income at the end of every turn** (`turn_end`, main.c): interest of 1/16 of the pool for every player in Standard, +200 RPs for Veterans with option 9, +50 RPs for Experienced and Veteran players under Advanced. The exact rules are in step 11 of [The end of a turn](#the-end-of-a-turn). The manual gives the interest (6.25 %) "per production phase" (§5.1); the code pays it every turn, movement-only turns included, so twice per production cycle.
+- **Overflow.** The pool is a signed 16-bit number. The cap above evidently keeps it inside 16 bits, but the interest (and the +200 and +50) is not capped. In Standard a pool of about 29,000 or more at the end of a production turn overflows to a large negative value after the next one or two interest payments: 30,000 → 31,875 → 33,867, stored as −31,669. Bug: the cap is missing in `turn_end`. A negative pool makes the budget of every planet negative (`plan_calc`); since the service, PDB-maintenance and army-maintenance limits are not clamped at 0, `plan_init` then enters negative upkeep orders (from reading the code, not tested). Interest on a negative pool is negative and can wrap the pool back to a large positive value.
 - **Starting RPs** default to 200 per player. The Production Costs dialog can set them from 200 to 3,000 in steps of 100 (`game_new`, `costs_window`, `costs_read`, newgame.c; see [Production costs](#production-costs)).
 
 ### The production orders and their costs
@@ -741,7 +748,7 @@ The unit cost of each field is (`plan_set`):
 
 **Default costs and the ranges allowed in the Production Costs dialog** are listed in [Production costs](#production-costs) (`costs_std`, `costs_opt10`, `costs_window`, `costs_read`, newgame.c). Prices are in RPs; tech figures are cumulative RP totals, edited in hundreds. "Transports" in that table is the price of a colonist. The PDB price and PDB maintenance are picked by the owner's *ship*-tech level (`PLAYER.tech_ship`): the same 2-bit level that unlocks Mark 2–4.
 
-(uncertain: the cost table is applied when the Optional Rules dialog is closed. Whether it is applied again in other paths, for example a loaded game, is not covered here.)
+The cost table is set to the Standard defaults at program start (`speeds_init`, setup.c) and replaced by the Standard or Advanced defaults whenever the Optional Rules dialog is closed with Done (`opt_dialog`, newgame.c), which discards earlier edits. It is changed otherwise only by the Production Costs dialog (`costs_read`) and by loading a game, which reads all 31 values from the file (`game_load`, save.c). `game_new` does not reset it, so a new game started in the same session keeps the previous game's costs, including loaded ones, unless the Optional Rules dialog is confirmed again.
 
 ### Limits on each order
 
@@ -892,6 +899,7 @@ A planet has one current event: 1 riots, 2 rebels, 3 quakes, 4 pollution, 5 plag
 - Let `n = (pop − service) / 8 + 1`.
 - If `rnd(33) < n`, the industry is wiped out. Otherwise industry falls by `n/2 + 1` (not below 0).
 - If population ≥ 6, the social environment is divided by 4.
+- Riots never touch the planet environment, although the manual lists "pollution of the environment" among the effects of underservicing (§5.1).
 
 **Rebels.** These apply to conquered planets only:
 
@@ -923,9 +931,9 @@ A planet has one current event: 1 riots, 2 rebels, 3 quakes, 4 pollution, 5 plag
 ### Notes and uncertainties
 
 - Costs are doubled only for *conquered* planets, and only under Advanced Rules (`plan_init`); a computer player's own planets pay the same prices as a human's. The only discount for computer players is the 1-RP reduction in service cost.
-- Each limit is computed from the budget at the moment the field is edited, so no single order can cost more than the budget. (uncertain: whether the global pool can ever become negative, for example when the pool shrinks between `plan_calc` and an AI order. Interest on a negative pool would be negative.)
+- Each limit is computed from the budget at the moment the field is edited, and every charge recomputes all limits (`plan_charge` → `plan_calc`), so orders can never overdraw the global pool. This holds for human and computer orders alike (`ai_produce`, ai.c): the budget is read from `g_cur_player`'s pool and charged to the planet owner's, which are the same player on every path. The pool can still become negative, but only through the overflow of the uncapped end-of-turn income (see [Planet RPs and the global pool](#planet-rps-and-the-global-pool)).
 - In `plan_endturn` the ship-tech level is updated for the player passed in, but the nav and industry levels for `g_cur_player`. The two are the same at every call site.
-- (uncertain: whether service population carried over from the last production turn is the intended "service" on movement-only turns. The code simply keeps the last order record, adjusted by growth, and riots and growth penalties use it on every turn.)
+- The service order is a standing state, not a per-turn order. `planet_turn` adds each turn's growth to it, landing colonists are added to it (`fleets_move`, fleet.c), a new colony starts fully serviced, emigrants and recruits are taken off it (`plan_produce`), and it is saved with the game. The number of unserviced people set at the last production turn therefore keeps causing riots and growth penalties on the movement-only turn that follows.
 
 
 ## Fleets, the map and movement
@@ -1003,7 +1011,7 @@ For each star and player, a table keeps one **primary idle task force** (`g_star
 
 #### Creating and adding ships
 
-`fleet_add(star, player, …)` (fleet.c) adds ships to the player's primary task force at the star, creating one if needed. A new task force starts idle, with its destination set to its own star and its position on the star's hex (`fleet_new`). If no slot is free, `fleet_new` returns 0 and the ships are not placed anywhere (uncertain: no caller seems to check this).
+`fleet_add(star, player, …)` (fleet.c) adds ships to the player's primary task force at the star, creating one if needed. A new task force starts idle, with its destination set to its own star and its position on the star's hex (`fleet_new`). If no slot is free, `fleet_new` returns 0. All 107 slots are shared by the four players. They can fill up, for example by pressing New TF repeatedly, since empty task forces are removed only by `fleets_merge` at the end of the player's turn. Arriving and merging fleets free their own slot first, so they are always placed, and most computer-player splits check the result and keep the ships. Ships produced at a star without a primary task force (`plan_produce`, prod.c), retreating ships (`combat_retreat`, combat.c), transports in the colonise dialog (`colonise`, colony.c) and ships moved into a new task force in the fleet window (`fleet_transfer`) are then lost.
 
 **Ships added at a star that has gone nova are lost.** If the star's nova state (`STAR.nova`, +1C) is 2 or more, `fleet_add` does not store the ships. It only centres the map on the star, flashes the player's marker there and plays a "zap" sound (`fleet_add`). This covers newly built ships and fleets arriving at an exploded star.
 
@@ -1047,7 +1055,7 @@ With Advanced Rules, a player can only send fleets to stars **within range** (`f
 | R (human player) | 3 | 4 | 5 | 7 |
 | R (computer player) | 3 | 5 | 6 | 7 |
 
-The extra hex for levels 1 and 2 applies to every computer player (`PLAYER.level` < 3) (`in_range`).
+The extra hex for levels 1 and 2 applies to every computer player (`PLAYER.level` < 3) (`in_range`). The manual gives the bonus "at each Nav Tech level except level four" (§12), which would include the starting level (shown as Nav 1, code level 0); the code gives none there.
 
 Range counts only from **owned planets**. Fleets give no range, and neither do planets the player once owned (only the current owner counts).
 
@@ -1060,7 +1068,7 @@ Where range is used:
 - Typing a star name in the destination field ignores stars out of range, as if their names did not match (`fleet_key`).
 - On the map, names of stars out of range are drawn in a dim colour (`map_draw_adv`, map.c), and the same happens in the Full Map (`fullmap_cell`, report.c).
 
-(Uncertain: in the planet-attack phase, typing a planet number calls `fleet_order` with the planet code −1…−3. With Advanced Rules, that negative number goes through `in_range` and indexes the star table out of bounds, so whether the order is accepted depends on unrelated memory. The fleet sent into the attack phase is normally already ordered against a planet by `combat_planets`, combat.c, so this rarely matters.)
+(Bug: in the planet-attack phase, typing a planet number calls `fleet_order` with the planet code −1…−3. README.DOC documents typing the number, and without Advanced Rules the code is accepted unconditionally, so it was meant to be accepted. With Advanced Rules the code goes through `in_range`, which reads `g_stars[−1…−3]`, that is, the variables just before the star table: the production window's field rectangle, option flags, a map-drawn flag and the Exploration Report window record. For orbit 1, for example, the "star" lies at hex (row of the last production field + 1, 22), and with Enhanced Veterans on the order is also accepted if the attacker owns planet 1. If the test fails, the task force is reset to idle with a double buzz, although the window still shows "Planet n ATK". The fleet sent into the attack phase is normally already ordered against a planet by `combat_planets`, combat.c, so this matters only for task forces whose target is retyped.)
 
 ### Giving orders: the Task Force Control window
 
@@ -1187,7 +1195,7 @@ The **AutoExp** command and the "Automatic explorer move" option send scouts out
   During a human player's turn, markers are shown only at stars where that player has a task force (including ordered ones) or owns a planet. There, the markers of all players present are shown (`map_draw`, `map_draw_adv` with the display flag set by `turn_begin`, main.c; `player_at2`, main.c).
 - **Star names** are written beside the stars in every game, standard or advanced (seen in a standard game). A name is left out if it would run into text already on the screen (`star_label`, map.c). With Advanced Rules, names of stars out of range are dimmed.
 
-  (Uncertain: the full redraw that writes names, `map_draw_adv`, is used for every scroll in both rule sets, while `map_draw` without Advanced Rules redraws only the stars. So names appear in the standard game too.)
+  The names are written by the full redraw `map_draw_adv`, which is used for every scroll in both rule sets; `map_draw` without Advanced Rules redraws only the stars. (The manual says out-of-range names are "blanked out" on the strategic map, §12; the code dims them.)
 - **Star twinkle**: while the game waits (`delay`, win.c), `idle_hook` (map.c) advances one star at a time to its next animation frame, cycling 0 → 1 → 2. It changes only characters that still show the expected glyph, so markers and the cursor are left alone. It runs only when the flag read from RFTS.INI (written by SETUP) is set (`config_load`, save.c). Initially star *i* is in frame *i* mod 3 (`view_init`, setup.c).
 - **The view**: the map window shows at most 34 × 23 hexes, fewer on narrow screens: half the screen width in columns, and (height − 2) / 2 in rows (`view_init`, setup.c). The cursor keys move the map cursor one hex, wrapping around the galaxy. The view scrolls when the cursor gets within one hex of an edge, and it is re-centred when the cursor would sit under the fleet window (`map_key`, main.c).
 
@@ -1237,7 +1245,7 @@ Each side's transports and Mark 1–4 ships are copied into the combat slots, it
 All sides fire simultaneously; firepower is computed from the ships present at the start of the round. `combat_round` (combat.c)
 
 1. **Firepower.** Each side's firepower is 4 × Mark 1 + 6 × Mark 2 + 10 × Mark 3 + 20 × Mark 4 (slots 1–4; transports add nothing).
-2. **Xenophobe bonus.** If one of the two xenophobe markers (option "Xenophobes") stands on the battle star's hex, *every* side's firepower is multiplied by 1.5 (computed in floating point and truncated). The star is taken from a fleet side, so the bonus applies in space battles and planet attacks but never in invasions. (uncertain: what this represents for the player; the code simply scales all sides alike.)
+2. **Xenophobe bonus.** If one of the two xenophobe markers (option "Xenophobes") stands on the battle star's hex, *every* side's firepower is multiplied by 1.5 (computed in floating point and truncated). The star is taken from a fleet side, so the bonus applies in space battles and planet attacks but never in invasions. This is the manual's "battle frenzy" in which "losses from combat are greatly increased" (§10). Since all sides are scaled alike, the balance of the battle is unchanged; only the losses rise.
 3. **Sharing fire.** With N sides still in the fight (sides that have not been eliminated, including sides with only transports), each side's firepower is divided by N − 1 (integer division) and that share is added to the "hits" H received by each of the other sides. Unarmed sides therefore draw fire away from armed ones.
 4. **Distributing hits.** For each side, its received hits H are turned into a pool of shots that is worked through the slots in a fixed order, going up and coming back down:
 
@@ -1269,7 +1277,7 @@ In a planet attack or invasion, Withdraw instead takes the whole attacking fleet
 
 ### End of a space battle and battle points
 
-A space battle ends when the battle condition no longer holds. The side still active (if several are still active, the highest-numbered player) receives, as *battle* victory points, the sum of the loss tallies of all sides that dropped out (destroyed or withdrawn). Losses of the winner itself and of other sides still present earn nothing. Only space battles award these points; planet attacks and invasions do not call this. `combat_end` (combat.c)
+A space battle ends when the battle condition no longer holds. The side still active (if several are still active, the highest-numbered player) receives, as *battle* victory points, the sum of the loss tallies of all sides that dropped out (destroyed or withdrawn). Losses of the winner itself and of other sides still present earn nothing. Only space battles award these points; planet attacks and invasions do not call this. `combat_end` (combat.c). (The manual lists a Mark 1 at 4 points, App. A.2; the code counts 5.)
 
 ### Which player attacks planets
 
@@ -1328,7 +1336,7 @@ B is worked down like the shot pool of a combat round: each step reduces B by 10
 
 **Wiping out a colony** (`planet_kill`, prod.c) leaves the planet unowned and empty, as described under "Death of a colony" in [Planet growth](#planet-growth-every-turn); the planet environment is not reset.
 
-The bombardment does not stop when the colony dies: the remaining rolls continue against the now empty planet, each hit still earning 4 destruction points and possibly lowering the planet environment further. (This follows from the loop; uncertain whether intended.)
+The bombardment does not stop when the colony dies: the remaining rolls continue against the now empty planet, each hit still earning 4 destruction points and possibly lowering the planet environment further. Bug: the manual awards destruction points only "for the destruction of each unit of enemy population, industry and occupying garrison" (App. A.2); `planet_attack` pays 4 per hit before choosing the target, so environment hits on a living colony also score, and its loop has no exit once the colony is dead.
 
 Human players are always asked before bombarding (`bombard_ask`, combat.c). The computer player's choice of whether to bombard is in `ai_attack` (ai.c).
 
@@ -1353,7 +1361,7 @@ On Done the transports are handed out; Cancel changes nothing. `colonise` (colon
   - An "Invasion" window is shown if the invader or the defender is human.
 - **Colonising:** each planet's transports become a new task force ordered to land on that planet; landing happens at the next end of turn during fleet movement (`fleets_move`, fleet.c; what landing transports do is described in step 3 of [Movement](#movement)). `colonise` (colony.c)
 
-The transports used are taken from the player's idle task forces at the star. Whenever a planet is captured (any of the ways above), the game notes the victim's grudge against the attacker (`ai_hit`, ai.c) and records the star in the capturing player's `PLAYER.home` field (uncertain: what `home` means to the player; colonisation sets it too). Computer players invade through the same rules from `ai_attack` (ai.c): under the standard rules by setting the PDBs directly, under Advanced Rules through `invade`.
+The transports used are taken from the player's idle task forces at the star. Whenever a planet is captured (any of the ways above), the game notes the victim's grudge against the attacker (`ai_hit`, ai.c) and records the star in the capturing player's `PLAYER.home` field. Founding a colony sets it too, so `home` is the star of the player's most recently gained planet (at the start, the home star). On a human's production turn the map opens there if the player still owns a planet at that star (`turn_begin`, main.c); computer players use it as a fallback home base (`ai_turn`, ai.c). Computer players invade through the same rules from `ai_attack` (ai.c): under the standard rules by setting the PDBs directly, under Advanced Rules through `invade`.
 
 ### Summary of planet-related outcomes
 
@@ -1427,7 +1435,7 @@ The computer gets these advantages, besides the level bonuses in the table above
   - the fleets of all players at any explored star (`ai_pick_base`), and at the attack target (`ai_fleet_attack`);
   - all players' victory-point totals, even with option 8, "Hidden victory points" (`ai_grudge`).
 
-  (uncertain: what a human can see of these is described in [What a player can see](#what-a-player-can-see-the-star-system-report). For example, the system report hides owner and defence where the player has no presence.)
+  A human sees none of this without presence. The owner, current industry and defence of a planet are shown only where the player has a planet or an idle fleet (system report and Exploration Report). Other players' fleets are marked only at such stars (map and Full Map). With "Hidden victory points" the VP Report is closed to humans until the game ends. See [What a player can see](#what-a-player-can-see-the-star-system-report).
 
 The computer does **not** get extra RPs or cheaper production in the Standard game, apart from the Veteran bonus with option 9. It pays the same costs as a human (`plan_set`, prod.c). The computer also never looks at its own victory-point weights: `ai.c` does not read them.
 
@@ -1494,7 +1502,7 @@ Each own planet also gets a **home-base score**:
 - if weak with a population of 6–19, + maximum industry/2 + `rnd(5)`;
 - 0 if the star is unstable.
 
-The highest score wins. The comparison is strict, so the first planet wins a tie. The code then subtracts the score of the **last** own planet in the table from the winning score. That planet is usually not the current home base. The statement that apparently should have stored the current base's score is dead code in the original. In `ai_home_score`, if every planet scores below 1, the result is 999 at the player's home star. In that case the code overwrites the chosen planet with the *star* of the last of the player's fleets that is not under way, and stores a star number where a planet number is expected. (uncertain: this looks like a bug. Its effect is a more or less arbitrary home base.) `ai_assess`, `ai_home_score`
+The highest score wins. The comparison is strict, so the first planet wins a tie. The code then subtracts the score of the **last** own planet in the table from the winning score. That planet is usually not the current home base. The statement that apparently should have stored the current base's score is dead code in the original. Bug: `ai_assess` sets the same variable to 0 when the current base's star is unstable, so it was meant to hold the current base's score, making the move chance in `ai_turn` depend on the improvement over the current base. In `ai_home_score` the result is 999 at the player's home star if the player owns no planet at a stable star (every such planet scores at least 1). The code then overwrites the chosen planet with the *star* of the last of the player's fleets that is not under way, and `ai_turn` reads that star number as a planet number. The home base therefore moves for certain to the star of planet number *s*, where *s* is that fleet's star, or to the home star if *s* is 0: an unrelated star, not even checked for stability. Bug: the field holds planet numbers everywhere else. `ai_assess`, `ai_home_score`, `ai_turn`
 
 Stars the player has explored are scored as targets, both **enemy planets** and **free planets**. Under Advanced only stars within range count.
 
@@ -1578,7 +1586,7 @@ The Advanced penalty makes sites close to a human player *more* attractive. `ai_
      | 41–80 | 2 | 2 |
      | > 80 | 3 | 3 |
 
-   - Under Advanced only, with chance 1/3 each turn, the tech focus overrides these goals. The focused tech is set to level 3 and the other two are lowered by 1. Because the fields are 2-bit, lowering a goal of 0 gives 3. (uncertain: this wrap-around is a consequence of the field width and was probably not intended.)
+   - Under Advanced only, with chance 1/3 each turn, the tech focus overrides these goals. The focused tech is set to level 3 and the other two are lowered by 1. Because the fields are 2-bit, lowering a goal of 0 gives 3. This can happen only in turns 1–15, for ship or range tech still at level 0, because the minimums above keep every other goal at 1 or more. The computer then puts as much as it can into the tech it meant to drop. Bug: the decrement has no guard against 0 (unlike `wait--`), and the effect is the opposite of the override's purpose.
 
    Range and industry tech can only be bought under Advanced, so their goals matter only there.
 
@@ -1588,17 +1596,17 @@ The Advanced penalty makes sites close to a human player *more* attractive. `ai_
 
 `ai_pick_base` scores every explored star that is neither the target nor unstable:
 
-- *s* = for each other player's fleet at the star, its strength/16;
+- *s* = for each other player's fleet at the star, its strength/16 (a player whose own stored base is this star is not counted);
 - score = 10 − *s* − ((distance to target ÷ transport speed) × 2 + 2 × the star's planet count − `rnd(2)`).
 
 Transport speed is the "Transports" entry of the Movement Points dialog, 5 by default.
 
-- A star that another player uses as its attack base is skipped, unless *s* > 8.
+- A star that is any other player's stored attack base is skipped, unless *s* > 8. The stored base is never cleared when a plan ends, so a player's last base keeps blocking its star.
 - The star must be within the player's range.
 - The best score above 0 wins.
 - If no star qualifies, the target itself becomes the base.
 
-Every record starts with base 0, so star 0 (Castor) counts as every other player's base until that player picks one. (uncertain: unintended.)
+Every record starts with base 0 (`ai_init`), so star 0 (Castor) is blocked until each other player, humans included, has picked a base; a human's record gets one only through the simulated `ai_turn` (see [Humans and the computer routines](#humans-and-the-computer-routines)). (open: whether stale and initial bases were meant to block stars. `ai_pick_base` itself uses −1 for "no base", but `ai_init` also uses 0 for the target and home base.)
 
 So the computer prefers a base near the target, in a system with few planets, and away from other players' fleets.
 
@@ -1674,7 +1682,7 @@ It then applies these modifications, in order:
 
 `ai_want`
 
-**The colonist count** (`g_ai_col_ordered`) is a per-player total that `ai_produce` adds to each time it raises a colonist order. It adds the planet's new order total, not the increase, so the count grows faster than the colonists actually ordered. Nothing ever resets it: not a new game, not loading a game, and it is not saved. After a computer player has ordered about 20 colonists in a session, the colonise-mode colonist wishes stop. After about 100, the attack-mode ones stop too. From then on the computer builds colonists mainly through the conquered-planet rule (Standard) and the Beginner's random extra. (uncertain: this looks unintended. It also means the computer behaves differently in a second game played without restarting the program.)
+**The colonist count** (`g_ai_col_ordered`) is a per-player-slot total that `ai_produce` adds to each time it raises a colonist order by a step. It adds the planet's new order total, not the step: raising one planet's order to 20 colonists adds 10 + 20 = 30, and raising it to 40 adds 100. Nothing ever resets it: not a new game (`ai_init` resets all other computer state), not loading a game, and it is not saved. So a slot's colonise-mode colonist wishes stop for the rest of the session once the count reaches 20, typically after its first order of 20 colonists, and the attack-mode ones at 100, for example after one order of 40. From then on the computer builds colonists mainly through the conquered-planet rule (Standard) and the Beginner's random extra, and colonise plans rarely find the 10 (Advanced 15) transports they need. Bug: evidently meant as a per-game (or per-turn) count of colonists ordered. It also makes the computer behave differently in a second game played without restarting the program. Humans' records count too (Advice calls `ai_produce`).
 
 ### Exploration
 
@@ -1734,7 +1742,7 @@ At the base, the whole fleet, transports included, sets off for the target when 
 - it is at least half the strength of the other players' fleets at the target;
 - it carries 20 transports or more, or the plan has fewer than 2 turns left.
 
-The attack plan then ends (`wait` = 0), and a new decision follows next turn. (uncertain: the sum of enemy strength at the target starts from an uninitialised variable in the original code, so this test may behave erratically.)
+The attack plan then ends (`wait` = 0), and a new decision follows next turn. Bug: the sum of enemy strength at the target is never initialised in the original, but the result is deterministic. Its stack slot ([bp−8]) always holds the flag `found` left by `ai_fleet_local`, which runs just before for the same fleet at the same stack depth (`ai_fleets`): 1 if the base star has another player's planet (at a star without planets, another player's fleet), else 0. So the fleet needs one strength point more than half the enemy strength there. This matters only on an exact tie, such as a transports-only force with no enemies at the target.
 
 **Colonise plan** (`ai_colonize`).
 
@@ -1754,7 +1762,7 @@ At the target, with at least 10 transports (15 under Advanced):
 - A fleet with more than 15 transports drops 15 on each unowned planet of its star where maximum industry/10 + maximum population/16 > `rnd(10)`+10.
 - Everything else not at the home base goes there, with escorts for the transports.
 
-The 15-transport test is made once, before the loop. A fleet with 16–29 transports can therefore send 15 to each of two planets and be left with a negative count. (uncertain: effect in play.)
+The 15-transport test is made once, before the loop, but each landing fleet is created with 15 transports regardless. A fleet with 16–29 transports at a star with two such planets (16–44 with three) lands more than it has: up to 14 (29) transports are created from nothing, and the parent fleet is left with a negative count. Away from the home base the parent is then deleted, because all its counts are below 1, so the gain is permanent. At the home base the pool keeps the negative count, and transports later arriving, merging or built there first pay it off. A negative count has no other effect: combat, speed and the landing and invasion routines ignore it. Bug: every other split caps the number at what the fleet holds. (Under Advanced, `ai_settle` also computes a colony-style score per planet and never uses it.)
 
 ### Attacking planets
 
@@ -1762,7 +1770,7 @@ At the end of a turn, a computer fleet with warships at a star that has enemy pl
 
 1. **Choose the target.** Each planet at the star not owned by the attacker gets the score: industry − defence strength/8 + `rnd(10)`. The best score above 0 wins.
    - Unowned planets are candidates too, so the computer may pick an empty planet.
-   - (uncertain: if no planet scores above 0, the code uses planet 0, wherever it is.)
+   - If no planet scores above 0, the code uses planet 0, the unused slot with no owner, star or population. This can happen only when every planet there not owned by the attacker belongs to an enemy and is heavily defended for its industry (an unowned planet always scores at least 1). All the warships then "bombard" that empty slot and earn 4 destruction points per hit (step 4), while the real planets are left alone. Bug: there is no "nothing found" check.
 2. **Defended target** (PDBs > 0).
    - The attack goes ahead only if the target's defence strength/2 is below the fleet's strength.
    - Before attacking, a rearguard stays behind: `rnd(n/10 + 1)` ships of the first type, Mark 1 to Mark 4, of which the fleet has more than 5.
@@ -1774,7 +1782,7 @@ At the end of a turn, a computer fleet with warships at a star that has enemy pl
    - its population exceeds 40 + `rnd(20)`;
    - under Advanced, it has any armies.
 
-   Bombardment of an empty planet still scores destruction points for each hit (`planet_attack`). (uncertain whether intended.)
+   Every bombardment hit scores 4 destruction points, whatever it hits, even when the planet is empty (`planet_attack`). Since unowned planets are candidates, the computer can earn destruction points by bombarding an empty planet. This contradicts the manual's award per unit of enemy population, industry and garrison destroyed (App. A.2; see [Bombardment](#bombardment-undefended-planets)).
 5. **Invasion.** Every planet at the star that is not the attacker's and has no PDBs is invaded when both hold:
    - its population exceeds the level-dependent limit in the table under [Player levels](#player-levels);
    - the fleet has more than 15 transports, or twice the population in transports.
@@ -1813,7 +1821,7 @@ After each round of a space battle, before the round's losses are applied to the
 - otherwise the home base, if it is not already there and the home base is stable;
 - otherwise the nearest stable star (distance + `rnd(5)`, under 50; under Advanced, within range) (`ai_refuge`).
 
-The retreating ships form a new fleet that is already under way, so the side leaves the battle. Under Advanced, `ai_retreat` lets the ships leave only if the **attack base** is within range, even when they are bound for the home base or a refuge. (uncertain: probably an oversight.) If no fleet slot is free, or no destination is found, the ships stay and fight on.
+The retreating ships form a new fleet that is already under way, so the side leaves the battle. Under Advanced, both routines take the home base only if the **attack base** is within range, and `ai_retreat` lets the ships leave at all only in that case, even when they are bound for the home base or a refuge. The stored attack base is kept after a plan ends, and is star 0 until one is picked, so it is usually not where the ships are going. Bug: `ai_transports_out` checks the real destination at that point, so the `ai_retreat` check (and the home-base condition in both) is a copying slip. If no fleet slot is free, or no destination is found, the ships stay and fight on.
 
 ### Humans and the computer routines
 
@@ -1823,13 +1831,13 @@ Humans can use the same routines:
 - **AutoTurn.** The command-bar button plays the human's turn with the computer routines: `ai_production` if production is pending, then `ai_turn`, `ai_scouts` and `ai_fleets` (`cmd_key`, main.c).
 - **Advice.** The button in the Prod Orders window fills in the current planet's orders by `ai_produce` (`plan_button`, prod.c).
 
-A human player therefore has a computer record too, and `ai_turn` also runs after a human ends production (`human_turn`, main.c). In these routines a human counts as "level > 0" and as "not a computer". The grudge update does nothing for a human, and a human never retreats automatically. (uncertain: because `ai_turn` runs for humans, a human's simulated decision can apparently set or hold the early-attack marker and so delay the computer players' first attacks.)
+A human player therefore has a computer record too. `ai_turn` also runs for a human after End Production (`plan_button`, prod.c; `human_turn`, main.c), on AutoTurn, and for everybody after a Restore (`main`). In these routines a human counts as "level > 0" and as "not a computer". The grudge update does nothing for a human, and a human never retreats automatically. The simulated decision is real, though. Before turn 10, a human's record can take up an attack plan and become the early attacker, with the usual chance (attack score)/30. Only the human's own later `ai_turn` clears the marker, and that runs at most every other turn, so the marker normally stays until turn 10; in the meantime no computer player can start an attack. The same simulated plan also sets the mode that Advice uses for that human (see [Production](#production)).
 
 A human player who is no longer in the game (no planet owned, no planet of which he is the original owner, no fleet) is turned into a Beginner (`turn_begin`, main.c; see [Order of play](#order-of-play-within-a-turn-hot-seat)).
 
 ## Appendix: the shipped README files and the code
 
-The v3.01 release carries a short README.DOC (shown in three screens by README.BAT as README1–3.DOC) with corrections and additions to the printed manual. The manual itself is not part of the files examined here, so it is only known through what README.DOC says about it. Every statement of README.DOC, checked against the code:
+The v3.01 release carries a short README.DOC (shown in three screens by README.BAT as README1–3.DOC) with corrections and additions to the printed manual (the manual itself is compared with the code in the next appendix). Every statement of README.DOC, checked against the code:
 
 | README.DOC says | The code | Verdict |
 |---|---|---|
@@ -1843,3 +1851,63 @@ The v3.01 release carries a short README.DOC (shown in three screens by README.B
 | On any keyboard "=" has the effect of "+" | `human_turn` treats "+" and "=" alike. | Correct |
 | When attacking several planets at one star, use New TF to form separate attack forces; Next Planet cycles through the possible destinations, or the planet number can be typed | `fleet_key` (fleet.c), phase 5. Next Plt has an off-by-one in its wrap-around test and can pick a planet number from the next star (see [The Task Force Control window](#fleets-the-map-and-movement)). | Correct, with a bug |
 
+
+## Appendix: the 1988 manual and the code
+
+The printed manual of the MS-DOS Third Edition (foreword by Ian Trout dated January 1988) is available as a transcription at <https://archive.org/details/manual_20251219>. Its section numbers are cited as §n and its appendix as App. A. Where it helps, the older Apple II / C64 Second Edition manual (1985) is cited as "ED2". The manual describes the rules in prose and gives few formulas; below, every rule and number it states is checked against the v3.01 code.
+
+### Where the code differs from the manual
+
+| Manual (section) | The code | Function |
+|---|---|---|
+| Task Force Setup: a fleet of "4 Mark 1s, 4 scouts and 60 transports" and "400 Global RPs" (§10) | 4 scouts, 40 transports and 2 Mark 1s; the RPs become 400 only if they are still the default 200 (other Initial RPs are kept) | `homes_random` (newgame.c) |
+| Global RPs "earn interest at the rate of 6.25% per production phase" (§5.1) | 1/16 of the pool at the end of **every** turn, movement-only turns included, so twice per production cycle; uncapped, so a pool near 30,000 overflows to a negative value | `turn_end` (main.c) |
+| Underserviced population causes "lower birthrate, industrial sabotage and pollution of the environment" (§5.1) | Riots cut industry and divide the social environment by 4; the growth penalty lowers the birthrate; the planet environment is never touched | `planet_turn` (prod.c) |
+| Colony Destruction: "4 VPs for the destruction of each unit of enemy population, industry and occupying garrison" (App. A.2) | 4 VPs per bombardment **hit**, also for hits on the planet environment and for hits after the colony is dead or on an unowned planet; plus 4 × industry (and population) when the colony is wiped out | `planet_attack` (combat.c) |
+| Starship Battles: "Mk Is = 4" (App. A.2; ED2 has 5) | A Mark 1 is worth 5 (transports 10, Mk 2 8, Mk 3 12, Mk 4 20 as in the manual) | `combat_round` (combat.c) |
+| Planetary Conquest: 1 VP per 4 population, 8 industry and "16 garrisons" (App. A.2) | Under Advanced the garrison term still counts PDBs, not armies | `turn_end` (main.c) |
+| Overwhelming Victory "at any time" (§6) | Only after turn 15 (Advanced: 25), and never again after Continue Play | `turn_end`, `game_over` (main.c) |
+| Ship Tech: 400 RPs for Mark II, then "a further 1000 RPs and 2000 RPs" for Mark III and IV (§5.1), i.e. 1,400 and 3,400 in all | Thresholds are cumulative totals of 400, 1,000 and 2,000 | `costs_std` (newgame.c), `plan_endturn` (prod.c) |
+| Advanced tech costs marked "+700, +2000, +5000" (Nav +400/+1500/+4000, Ind +500/+1800/+6500), i.e. further investments (App. A.1) | The same numbers are used as cumulative totals | `costs_opt10` (newgame.c), `plan_endturn` |
+| Computer players get one extra hex of range "at each Nav Tech level except level four" (§12; §13.3 "all except level") | The bonus applies only at Nav 2 and Nav 3 (code levels 1 and 2), not at the starting Nav 1 | `in_range` (fleet.c) |
+| Out-of-range star names are "blanked out" on the strategic map (§12) | They are drawn dimmed | `map_draw_adv` (map.c), `fullmap_cell` (report.c) |
+| Novas: "a chance that the stars outer atmosphere will restabilise" (§10) | Bug: the calming roll compares instead of assigning, so an unstable star never becomes stable | `novas` (main.c) |
+| Interdiction "when enemy warships are present" (§5.1) | Enemy transports also interdict (scouts do not); a xenophobe fleet too, as §10 says | `plan_init` (prod.c) |
+| "The total number of these ships [scouts and Mark I–IV] that a planet may construct in a turn is limited to the current industrial capacity" (§5.1) | Only Mark 1–4 count against industry; scouts have their own limit of 5 a turn, colonists are limited separately | `plan_calc` (prod.c) |
+| Social Env: "if greater than 40 then the population will increase" (§5.1) | On an own-founded planet population is steady at 40–49 and grows from 50; on a conquered planet it grows only above 60 | `planet_turn` (prod.c) |
+| Population growth "increases … also with the absolute population level" (§13.2) | Growth depends only on the social environment and the service shortfall, not on the population | `planet_turn` (prod.c) |
+| "Each transport costs 10 RPs" (§13.2) | A colonist costs 5 in Standard (25 under Advanced) | `costs_std`, `costs_opt10` (newgame.c) |
+| Home worlds have "industry between 30 and 45" (§13.2) | Maximum industry 35, 40 or 45; current industry 15 | `homes_place` (newgame.c) |
+| Advanced: Ship and Nav technology cost double on conquered planets (§12) | Tech RPs always cost 1 per point; on a conquered planet only the order limit is divided by 2 | `plan_set`, `plan_calc` (prod.c) |
+| Advanced service cost: 1 RP at Soc Env 0–60, 2 at 61–75, 3 at 76–90, 4 at 91+ (§12) | As stated, but conquered planets always pay 1, and computer players pay 1 less whenever the cost is above 1 | `plan_svcost` (prod.c) |
+| Planet types for B stars: 2 % primary, 48 % hostile (App. A.3) | 0 % primary, 50 % hostile (the other four classes match) | `g_classprob` (newgame.c) |
+| Planetary characteristics: Tertiary population 20–50, Hostile 20–30; Tertiary industry 25–80, Hostile 25–100; Primary industry 26–60 (App. A.4) | Tertiary population 10–50, Hostile 10–30; Tertiary industry 25–75, Hostile 25–95; Primary industry 25–60 | `planet_new` (newgame.c) |
+| Colonists: "Up to 25% of a planet's population" plus any excess (§5.1); "Transports built on a conquered planet are identical" (§5.5) | As stated, but a conquered planet may build at most 5 colonists a turn, and (Standard) no new PDBs | `plan_calc` (prod.c) |
+| Variable Victory Conditions: multipliers are set at the start; nothing about the end of the game (§11) | `turn_end` calls an end-of-game re-weighting, `vp_vary`, which because of a bug changes no player | `vp_vary` (main.c) |
+| The Task Force Control window gives the distance "as 7 hexes" (§4.2) | Not shown in that window, only in the Task Force Report (as README.DOC says) | `fleet_row` (fleet.c) |
+
+### Where the code agrees with the manual
+
+- **Turns and production:** odd turns are production turns, even turns movement only (§1); production happens in each player's own segment.
+- **RP formula** `pop × 2 + industry × social / 16`, population above the maximum not counted (§5.1); GPP as shown.
+- **Spending:** RPs come from the planet first, then from Global RPs (§5.1); End Production is enabled once every planet has been looked at; service and PDB maintenance are entered automatically.
+- **Industry** is limited by the RPs and the planet's maximum; social environment drifts towards the planet environment; an empty planet has social environment 0; planet environment rises only by orders (§5.1).
+- **Service** costs 1 RP per person (Standard) (§5.1, §13.2).
+- **PDBs** (Standard): maintenance and price depend on ship tech; at most 5 new a turn and 50 in all; unmaintained PDBs are lost; PDBs never fight better than Mark 3 (§5.1).
+- **Transports** have no firepower and take the protection of the best escorting warship type (§5.1).
+- **Map:** 34 × 23 hexes, wrapping (§1); Solar Debris ends the move (§10); random star map scatters the 54 stars (§10).
+- **Task forces:** ships in flight cannot be redirected; idle task forces are consolidated into the system pool; Reform and Colonize as described (§5.2–5.3); Auto Explore sends unassigned scouts to unexplored stars and is then disabled until the next turn (§8.3).
+- **Movement allowances** 10 / 5 / 5 / 8 / 12 / 17 (map sheet; ED2); a task force moves at its slowest ship's speed (ED2).
+- **Combat:** a battle needs at least one warship; scouts meeting enemy warships are destroyed (§5.4); withdrawn ships move at the next movement phase; only the winner scores the losses of the eliminated or withdrawn sides; only attackers can withdraw from a planet attack; PDBs fight as warships of the owner's tech level; bombardment is one pass after the PDBs are gone.
+- **Invasion** (Standard): immediate; the garrison acts as PDBs and must be at least half the population, otherwise rebels reduce it and at 0 the planet returns to its original owner; colonists landed on a conquered planet join the garrison (§5.3, §5.5).
+- **Victory points:** Colony Development 1 per 16 population + industry on own-founded planets each turn; Conquest 1 per 4 population, 8 industry and 16 PDBs each turn (App. A.2); transports 10, Mk 2 8, Mk 3 12, Mk 4 20; default multipliers 2, custom ones 1–4 adding up to 8, computer players draw their own (§11); the true (weighted) totals decide the winner and the overwhelming victory (§6); Continue Play adds 100 turns (§6); game length up to 150 (§13.3).
+- **VP Report:** each player sees his own multipliers and weighted score, all are shown at the end (§8.2, §11); Hidden Victory Conditions closes it until the game is over (§10).
+- **Novas:** risk rises with ship technology; the star system report warns; most of the population can be evacuated; planets and ships are destroyed, and ships arriving later are lost (§10).
+- **Natural disasters** damage population, industry and environment; plague persists until it ends (§10).
+- **Xenophobes** interdict the planets of their star, raise combat losses, cannot be attacked and have no effect in open space (§10).
+- **Tutorial** is deterministic (§10); player 1 at Furud, player 2 at Megrez, 7 hexes apart (§4).
+- **Home worlds:** one planet only, population 50 (§13.2); at least 6 hexes apart (ED2: "never within 5 hexes").
+- **Task Force Setup** starts at a star without planets and is unavailable with the Advanced Scenario (§10); Automatic Scout Movement has no scouts to move under Advanced.
+- **Advanced Scenario** (§12, App. A.1): armies from up to 1/8 of the population, shared with colonists; armies need maintenance (4); 1 army supports 2 PDBs; PDBs have no maintenance, a fixed price of 50, at most industry/8 new a turn and no cap; no scouts; ships limited by industry/8; invaders must beat the army; Nav range 3, 4, 5, 7 from Nav 1; Ind Tech bonus 25 / 50 / 100 %; excess population removed; conquered planets need armies of a quarter of the population, cannot recruit, pay double for industry, environment, PDBs, starships and army maintenance and cannot fund Ind Tech; planets with both environments at 80 or more improve, likelier for primary planets, up to 100 population and 200 industry; no interest; costs Industry 10, Planet Env 10, Social 4, Transport 25, Mark 1–4 40 / 90 / 200 / 500, PDB 50, Army 12, Army maintenance 4; starting armies support 12 PDBs (§13.3).
+- **Planet types** for M, K, G and F stars and the environment ranges of all classes (App. A.3, A.4); primary and secondary population ranges.
+- **Computer players:** they hold grudges against humans, against whoever takes their colonies and against the VP leader (§13.2); Enhanced Veterans is not explained in the manual (§11) and gives each Veteran +200 RPs a turn; AutoTurn and Advice use the computer's own routines (§8.5, §4).
