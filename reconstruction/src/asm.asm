@@ -408,29 +408,29 @@ _gotoxy	proc	far
 	add	dx, word ptr [bx+2]
 	mov	word ptr [bx+2Ah], dx
 	mov	cl, byte ptr _g_card
-	jcxz	L1CFD
+	jcxz	gxy_text
 	cmp	cl, 5
-	jae	L1CFD
+	jae	gxy_text
 	test	byte ptr _g_page, 1
-	jne	L1CFD
+	jne	gxy_text
 	dec	cl
-	je	L1CE6
+	je	gxy_cga
 	dec	cl
-	je	L1CC8
+	je	gxy_hgc
 	mov	cx, 140h
 	mov	bx, dx
 	mul	cx
 	shl	bx, 1
 	add	ax, bx
 	cmp	byte ptr _g_hires, 1
-	je	L1CF8
+	je	gxy_store
 	add	ax, bx
-	jmp	short L1CF8
-L1CC8:
+	jmp	short gxy_store
+gxy_hgc:
 	test	ax, 1
-	je	L1CD1
+	je	gxy_hgc_bank
 	add	dx, 4000h
-L1CD1:
+gxy_hgc_bank:
 	mov	bx, ax
 	shl	ax, 1
 	shl	ax, 1
@@ -440,26 +440,26 @@ L1CD1:
 	mov	bx, dx
 	mul	cx
 	add	ax, bx
-	jmp	short L1CF8
-L1CE6:
+	jmp	short gxy_store
+gxy_cga:
 	mov	cx, 140h
 	mov	bx, dx
 	mul	cx
 	add	ax, bx
 	cmp	byte ptr _g_hires, 1
-	je	L1CF8
+	je	gxy_store
 	add	ax, bx
-L1CF8:
+gxy_store:
 	mov	word ptr cell_ptr, ax
 	pop	bp
 	ret
-L1CFD:
+gxy_text:
 	mov	cl, 50h
 	mov	bx, dx
 	mul	cx
 	add	ax, bx
 	shl	ax, 1
-	jmp	short L1CF8
+	jmp	short gxy_store
 _gotoxy	endp
 
 ; 0F96:1D09 -- win_putc(c): write character c with the window's attribute (+1Ah) at
@@ -482,12 +482,12 @@ _win_putc	proc	far
 	mov	al, byte ptr [bp+6]
 	mov	ah, byte ptr [bx+1Ah]
 	cmp	ax, word ptr [si]
-	je	L1D3C
+	je	putc_advance
 	mov	word ptr [si], ax
 	test	byte ptr [bx+16h], 0FFh
-	je	L1D3C
+	je	putc_advance
 	call	put_cell
-L1D3C:
+putc_advance:
 	inc	word ptr [bx+26h]
 	mov	ax, word ptr _g_xinc
 	add	word ptr [bx+2Ah], ax
@@ -515,12 +515,12 @@ _win_putca	proc	far
 	mov	al, byte ptr [bp+6]
 	mov	ah, byte ptr [bp+8]
 	cmp	ax, word ptr [si]
-	je	L1D7C
+	je	putca_advance
 	mov	word ptr [si], ax
 	test	byte ptr [bx+16h], 0FFh
-	je	L1D7C
+	je	putca_advance
 	call	put_cell
-L1D7C:
+putca_advance:
 	inc	word ptr [bx+26h]
 	mov	ax, word ptr _g_xinc
 	add	word ptr [bx+2Ah], ax
@@ -535,16 +535,16 @@ _win_putca	endp
 cur_inside	proc	near
 	mov	ax, word ptr [bx+26h]
 	cmp	ax, word ptr [bx+12h]
-	jae	L1D9A
+	jae	inside_no
 	mov	ax, word ptr [bx+24h]
 	cmp	ax, word ptr [bx+10h]
-	jae	L1D9A
+	jae	inside_no
 	ret
-L1D9A:
+inside_no:
 	ret
 	nop
 	nop
-	jmp	short L1D9A
+	jmp	short inside_no
 cur_inside	endp
 
 ; 0F96:1D9F -- put_cell: show the character/attribute in ax at window bx's screen
@@ -559,36 +559,36 @@ put_cell	proc	near
 	and	cl, 1
 	mov	ch, cl
 	xor	cl, byte ptr _g_page
-	je	L1DC2
-	jmp	L1DED
+	je	pc_win_loop
+	jmp	pc_hidden
 	mov	si, word ptr _g_winlist2
 	cmp	ch, 1
-	je	L1DC2
+	je	pc_win_loop
 	mov	si, word ptr _g_winlist1
-L1DC2:
+pc_win_loop:
 	cmp	bx, si
-	je	L1DF4
+	je	pc_visible
 	test	byte ptr [si+16h], 0FFh
-	je	L1DEF
+	je	pc_next_win
 	mov	cx, word ptr [bx+2Ah]
 	cmp	cx, word ptr [si+6]
-	jae	L1DEF
+	jae	pc_next_win
 	add	cx, word ptr _g_xinc
 	cmp	cx, word ptr [si+2]
-	jbe	L1DEF
+	jbe	pc_next_win
 	mov	cx, word ptr [bx+28h]
 	cmp	cx, word ptr [si+4]
-	jae	L1DEF
+	jae	pc_next_win
 	add	cx, word ptr _g_yinc
 	cmp	cx, word ptr [si]
-	jbe	L1DEF
-L1DED:
+	jbe	pc_next_win
+pc_hidden:
 	pop	cx
 	ret
-L1DEF:
+pc_next_win:
 	mov	si, word ptr [si+2Ch]
-	jmp	short L1DC2
-L1DF4:
+	jmp	short pc_win_loop
+pc_visible:
 	pop	cx
 	call	cell_addr
 	jmp	word ptr put_vec
@@ -605,9 +605,9 @@ _win_show	proc	far
 	mov	bx, word ptr [bp+6]
 	mov	word ptr [bx+16h], 1
 	test	byte ptr _g_flags_0F5C, 1
-	je	L1E13
+	je	show_saved
 	call	under_save
-L1E13:
+show_saved:
 	push	word ptr [bx+2Ah]
 	push	word ptr [bx+28h]
 	mov	ax, word ptr [bx+2]
@@ -615,9 +615,9 @@ L1E13:
 	mov	ax, word ptr [bx]
 	mov	word ptr [bx+28h], ax
 	cmp	byte ptr [bx+20h], 1
-	jne	L1E2D
+	jne	show_body
 	call	frame_draw
-L1E2D:
+show_body:
 	mov	di, word ptr [bx+0Ch]
 	mov	dx, word ptr [bx+12h]
 	mov	ax, word ptr [bx+8]
@@ -631,10 +631,10 @@ L1E2D:
 	sub	cx, word ptr [bx+0Ah]
 	sub	dx, cx
 	shl	dx, 1
-L1E4E:
+show_row_loop:
 	push	word ptr [bx+2Ah]
 	push	cx
-L1E52:
+show_col_loop:
 	lodsw
 	push	si
 	push	di
@@ -645,14 +645,14 @@ L1E52:
 	pop	dx
 	pop	di
 	pop	si
-	loop	L1E52
+	loop	show_col_loop
 	add	si, dx
 	mov	ax, word ptr _g_yinc
 	add	word ptr [bx+28h], ax
 	pop	cx
 	pop	word ptr [bx+2Ah]
 	dec	di
-	jne	L1E4E
+	jne	show_row_loop
 	pop	word ptr [bx+28h]
 	pop	word ptr [bx+2Ah]
 	pop	di
@@ -666,73 +666,73 @@ frame_top	proc	near
 	mov	ah, byte ptr [bx+1Ah]
 	mov	al, 0C9h
 	cmp	word ptr _g_page, 1
-	jne	L1E99
+	jne	ftop_corner
 	cmp	byte ptr _g_focus_ch, 0DCh
-	jne	L1E99
+	jne	ftop_corner
 	test	byte ptr [bx+1Eh], 10h
-	je	L1E99
+	je	ftop_corner
 	mov	al, 0DCh
-L1E99:
+ftop_corner:
 	call	put_cell
 	inc	word ptr [bx+2Ah]
 	mov	cx, word ptr [bx+0Eh]
 	sub	cx, word ptr [bx+0Ah]
 	mov	si, word ptr [bx+14h]
 	or	si, si
-	je	L1EE4
+	je	ftop_right
 	mov	al, 0
-L1EAE:
+ftop_strlen:
 	inc	si
 	cmp	byte ptr [si-1], al
-	loopne	L1EAE
+	loopne	ftop_strlen
 	shr	cx, 1
 	mov	al, 0CDh
 	test	byte ptr [bx+1Eh], 10h
-	je	L1ECA
+	je	ftop_left_loop
 	mov	al, 0BFh
 	cmp	word ptr _g_page, 1
-	jne	L1ECA
+	jne	ftop_left_loop
 	mov	al, byte ptr _g_focus_ch
-L1ECA:
+ftop_left_loop:
 	call	put_cell
 	inc	word ptr [bx+2Ah]
-	loop	L1ECA
+	loop	ftop_left_loop
 	mov	si, word ptr [bx+14h]
-L1ED5:
+ftop_title_loop:
 	lodsb
 	cmp	al, 0
-	je	L1EE4
+	je	ftop_right
 	push	si
 	call	put_cell
 	inc	word ptr [bx+2Ah]
 	pop	si
-	jmp	short L1ED5
-L1EE4:
+	jmp	short ftop_title_loop
+ftop_right:
 	mov	cx, word ptr [bx+6]
 	dec	cx
 	mov	al, 0CDh
 	test	byte ptr [bx+1Eh], 10h
-	je	L1EFC
+	je	ftop_right_loop
 	mov	al, 0BFh
 	cmp	word ptr _g_page, 1
-	jne	L1EFC
+	jne	ftop_right_loop
 	mov	al, byte ptr _g_focus_ch
-L1EFC:
+ftop_right_loop:
 	cmp	word ptr [bx+2Ah], cx
-	jae	L1F09
+	jae	ftop_rcorner
 	call	put_cell
 	inc	word ptr [bx+2Ah]
-	jmp	short L1EFC
-L1F09:
+	jmp	short ftop_right_loop
+ftop_rcorner:
 	mov	al, 0BBh
 	cmp	word ptr _g_page, 1
-	jne	L1F21
+	jne	ftop_rcorner_put
 	cmp	byte ptr _g_focus_ch, 0DCh
-	jne	L1F21
+	jne	ftop_rcorner_put
 	test	byte ptr [bx+1Eh], 10h
-	je	L1F21
+	je	ftop_rcorner_put
 	mov	al, 0DCh
-L1F21:
+ftop_rcorner_put:
 	call	put_cell
 	ret
 frame_top	endp
@@ -743,23 +743,23 @@ frame_draw	proc	near
 	mov	cx, word ptr [bx+4]
 	dec	cx
 	mov	al, 0BAh
-L1F2E:
+fdraw_right_loop:
 	inc	word ptr [bx+28h]
 	cmp	word ptr [bx+28h], cx
-	jae	L1F3B
+	jae	fdraw_left
 	call	put_cell
-	jmp	short L1F2E
-L1F3B:
+	jmp	short fdraw_right_loop
+fdraw_left:
 	mov	cx, word ptr [bx+2]
 	mov	word ptr [bx+2Ah], cx
 	mov	cx, word ptr [bx]
-L1F43:
+fdraw_left_loop:
 	dec	word ptr [bx+28h]
 	cmp	word ptr [bx+28h], cx
-	jbe	L1F50
+	jbe	fdraw_bottom
 	call	put_cell
-	jmp	short L1F43
-L1F50:
+	jmp	short fdraw_left_loop
+fdraw_bottom:
 	mov	cx, word ptr [bx+4]
 	dec	cx
 	mov	word ptr [bx+28h], cx
@@ -769,11 +769,11 @@ L1F50:
 	mov	al, 0CDh
 	mov	cx, word ptr [bx+6]
 	dec	cx
-L1F65:
+fdraw_bottom_loop:
 	call	put_cell
 	inc	word ptr [bx+2Ah]
 	cmp	word ptr [bx+2Ah], cx
-	jb	L1F65
+	jb	fdraw_bottom_loop
 	mov	al, 0BCh
 	call	put_cell
 	mov	ax, word ptr [bx+2]
@@ -818,13 +818,13 @@ _win_hide	proc	far
 	xor	ax, ax
 	mov	word ptr [bx+16h], ax
 	test	byte ptr _g_flags_0F5C, 1
-	je	L1FC4
+	je	hide_redraw
 	call	under_restore
 	pop	di
 	pop	si
 	pop	bp
 	ret
-L1FC4:
+hide_redraw:
 	push	word ptr [bx+2Ah]
 	push	word ptr [bx+28h]
 	mov	di, word ptr [bx+0Ch]
@@ -841,15 +841,15 @@ L1FC4:
 	mov	word ptr [bx+2Ah], ax
 	mov	ax, word ptr [bx]
 	sub	ax, word ptr _g_yinc
-	jae	L1FF7
+	jae	hide_top_ok
 	add	ax, word ptr _g_yinc
 	dec	di
-L1FF7:
+hide_top_ok:
 	mov	word ptr [bx+28h], ax
-L1FFA:
+hide_row_loop:
 	push	word ptr [bx+2Ah]
 	push	cx
-L1FFE:
+hide_col_loop:
 	push	cx
 	push	di
 	call	cell_restore
@@ -857,13 +857,13 @@ L1FFE:
 	add	word ptr [bx+2Ah], ax
 	pop	di
 	pop	cx
-	loop	L1FFE
+	loop	hide_col_loop
 	mov	ax, word ptr _g_yinc
 	add	word ptr [bx+28h], ax
 	pop	cx
 	pop	word ptr [bx+2Ah]
 	dec	di
-	jne	L1FFA
+	jne	hide_row_loop
 	pop	word ptr [bx+28h]
 	pop	word ptr [bx+2Ah]
 	pop	di
@@ -880,75 +880,75 @@ cell_restore	proc	near
 	and	cl, 1
 	mov	ch, cl
 	xor	cl, byte ptr _g_page
-	je	L2046
-	jmp	L2071
+	je	cr_win_loop
+	jmp	cr_hidden
 	mov	si, word ptr _g_winlist2
 	cmp	ch, 1
-	je	L2046
+	je	cr_win_loop
 	mov	si, word ptr _g_winlist1
-L2046:
+cr_win_loop:
 	cmp	bx, si
-	je	L2077
+	je	cr_behind_loop
 	test	byte ptr [si+16h], 0FFh
-	je	L2072
+	je	cr_next_win
 	mov	cx, word ptr [bx+2Ah]
 	cmp	cx, word ptr [si+6]
-	jae	L2072
+	jae	cr_next_win
 	add	cx, word ptr _g_xinc
 	cmp	cx, word ptr [si+2]
-	jbe	L2072
+	jbe	cr_next_win
 	mov	cx, word ptr [bx+28h]
 	cmp	cx, word ptr [si+4]
-	jae	L2072
+	jae	cr_next_win
 	add	cx, word ptr _g_yinc
 	cmp	cx, word ptr [si]
-	jbe	L2072
-L2071:
+	jbe	cr_next_win
+cr_hidden:
 	ret
-L2072:
+cr_next_win:
 	mov	si, word ptr [si+2Ch]
-	jmp	short L2046
-L2077:
+	jmp	short cr_win_loop
+cr_behind_loop:
 	mov	si, word ptr [si+2Ch]
 	or	si, si
-	jne	L207F
+	jne	cr_behind_test
 	ret
-L207F:
+cr_behind_test:
 	test	byte ptr [si+16h], 0FFh
-	je	L2077
+	je	cr_behind_loop
 	mov	cx, word ptr [bx+2Ah]
 	cmp	cx, word ptr [si+6]
-	jae	L2077
+	jae	cr_behind_loop
 	add	cx, word ptr _g_xinc
 	cmp	cx, word ptr [si+2]
-	jbe	L2077
+	jbe	cr_behind_loop
 	mov	cx, word ptr [bx+28h]
 	cmp	cx, word ptr [si+4]
-	jae	L2077
+	jae	cr_behind_loop
 	add	cx, word ptr _g_yinc
 	cmp	cx, word ptr [si]
-	jbe	L2077
+	jbe	cr_behind_loop
 	xor	cx, cx
 	mov	ax, word ptr [bx+2Ah]
 	sub	ax, word ptr [si+2]
 	sub	al, byte ptr [si+20h]
 	adc	cl, 0
-	jne	L20C3
+	jne	cr_row_check
 	mov	dl, byte ptr [si+0Ah]
 	add	dl, al
 	cmp	dl, byte ptr [si+0Eh]
-	jb	L20C3
+	jb	cr_row_check
 	or	cl, 2
-L20C3:
+cr_row_check:
 	mov	ax, word ptr [bx+28h]
 	sub	ax, word ptr [si]
 	sub	al, byte ptr [si+20h]
-	jb	L20F7
+	jb	cr_top_edge
 	add	al, byte ptr [si+8]
 	cmp	al, byte ptr [si+0Ch]
-	jae	L211B
+	jae	cr_bottom_edge
 	or	cx, cx
-	jne	L20F0
+	jne	cr_side_edge
 	mul	byte ptr [si+12h]
 	mov	dh, 0
 	add	ax, dx
@@ -956,54 +956,54 @@ L20C3:
 	mov	si, word ptr [si+18h]
 	add	si, ax
 	mov	ax, word ptr [si]
-L20E9:
+cr_put:
 	call	cell_addr
 	jmp	word ptr put_vec
-L20F0:
+cr_side_edge:
 	mov	al, 0BAh
 	mov	ah, byte ptr [si+1Ah]
-	jmp	short L20E9
-L20F7:
-	jcxz	L212B
+	jmp	short cr_put
+cr_top_edge:
+	jcxz	cr_top_title
 	mov	ah, byte ptr [si+1Ah]
 	mov	al, 0C9h
 	dec	cx
-	je	L2103
+	je	cr_top_corner
 	mov	al, 0BBh
-L2103:
+cr_top_corner:
 	cmp	word ptr _g_page, 1
-	jne	L2119
+	jne	cr_top_corner_put
 	cmp	byte ptr _g_focus_ch, 0DCh
-	jne	L2119
+	jne	cr_top_corner_put
 	test	byte ptr [si+1Eh], 10h
-	je	L2119
+	je	cr_top_corner_put
 	mov	al, 0DCh
-L2119:
-	jmp	short L20E9
-L211B:
+cr_top_corner_put:
+	jmp	short cr_put
+cr_bottom_edge:
 	mov	ah, byte ptr [si+1Ah]
 	mov	al, 0CDh
-	jcxz	L20E9
+	jcxz	cr_put
 	mov	al, 0C8h
 	dec	cx
-	jcxz	L20E9
+	jcxz	cr_put
 	mov	al, 0BCh
-	jmp	short L20E9
-L212B:
+	jmp	short cr_put
+cr_top_title:
 	push	bx
 	mov	cx, word ptr [si+0Eh]
 	sub	cx, word ptr [si+0Ah]
 	mov	bx, word ptr [si+14h]
 	or	bx, bx
-	je	L216B
+	je	cr_no_title
 	xor	dx, dx
 	mov	al, dl
 	dec	dl
-L213F:
+cr_title_strlen:
 	inc	bx
 	inc	dl
 	cmp	byte ptr [bx-1], al
-	loopne	L213F
+	loopne	cr_title_strlen
 	shr	cx, 1
 	add	dx, cx
 	pop	bx
@@ -1011,29 +1011,29 @@ L213F:
 	sub	ax, word ptr [si+2]
 	dec	ax
 	cmp	ax, cx
-	jb	L216C
+	jb	cr_top_line
 	cmp	ax, dx
-	jae	L216C
+	jae	cr_top_line
 	mov	ah, byte ptr [si+1Ah]
 	mov	si, word ptr [si+14h]
 	sub	al, cl
 	xchg	al, cl
 	add	si, cx
 	lodsb
-	jmp	L20E9
-L216B:
+	jmp	cr_put
+cr_no_title:
 	pop	bx
-L216C:
+cr_top_line:
 	mov	ah, byte ptr [si+1Ah]
 	mov	al, 0CDh
 	test	byte ptr [si+1Eh], 10h
-	je	L2183
+	je	cr_top_line_put
 	mov	al, 0BFh
 	cmp	word ptr _g_page, 1
-	jne	L2183
+	jne	cr_top_line_put
 	mov	al, byte ptr _g_focus_ch
-L2183:
-	jmp	L20E9
+cr_top_line_put:
+	jmp	cr_put
 cell_restore	endp
 
 ; 0F96:2186 -- rect_attr(r, attr): set the attribute of rectangle r of the current
@@ -1064,7 +1064,7 @@ rect_body:
 	mov	word ptr [bx+28h], ax
 	add	cx, word ptr [di+6]
 	add	cx, word ptr [bx+2]
-L21B5:
+rect_row_loop:
 	push	word ptr [bx+2Ah]
 	mov	dx, word ptr [di+2]
 	mov	word ptr [bx+2Ah], dx
@@ -1081,28 +1081,28 @@ L21B5:
 	add	si, ax
 	mov	ax, word ptr [bx]
 	add	word ptr [bx+28h], ax
-L21E0:
+rect_col_loop:
 	mov	ah, byte ptr rect_fill
 	or	ah, ah
-	jne	L21EE
+	jne	rect_set
 	xor	byte ptr [si+1], 80h
-	jmp	short L21F1
-L21EE:
+	jmp	short rect_put
+rect_set:
 	mov	byte ptr [si+1], ah
-L21F1:
+rect_put:
 	lodsw
 	test	byte ptr [bx+16h], 0FFh
-	je	L21FF
+	je	rect_next_col
 	push	si
 	push	di
 	call	put_cell
 	pop	di
 	pop	si
-L21FF:
+rect_next_col:
 	mov	ax, word ptr _g_xinc
 	add	word ptr [bx+2Ah], ax
 	cmp	word ptr [bx+2Ah], cx
-	jb	L21E0
+	jb	rect_col_loop
 	mov	ax, word ptr [bx]
 	sub	word ptr [bx+28h], ax
 	pop	word ptr [bx+2Ah]
@@ -1111,7 +1111,7 @@ L21FF:
 	mov	ax, word ptr [di+4]
 	add	ax, word ptr [bx+20h]
 	cmp	word ptr [bx+28h], ax
-	jb	L21B5
+	jb	rect_row_loop
 	pop	word ptr [bx+28h]
 	pop	di
 	pop	si
@@ -1125,14 +1125,14 @@ _rect_invert	endp
 ; there was a key, else 0.
 _poll_event	proc	far
 	cmp	byte ptr _g_page, 0
-	jne	L223D
+	jne	poll_key
 	cmp	word ptr _g_idle_hook_on, 0
-	je	L223D
+	je	poll_key
 	call	_idle_hook
-L223D:
+poll_key:
 	mov	ah, 1
 	int	16h
-	je	L226A
+	je	poll_none
 	push	bp
 	mov	bp, sp
 	mov	ah, 0
@@ -1141,21 +1141,21 @@ L223D:
 	mov	bh, 1
 	mov	ah, 0
 	cmp	al, 0
-	jne	L2260
+	jne	poll_store
 	mov	ah, 2
 	int	16h
 	test	al, 8
-	je	L225E
+	je	poll_ext
 	inc	bh
-L225E:
+poll_ext:
 	mov	ax, bx
-L2260:
+poll_store:
 	mov	bx, word ptr [bp+6]
 	mov	word ptr [bx], ax
 	mov	ax, 1
 	pop	bp
 	ret
-L226A:
+poll_none:
 	xor	ax, ax
 	ret
 _poll_event	endp
@@ -1164,11 +1164,11 @@ _poll_event	endp
 _kbd_flush	proc	far
 	mov	ah, 1
 	int	16h
-	je	L2279
+	je	flush_done
 	mov	ah, 0
 	int	16h
 	jmp	short _kbd_flush
-L2279:
+flush_done:
 	ret
 _kbd_flush	endp
 
@@ -1179,17 +1179,17 @@ _hgc_clear_bottom	proc	far
 	push	di
 	mov	es, ax
 	mov	bx, 150h
-L2284:
+hcb_line_loop:
 	xor	di, di
 	mov	ax, bx
 	shr	ax, 1
-	jae	L2290
+	jae	hcb_bank_ok
 	add	di, 2000h
-L2290:
+hcb_bank_ok:
 	shr	ax, 1
-	jae	L2298
+	jae	hcb_clear_line
 	add	di, 4000h
-L2298:
+hcb_clear_line:
 	mov	cx, 5Ah
 	mul	cx
 	mov	cx, 2Dh
@@ -1198,7 +1198,7 @@ L2298:
 	rep stosw
 	inc	bx
 	cmp	bx, 15Ch
-	jb	L2284
+	jb	hcb_line_loop
 	pop	di
 	ret
 _hgc_clear_bottom	endp
@@ -1209,9 +1209,9 @@ _hgc_clear_bottom	endp
 _scr_init	proc	far
 	mov	bl, byte ptr _g_card
 	cmp	bl, 2
-	je	L22BE
+	je	init_font8
 	mov	word ptr _g_hgcbuf, 0FA6Eh
-L22BE:
+init_font8:
 	mov	word ptr _g_44D2, 0F000h
 	mov	word ptr font8, 6C8h
 	mov	word ptr font8+2, seg ASM_TAB
@@ -1219,7 +1219,7 @@ L22BE:
 	mov	word ptr screen, ax
 	mov	ax, 0B800h
 	cmp	bl, 7
-	jne	L2312
+	jne	init_not_ega10
 	mov	word ptr font8, 0
 	mov	ax, 1130h
 	mov	bh, 2
@@ -1243,10 +1243,10 @@ L22BE:
 	out	dx, al
 	mov	bl, 7
 	mov	ax, 0A000h
-	jmp	short L2334
-L2312:
+	jmp	short init_seg
+init_not_ega10:
 	cmp	bl, 2
-	jne	L2334
+	jne	init_seg
 	mov	al, 1
 	mov	dx, 3BFh
 	out	dx, al
@@ -1256,7 +1256,7 @@ L2312:
 	call	far ptr _hgc_clear_bottom
 	mov	ax, 0B000h
 	mov	bl, byte ptr _g_card
-L2334:
+init_seg:
 	mov	word ptr screen+2, ax
 	mov	word ptr cell_ptr+2, ax
 	mov	word ptr shadow, 0
@@ -1266,22 +1266,22 @@ L2334:
 	mov	ax, put_tab[bx]
 	mov	word ptr put_vec, ax
 	or	bx, bx
-	je	L2371
+	je	init_load_font
 	cmp	bl, 0Ah
-	je	L2371
+	je	init_load_font
 	cmp	bl, 0Ch
-	je	L236A
+	je	init_350
 	cmp	bl, 8
-	jne	L2369
+	jne	init_ret
 	mov	ax, 3
 	int	10h
-L2369:
+init_ret:
 	ret
-L236A:
+init_350:
 	mov	ax, 1201h
 	mov	bl, 30h
 	int	10h
-L2371:
+init_load_font:
 	push	bp
 	mov	ax, 1100h
 	mov	bp, 0
@@ -1293,11 +1293,11 @@ L2371:
 	int	10h
 	mov	bl, byte ptr _g_card
 	cmp	bl, 5
-	jne	L2398
+	jne	init_cursor
 	mov	ax, 1103h
 	mov	bl, 0
 	int	10h
-L2398:
+init_cursor:
 	mov	ah, 1
 	mov	cx, 2020h
 	int	10h
@@ -1310,19 +1310,19 @@ _scr_init	endp
 _video_off	proc	far
 	mov	cl, byte ptr _g_card
 	or	cl, cl
-	je	L23C1
+	je	voff_ret
 	cmp	cl, 5
-	je	L23C1
+	je	voff_ret
 	cmp	cl, 6
-	je	L23C1
+	je	voff_ret
 	mov	dx, 3B8h
 	cmp	cl, 2
-	je	L23BE
+	je	voff_out
 	mov	dx, 3D8h
-L23BE:
+voff_out:
 	mov	al, 0
 	out	dx, al
-L23C1:
+voff_ret:
 	ret
 _video_off	endp
 
@@ -1336,73 +1336,73 @@ _scr_page	proc	far
 	push	di
 	mov	cl, byte ptr _g_card
 	or	cl, cl
-	je	L23F2
+	je	page_ret
 	cmp	cl, 5
-	je	L23F2
+	je	page_ret
 	cmp	cl, 6
-	je	L23F2
+	je	page_ret
 	dec	cl
-	je	L23FD
+	je	page_cga
 	dec	cl
-	je	L23E4
-	jmp	L243F
-L23E4:
+	je	page_hgc
+	jmp	page_tandy
+page_hgc:
 	cmp	byte ptr [bp+6], 1
-	je	L23F6
+	je	page_hgc_text
 	mov	si, offset DGROUP:crtc_hgc_g
 	mov	al, 2
-L23EF:
+page_hgc_load:
 	call	hgc_crtc
-L23F2:
+page_ret:
 	pop	di
 	pop	si
 	pop	bp
 	ret
-L23F6:
+page_hgc_text:
 	mov	si, offset DGROUP:crtc_hgc_t
 	mov	al, 20h
-	jmp	short L23EF
-L23FD:
+	jmp	short page_hgc_load
+page_cga:
 	cmp	byte ptr [bp+6], 1
-	je	L242D
+	je	page_cga_text
 	mov	si, offset DGROUP:crtc_cga_g
 	test	byte ptr _g_video_flags, 2
-	je	L2410
+	je	page_cga_mode
 	mov	si, offset DGROUP:crtc_cga_gc
-L2410:
+page_cga_mode:
 	mov	ax, 3F1Eh
 	cmp	byte ptr _g_hires, 1
-	je	L241D
+	je	page_cga_burst
 	mov	ax, 102Ah
-L241D:
+page_cga_burst:
 	test	byte ptr _g_video_flags, 4
-	je	L2426
+	je	page_cga_load
 	or	al, 4
-L2426:
+page_cga_load:
 	call	crtc_load16
 	pop	di
 	pop	si
 	pop	bp
 	ret
-L242D:
+page_cga_text:
 	mov	si, offset DGROUP:crtc_cga_t
 	test	byte ptr _g_video_flags, 2
-	je	L243A
+	je	page_cga_text_mode
 	mov	si, offset DGROUP:crtc_cga_tc
-L243A:
+page_cga_text_mode:
 	mov	ax, 2029h
-	jmp	short L241D
-L243F:
+	jmp	short page_cga_burst
+page_tandy:
 	mov	al, 0
 	mov	dx, 3D8h
 	out	dx, al
 	cmp	byte ptr [bp+6], 1
-	je	L24B9
+	je	page_tdy_text
 	mov	si, offset DGROUP:crtc_tdy_g
 	test	byte ptr _g_video_flags, 2
-	je	L2458
+	je	page_tdy_gfx
 	mov	si, offset DGROUP:crtc_tdy_gc
-L2458:
+page_tdy_gfx:
 	mov	al, 0F6h
 	mov	dx, 3DFh
 	out	dx, al
@@ -1411,12 +1411,12 @@ L2458:
 	out	dx, al
 	add	dx, 4
 	cmp	byte ptr _g_hires, 1
-	je	L2476
+	je	page_tdy_hires
 	mov	al, 10h
 	out	dx, al
 	mov	ax, 102Bh
-	jmp	short L24A6
-L2476:
+	jmp	short page_tdy_load
+page_tdy_hires:
 	mov	al, 8
 	out	dx, al
 	mov	al, 11h
@@ -1441,23 +1441,23 @@ L2476:
 	mov	al, 1
 	out	dx, al
 	mov	ax, 1Bh
-L24A6:
+page_tdy_load:
 	mov	cx, 0Eh
 	test	byte ptr _g_video_flags, 4
-	je	L24B2
+	je	page_tdy_crtc
 	or	al, 4
-L24B2:
+page_tdy_crtc:
 	call	crtc_load
 	pop	di
 	pop	si
 	pop	bp
 	ret
-L24B9:
+page_tdy_text:
 	mov	si, offset DGROUP:crtc_tdy_t
 	test	byte ptr _g_video_flags, 2
-	je	L24C6
+	je	page_tdy_text_regs
 	mov	si, offset DGROUP:crtc_tdy_tc
-L24C6:
+page_tdy_text_regs:
 	mov	al, 36h
 	mov	dx, 3DFh
 	out	dx, al
@@ -1489,7 +1489,7 @@ L24C6:
 	mov	al, 1
 	out	dx, al
 	mov	ax, 3019h
-	jmp	short L24A6
+	jmp	short page_tdy_load
 _scr_page	endp
 
 ; 0F96:2507 -- scr_swap: exchange the text screen and the shadow buffer (4 KB).
@@ -1501,11 +1501,11 @@ _scr_swap	proc	far
 	mov	cx, 800h
 	les	di, dword ptr screen
 	lds	si, dword ptr shadow
-L2516:
+swap_loop:
 	mov	ax, word ptr es:[di]
 	movsw
 	mov	word ptr [si-2], ax
-	loop	L2516
+	loop	swap_loop
 	pop	si
 	pop	di
 	pop	ds
@@ -1555,7 +1555,7 @@ crtc_load	proc	near
 	xor	ax, ax
 	out	dx, al
 	sub	dx, 4
-L2556:
+crtc_reg_loop:
 	mov	al, ah
 	out	dx, al
 	inc	dx
@@ -1563,15 +1563,15 @@ L2556:
 	out	dx, al
 	inc	ah
 	dec	dx
-	loop	L2556
+	loop	crtc_reg_loop
 	test	byte ptr _g_video_flags, 1
-	jne	L2570
+	jne	crtc_no_wait
 	mov	dx, 3DAh
-L256B:
+crtc_wait_vr:
 	in	al, dx
 	test	al, 8
-	je	L256B
-L2570:
+	je	crtc_wait_vr
+crtc_no_wait:
 	pop	ax
 	mov	dx, 3D8h
 	out	dx, al
@@ -1593,7 +1593,7 @@ hgc_crtc	proc	near
 	xor	ax, ax
 	sub	dx, 4
 	mov	cx, 0Ch
-L2587:
+hgc_reg_loop:
 	mov	al, ah
 	out	dx, al
 	inc	dx
@@ -1601,7 +1601,7 @@ L2587:
 	out	dx, al
 	inc	ah
 	dec	dx
-	loop	L2587
+	loop	hgc_reg_loop
 	pop	ax
 	add	dx, 4
 	or	al, 8
@@ -1609,64 +1609,64 @@ L2587:
 	ret
 put_cga:
 	test	byte ptr _g_page, 1
-	je	L25DD
+	je	put_cga_gfx
 	push	es
 	les	di, dword ptr cell_ptr
 	add	word ptr cell_ptr, 2
 	test	byte ptr _g_mono, 1
-	je	L25C1
+	je	put_cga_color
 	and	ah, 8Fh
 	or	ah, 7
 	test	ah, 80h
-	je	L25C9
+	je	put_cga_snow
 	mov	ah, 70h
-	jmp	short L25C9
-L25C1:
+	jmp	short put_cga_snow
+put_cga_color:
 	test	ah, 80h
-	je	L25C9
+	je	put_cga_snow
 	xor	ah, 0EFh
-L25C9:
+put_cga_snow:
 	mov	si, ax
 	mov	dx, 3DAh
-L25CE:
+put_cga_wait_hr_end:
 	in	al, dx
 	test	al, 1
-	jne	L25CE
-L25D3:
+	jne	put_cga_wait_hr_end
+put_cga_wait_hr:
 	in	al, dx
 	test	al, 1
-	je	L25D3
+	je	put_cga_wait_hr
 	mov	ax, si
 	stosw
 	pop	es
 	ret
-L25DD:
+put_cga_gfx:
 	push	ds
 	push	es
 	push	ax
 	cmp	byte ptr _g_hires, 1
-	jne	L2657
+	jne	put_cga_lores
 	push	cx
 	les	di, dword ptr cell_ptr
 	inc	word ptr cell_ptr
 	test	al, 80h
-	je	L25FC
+	je	put_cga_rom_font
 	and	al, 7Fh
 	lds	si, dword ptr font8
-	jmp	short L2600
-L25FC:
+	jmp	short put_cga_hi_attr
+put_cga_rom_font:
 	lds	si, dword ptr _g_hgcbuf
-L2600:
+put_cga_hi_attr:
 	xor	dx, dx
 	mov	cx, 55AAh
 	cmp	ah, 0Dh
-	je	L2613
+	je	put_cga_hi_glyph
 	xor	cx, cx
 	dec	cx
 	test	ah, 80h
-	je	L2613
+	je	put_cga_hi_glyph
 	dec	dx
-L2613:
+put_cga_hi_glyph:
 	mov	ah, 0
 	shl	ax, 1
 	shl	ax, 1
@@ -1700,16 +1700,16 @@ L2613:
 	pop	es
 	pop	ds
 	ret
-L2657:
+put_cga_lores:
 	push	bx
 	push	cx
 	mov	dl, al
 	mov	dh, 0
 	mov	bx, offset DGROUP:pat_cga
 	test	ah, 80h
-	je	L2667
+	je	put_cga_lo_pat
 	mov	ah, 32h
-L2667:
+put_cga_lo_pat:
 	mov	al, ah
 	and	al, 0Fh
 	xlat
@@ -1723,13 +1723,13 @@ L2667:
 	les	di, dword ptr cell_ptr
 	add	word ptr cell_ptr, 2
 	test	al, 80h
-	je	L268D
+	je	put_cga_lo_rom
 	and	al, 7Fh
 	lds	si, dword ptr font8
-	jmp	short L2691
-L268D:
+	jmp	short put_cga_lo_glyph
+put_cga_lo_rom:
 	lds	si, dword ptr _g_hgcbuf
-L2691:
+put_cga_lo_glyph:
 	shl	ax, 1
 	shl	ax, 1
 	shl	ax, 1
@@ -1737,7 +1737,7 @@ L2691:
 	mov	bx, offset pix2x
 	push	bp
 	mov	bp, 4
-L26A0:
+put_cga_lo_row_loop:
 	lodsb
 	mov	ah, al
 	shr	al, 1
@@ -1778,7 +1778,7 @@ L26A0:
 	mov	word ptr es:[di+1FFEh], ax
 	add	di, 4Eh
 	dec	bp
-	jne	L26A0
+	jne	put_cga_lo_row_loop
 	pop	bp
 	pop	cx
 	pop	bx
@@ -1796,18 +1796,18 @@ put_ega:
 	les	di, dword ptr cell_ptr
 	inc	word ptr cell_ptr
 	test	al, 80h
-	je	L2713
+	je	put_ega_rom
 	and	al, 7Fh
 	lds	si, dword ptr font8
-	jmp	short L2717
-L2713:
+	jmp	short put_ega_attr
+put_ega_rom:
 	lds	si, dword ptr _g_hgcbuf
-L2717:
+put_ega_attr:
 	mov	bl, ah
 	test	bl, 80h
-	je	L2721
+	je	put_ega_colors
 	xor	bl, 0EFh
-L2721:
+put_ega_colors:
 	mov	bh, bl
 	shr	bh, 1
 	shr	bh, 1
@@ -1829,20 +1829,20 @@ L2721:
 	out	dx, al
 	mov	al, bh
 	mov	cx, 0Eh
-L274B:
+put_ega_bg_loop:
 	stosb
 	add	di, 4Fh
-	loop	L274B
+	loop	put_ega_bg_loop
 	sub	di, 460h
 	mov	cx, 0Eh
-L2758:
+put_ega_fg_loop:
 	lodsb
 	out	dx, al
 	mov	al, byte ptr es:[di]
 	mov	al, bl
 	stosb
 	add	di, 4Fh
-	loop	L2758
+	loop	put_ega_fg_loop
 	pop	dx
 	pop	cx
 	pop	bx
@@ -1852,29 +1852,29 @@ L2758:
 	ret
 put_text:
 	push	es
-L276D:
+put_text_write:
 	les	di, dword ptr cell_ptr
 	add	word ptr cell_ptr, 2
 	test	byte ptr _g_mono, 1
-	je	L278C
+	je	put_text_color
 	and	ah, 8Fh
 	or	ah, 7
 	test	ah, 80h
-	je	L2794
+	je	put_text_store
 	mov	ah, 70h
-	jmp	short L2794
-L278C:
+	jmp	short put_text_store
+put_text_color:
 	test	ah, 80h
-	je	L2794
+	je	put_text_store
 	xor	ah, 0EFh
-L2794:
+put_text_store:
 	stosw
 	pop	es
 	ret
 put_hgc:
 	push	es
 	test	word ptr _g_page, 1
-	jne	L276D
+	jne	put_text_write
 	push	ds
 	push	cx
 	push	bx
@@ -1883,23 +1883,23 @@ put_hgc:
 	les	di, dword ptr cell_ptr
 	inc	word ptr cell_ptr
 	test	al, 80h
-	je	L27BB
+	je	put_hgc_rom
 	and	al, 7Fh
 	lds	si, dword ptr font8
-	jmp	short L27BF
-L27BB:
+	jmp	short put_hgc_attr
+put_hgc_rom:
 	mov	si, word ptr _g_hgcbuf
-L27BF:
+put_hgc_attr:
 	xor	dx, dx
 	mov	cx, 55AAh
 	cmp	ah, 0Dh
-	je	L27D2
+	je	put_hgc_glyph
 	xor	cx, cx
 	dec	cx
 	test	ah, 80h
-	je	L27D2
+	je	put_hgc_glyph
 	dec	dx
-L27D2:
+put_hgc_glyph:
 	push	cx
 	mov	ah, 0
 	shl	ax, 1
@@ -1912,11 +1912,11 @@ L27D2:
 	mov	ch, 7
 	mov	cl, 2
 	test	bx, 1
-	je	L27EF
+	je	put_hgc_rows
 	dec	cl
-L27EF:
+put_hgc_rows:
 	pop	bx
-L27F0:
+put_hgc_row_loop:
 	lodsw
 	xor	ax, dx
 	and	ax, bx
@@ -1926,13 +1926,13 @@ L27F0:
 	stosb
 	add	di, 1FFFh
 	dec	ch
-	je	L2811
+	je	put_hgc_done
 	dec	cl
-	jne	L27F0
+	jne	put_hgc_row_loop
 	sub	di, 7FA6h
 	mov	cl, 2
-	jmp	short L27F0
-L2811:
+	jmp	short put_hgc_row_loop
+put_hgc_done:
 	pop	ax
 	pop	bx
 	pop	cx
@@ -1942,35 +1942,35 @@ L2811:
 	ret
 put_tandy:
 	test	byte ptr _g_page, 1
-	je	L2838
+	je	put_tdy_gfx
 	push	es
 	les	di, dword ptr cell_ptr
 	add	word ptr cell_ptr, 2
 	test	ah, 80h
-	je	L2831
+	je	put_tdy_text_store
 	xor	ah, 0EFh
-L2831:
+put_tdy_text_store:
 	mov	si, ax
 	mov	ax, si
 	stosw
 	pop	es
 	ret
-L2838:
+put_tdy_gfx:
 	push	ds
 	push	es
 	push	ax
 	push	bx
 	push	cx
 	cmp	byte ptr _g_hires, 1
-	jne	L28BE
+	jne	put_tdy_lores
 	push	bp
 	mov	dl, al
 	mov	dh, 0
 	mov	bx, offset DGROUP:pat_tdy
 	test	ah, 80h
-	je	L2853
+	je	put_tdy_pat
 	not	ah
-L2853:
+put_tdy_pat:
 	mov	al, ah
 	and	al, 0Fh
 	xlat
@@ -1995,21 +1995,21 @@ L2853:
 	les	di, dword ptr cell_ptr
 	add	word ptr cell_ptr, 2
 	test	al, 80h
-	je	L288D
+	je	put_tdy_rom
 	and	al, 7Fh
 	lds	si, dword ptr font8
-	jmp	short L2891
-L288D:
+	jmp	short put_tdy_glyph
+put_tdy_rom:
 	lds	si, dword ptr _g_hgcbuf
-L2891:
+put_tdy_glyph:
 	shl	ax, 1
 	shl	ax, 1
 	shl	ax, 1
 	add	si, ax
 	mov	cl, 2
-L289B:
+put_tdy_bank_loop:
 	mov	ch, 4
-L289D:
+put_tdy_row_loop:
 	lodsb
 	mov	ah, al
 	mov	bx, ax
@@ -2020,17 +2020,17 @@ L289D:
 	stosw
 	add	di, 1FFEh
 	dec	ch
-	jne	L289D
+	jne	put_tdy_row_loop
 	sub	di, 7F60h
 	dec	cl
-	jne	L289B
+	jne	put_tdy_bank_loop
 	pop	bp
-	jmp	short L292F
-L28BE:
+	jmp	short put_tdy_done
+put_tdy_lores:
 	test	ah, 80h
-	je	L28C6
+	je	put_tdy_lo_colors
 	xor	ah, 0EFh
-L28C6:
+put_tdy_lo_colors:
 	mov	dh, ah
 	mov	dl, ah
 	and	dh, 0Fh
@@ -2042,49 +2042,49 @@ L28C6:
 	les	di, dword ptr cell_ptr
 	add	word ptr cell_ptr, 4
 	test	al, 80h
-	je	L28EC
+	je	put_tdy_lo_rom
 	and	al, 7Fh
 	lds	si, dword ptr font8
-	jmp	short L28F0
-L28EC:
+	jmp	short put_tdy_lo_glyph
+put_tdy_lo_rom:
 	lds	si, dword ptr _g_hgcbuf
-L28F0:
+put_tdy_lo_glyph:
 	mov	ah, 0
 	shl	ax, 1
 	shl	ax, 1
 	shl	ax, 1
 	add	si, ax
 	mov	bh, 2
-L28FC:
+put_tdy_lo_bank_loop:
 	mov	bl, 4
-L28FE:
+put_tdy_lo_row_loop:
 	lodsb
 	mov	cx, 4
 	mov	ah, al
-L2904:
+put_tdy_lo_pix_loop:
 	shl	ah, 1
 	mov	al, dl
-	jae	L290C
+	jae	put_tdy_lo_pix2
 	xor	al, dh
-L290C:
+put_tdy_lo_pix2:
 	shl	al, 1
 	shl	al, 1
 	shl	al, 1
 	shl	al, 1
 	or	al, dl
 	shl	ah, 1
-	jae	L291C
+	jae	put_tdy_lo_store
 	xor	al, dh
-L291C:
+put_tdy_lo_store:
 	stosb
-	loop	L2904
+	loop	put_tdy_lo_pix_loop
 	add	di, 1FFCh
 	dec	bl
-	jne	L28FE
+	jne	put_tdy_lo_row_loop
 	sub	di, 7F60h
 	dec	bh
-	jne	L28FC
-L292F:
+	jne	put_tdy_lo_bank_loop
+put_tdy_done:
 	pop	cx
 	pop	bx
 	pop	ax
@@ -2105,13 +2105,13 @@ put_bios:
 	mov	bh, 0
 	mov	cx, 1
 	test	ah, 80h
-	je	L2953
+	je	bios_attr
 	xor	ah, 0EFh
-L2953:
+bios_attr:
 	cmp	ah, 7
-	jne	L295A
+	jne	bios_write
 	mov	ah, 0
-L295A:
+bios_write:
 	mov	bl, ah
 	mov	ah, 9
 	int	10h
@@ -2146,39 +2146,39 @@ _dir_list	proc	far
 	mov	di, word ptr [bp+6]
 	pop	ax
 	popf
-L2989:
-	jae	L299C
+dir_loop:
+	jae	dir_found
 	cmp	ax, 12h
-	jne	L2997
+	jne	dir_done
 	xor	ax, ax
 	mov	bx, word ptr [bp+8]
 	mov	word ptr [bx], dx
-L2997:
+dir_done:
 	pop	ds
 	pop	di
 	pop	si
 	pop	bp
 	ret
-L299C:
+dir_found:
 	inc	dx
 	mov	cx, 8
 	lea	si, [bx+1Eh]
-L29A3:
+dir_copy_loop:
 	lodsb
 	cmp	al, 2Eh
-	je	L29AD
+	je	dir_pad
 	stosb
-	loop	L29A3
-	jmp	short L29B1
-L29AD:
+	loop	dir_copy_loop
+	jmp	short dir_next
+dir_pad:
 	mov	al, 20h
 	rep stosb
-L29B1:
+dir_next:
 	mov	al, 0
 	stosb
 	mov	ah, 4Fh
 	int	21h
-	jmp	short L2989
+	jmp	short dir_loop
 _dir_list	endp
 
 ; 0F96:29BA -- spk_on: speaker on (timer 2 gate and data bits).
@@ -2219,10 +2219,10 @@ _bios_ticks	proc	far
 	mov	ah, 0
 	int	1Ah
 	or	al, al
-	je	L29EF
+	je	ticks_ret
 	add	dx, 0B0h
 	adc	cx, 18h
-L29EF:
+ticks_ret:
 	mov	ax, dx
 	mov	dx, cx
 	ret
@@ -2298,33 +2298,33 @@ cell_addr	proc	near
 	mov	ax, word ptr [bx+28h]
 	mov	dx, word ptr [bx+2Ah]
 	mov	cl, byte ptr _g_card
-	jcxz	L2AD5
+	jcxz	ca_text
 	cmp	cl, 5
-	je	L2AD5
+	je	ca_text
 	cmp	cl, 6
-	je	L2AD5
+	je	ca_text
 	test	byte ptr _g_page, 1
-	jne	L2AD5
+	jne	ca_text
 	dec	cl
-	je	L2ABB
+	je	ca_cga
 	dec	cl
-	je	L2A92
+	je	ca_hgc
 	cmp	cl, 5
-	je	L2AB0
+	je	ca_ega
 	mov	cx, 140h
 	mov	bx, dx
 	mul	cx
 	shl	bx, 1
 	add	ax, bx
 	cmp	byte ptr _g_hires, 1
-	je	L2ACD
+	je	ca_store
 	add	ax, bx
-	jmp	short L2ACD
-L2A92:
+	jmp	short ca_store
+ca_hgc:
 	test	ax, 1
-	je	L2A9B
+	je	ca_hgc_bank
 	add	dx, 4000h
-L2A9B:
+ca_hgc_bank:
 	mov	bx, ax
 	shl	ax, 1
 	shl	ax, 1
@@ -2334,35 +2334,35 @@ L2A9B:
 	mov	bx, dx
 	mul	cx
 	add	ax, bx
-	jmp	short L2ACD
-L2AB0:
+	jmp	short ca_store
+ca_ega:
 	mov	cx, 460h
 	mov	bx, dx
 	mul	cx
 	add	ax, bx
-	jmp	short L2ACD
-L2ABB:
+	jmp	short ca_store
+ca_cga:
 	mov	cx, 140h
 	mov	bx, dx
 	mul	cx
 	add	ax, bx
 	cmp	byte ptr _g_hires, 1
-	je	L2ACD
+	je	ca_store
 	add	ax, bx
-L2ACD:
+ca_store:
 	mov	word ptr cell_ptr, ax
 	pop	dx
 	pop	cx
 	pop	bx
 	pop	ax
 	ret
-L2AD5:
+ca_text:
 	mov	cx, 50h
 	mov	bx, dx
 	mul	cx
 	add	ax, bx
 	shl	ax, 1
-	jmp	short L2ACD
+	jmp	short ca_store
 cell_addr	endp
 
 ; 0F96:2AE2 -- video_mode(card): set the display mode for card: Hercules graphics,
@@ -2373,27 +2373,27 @@ _video_mode	proc	far
 	mov	dl, byte ptr [bp+6]
 	pop	bp
 	cmp	dl, 2
-	je	L2B1A
+	je	vmode_hgc
 	mov	ax, 10h
 	cmp	dl, 7
-	je	L2B17
+	je	vmode_set
 	mov	al, 3
 	cmp	dl, 0
-	je	L2B17
+	je	vmode_set
 	cmp	dl, 6
-	je	L2B17
+	je	vmode_set
 	cmp	dl, 5
-	je	L2B17
+	je	vmode_set
 	cmp	dl, 3
-	je	L2B35
+	je	vmode_tandy
 	mov	al, 4
 	cmp	byte ptr _g_hires, 0
-	je	L2B17
+	je	vmode_set
 	mov	al, 6
-L2B17:
+vmode_set:
 	int	10h
 	ret
-L2B1A:
+vmode_hgc:
 	push	si
 	push	di
 	mov	si, offset DGROUP:crtc_hgc_g
@@ -2408,12 +2408,12 @@ L2B1A:
 	pop	di
 	pop	si
 	ret
-L2B35:
+vmode_tandy:
 	mov	al, 9
 	cmp	byte ptr _g_hires, 0
-	je	L2B17
+	je	vmode_set
 	inc	al
-	jmp	short L2B17
+	jmp	short vmode_set
 pcx_handle	dw	0
 pcx_flags	db	0
 _video_mode	endp
@@ -2431,30 +2431,30 @@ _pcx_load	proc	far
 	mov	bx, 0D0Fh
 	mov	dl, byte ptr [bp+6]
 	or	dl, dl
-	je	L2B6B
+	je	pcx_alloc
 	cmp	dl, 7
-	je	L2B6B
+	je	pcx_alloc
 	mov	bx, 539h
 	cmp	dl, 2
-	je	L2B6B
+	je	pcx_alloc
 	mov	bx, 300h
-L2B6B:
+pcx_alloc:
 	mov	si, bx
 	int	21h
-	jae	L2BB5
+	jae	pcx_open
 	mov	ax, seg ASM_BUF
 	mov	dl, byte ptr [bp+6]
 	or	byte ptr pcx_flags, 8
 	mov	si, 40h
 	cmp	dl, 1
-	je	L2BB5
+	je	pcx_open
 	mov	word ptr buf_seg, 0
 	xor	byte ptr pcx_flags, 8
 	cmp	dl, 7
-	je	L2B9B
+	je	pcx_ega_regs
 	cmp	dl, 0
-	jne	L2BB2
-L2B9B:
+	jne	pcx_ret
+pcx_ega_regs:
 	push	ax
 	mov	dx, 3CEh
 	mov	al, 5
@@ -2469,16 +2469,16 @@ L2B9B:
 	mov	ax, 0Fh
 	out	dx, al
 	pop	ax
-L2BB2:
+pcx_ret:
 	pop	si
 	pop	bp
 	ret
-L2BB5:
+pcx_open:
 	mov	word ptr buf_seg, ax
 	mov	ax, 3D00h
 	mov	dx, word ptr [bp+8]
 	int	21h
-	jb	L2BB2
+	jb	pcx_ret
 	push	ds
 	mov	bx, ax
 	mov	ax, word ptr buf_seg
@@ -2493,22 +2493,22 @@ L2BB5:
 	int	21h
 	pushf
 	test	byte ptr pcx_flags, 8
-	jne	L2BED
+	jne	pcx_stream
 	mov	ah, 3Eh
 	int	21h
 	popf
-	jae	L2BFC
+	jae	pcx_show
 	pop	ds
-	jmp	short L2BB2
-L2BED:
+	jmp	short pcx_ret
+pcx_stream:
 	mov	word ptr pcx_handle, bx
 	popf
-	jae	L2BFC
+	jae	pcx_show
 	mov	ah, 3Eh
 	int	21h
 	pop	ds
-	jmp	short L2BB2
-L2BFC:
+	jmp	short pcx_ret
+pcx_show:
 	pop	ds
 	mov	al, byte ptr [bp+6]
 	call	pcx_decode
@@ -2517,19 +2517,19 @@ L2BFC:
 	xor	ax, ax
 	dec	ax
 	test	byte ptr pcx_flags, 8
-	je	L2C17
+	je	pcx_done
 	mov	byte ptr pcx_flags, 0
 	dec	ax
-L2C17:
+pcx_done:
 	ret
 _pcx_load	endp
 
 ; 0F96:2C18 -- pcx_refill: read the next 1 KB of the picture when streaming.
 pcx_refill	proc	near
 	test	byte ptr pcx_flags, 8
-	je	L2C3E
+	je	refill_ret
 	test	si, 3FFh
-	jne	L2C3E
+	jne	refill_ret
 	push	dx
 	push	cx
 	push	bx
@@ -2544,49 +2544,50 @@ pcx_refill	proc	near
 	pop	bx
 	pop	cx
 	pop	dx
-L2C3E:
+refill_ret:
 	ret
-L2C3F:
+; Hercules picture (pcx_decode jumps here; ends at pcx_close)
+pcx_hgc:
 	mov	ax, 0B000h
 	mov	es, ax
 	xor	bx, bx
 	xor	cx, cx
-L2C48:
+pcx_hgc_line_loop:
 	test	bl, 3
-	je	L2C51
+	je	pcx_hgc_line
 	add	di, 1FA6h
-L2C51:
+pcx_hgc_line:
 	mov	dh, 5Ah
 	mov	al, byte ptr [si-1]
 	or	cl, cl
-	jne	L2C6C
-L2C5A:
+	jne	pcx_hgc_run_loop
+pcx_hgc_byte_loop:
 	lodsb
 	cmp	al, 0C0h
-	jae	L2C66
+	jae	pcx_hgc_run
 	stosb
 	dec	dh
-	jne	L2C5A
-	jmp	short L2C75
-L2C66:
+	jne	pcx_hgc_byte_loop
+	jmp	short pcx_hgc_eol
+pcx_hgc_run:
 	mov	cl, al
 	and	cl, 3Fh
 	lodsb
-L2C6C:
+pcx_hgc_run_loop:
 	stosb
 	dec	dh
-	loopne	L2C6C
+	loopne	pcx_hgc_run_loop
 	or	dh, dh
-	jne	L2C5A
-L2C75:
+	jne	pcx_hgc_byte_loop
+pcx_hgc_eol:
 	inc	bx
 	test	bl, 3
-	jne	L2C7F
+	jne	pcx_hgc_next
 	sub	di, 6000h
-L2C7F:
+pcx_hgc_next:
 	cmp	bx, 15Ch
-	jb	L2C48
-	jmp	short L2CE9
+	jb	pcx_hgc_line_loop
+	jmp	short pcx_close
 pcx_refill	endp
 
 ; 0F96:2C87 -- pcx_decode: unpack the run-length coded picture onto the screen
@@ -2600,63 +2601,63 @@ pcx_decode	proc	near
 	xor	di, di
 	mov	si, 80h
 	cmp	al, 2
-	je	L2C3F
+	je	pcx_hgc
 	cmp	al, 7
-	je	L2D04
+	je	pcx_ega
 	mov	ax, 0B800h
 	mov	es, ax
 	xor	bx, bx
 	xor	cx, cx
-L2CA6:
+pcx_cga_line_loop:
 	test	bl, 1
-	je	L2CAF
+	je	pcx_cga_line
 	add	di, 1FB0h
-L2CAF:
+pcx_cga_line:
 	mov	dh, 50h
 	mov	al, byte ptr [si-1]
 	or	cl, cl
-	jne	L2CD0
-L2CB8:
+	jne	pcx_cga_run_loop
+pcx_cga_byte_loop:
 	lodsb
 	call	pcx_refill
 	cmp	al, 0C0h
-	jae	L2CC7
+	jae	pcx_cga_run
 	stosb
 	dec	dh
-	jne	L2CB8
-	jmp	short L2CD9
-L2CC7:
+	jne	pcx_cga_byte_loop
+	jmp	short pcx_cga_eol
+pcx_cga_run:
 	mov	cl, al
 	and	cl, 3Fh
 	lodsb
 	call	pcx_refill
-L2CD0:
+pcx_cga_run_loop:
 	stosb
 	dec	dh
-	loopne	L2CD0
+	loopne	pcx_cga_run_loop
 	or	dh, dh
-	jne	L2CB8
-L2CD9:
+	jne	pcx_cga_byte_loop
+pcx_cga_eol:
 	test	bl, 1
-	je	L2CE2
+	je	pcx_cga_next
 	sub	di, 2000h
-L2CE2:
+pcx_cga_next:
 	inc	bx
 	cmp	bx, 0C8h
-	jb	L2CA6
-L2CE9:
+	jb	pcx_cga_line_loop
+pcx_close:
 	pop	di
 	pop	si
 	pop	ds
 	test	byte ptr pcx_flags, 8
-	je	L2D03
+	je	pcx_decode_ret
 	mov	word ptr buf_seg, 0
 	mov	ah, 3Eh
 	mov	bx, word ptr pcx_handle
 	int	21h
-L2D03:
+pcx_decode_ret:
 	ret
-L2D04:
+pcx_ega:
 	mov	ax, 0A000h
 	mov	es, ax
 	mov	dx, 3CEh
@@ -2683,10 +2684,10 @@ L2D04:
 	inc	dx
 	mov	al, 0FFh
 	out	dx, al
-L2D2B:
+pcx_ega_line_loop:
 	xor	cx, cx
 	mov	bl, 1
-L2D2F:
+pcx_ega_plane_loop:
 	mov	dx, 3C4h
 	mov	al, 2
 	out	dx, al
@@ -2696,34 +2697,34 @@ L2D2F:
 	mov	bh, 50h
 	mov	al, byte ptr [si-1]
 	or	cl, cl
-	jne	L2D54
-L2D42:
+	jne	pcx_ega_run_loop
+pcx_ega_byte_loop:
 	lodsb
 	cmp	al, 0C0h
-	jae	L2D4E
+	jae	pcx_ega_run
 	stosb
 	dec	bh
-	jne	L2D42
-	jmp	short L2D5D
-L2D4E:
+	jne	pcx_ega_byte_loop
+	jmp	short pcx_ega_eol
+pcx_ega_run:
 	mov	cl, al
 	and	cl, 3Fh
 	lodsb
-L2D54:
+pcx_ega_run_loop:
 	stosb
 	dec	bh
-	loopne	L2D54
+	loopne	pcx_ega_run_loop
 	or	bh, bh
-	jne	L2D42
-L2D5D:
+	jne	pcx_ega_byte_loop
+pcx_ega_eol:
 	cmp	bl, 8
-	je	L2D69
+	je	pcx_ega_next
 	sub	di, 50h
 	shl	bl, 1
-	jmp	short L2D2F
-L2D69:
+	jmp	short pcx_ega_plane_loop
+pcx_ega_next:
 	cmp	di, 6D60h
-	jb	L2D2B
+	jb	pcx_ega_line_loop
 	mov	dx, 3CEh
 	mov	al, 5
 	out	dx, al
@@ -2740,7 +2741,8 @@ L2D69:
 	pop	si
 	pop	ds
 	ret
-L2D88:
+; EGA mode 10h part of under_save (it jumps here)
+usave_ega:
 	mov	ax, word ptr [bx]
 	mov	cx, 460h
 	mul	cx
@@ -2751,12 +2753,12 @@ L2D88:
 	mov	dx, word ptr [bx+0Eh]
 	sub	dx, word ptr [bx+0Ah]
 	test	byte ptr [bx+20h], 1
-	je	L2DAA
+	je	usave_ega_size
 	inc	cx
 	inc	cx
 	inc	dx
 	inc	dx
-L2DAA:
+usave_ega_size:
 	shl	cx, 1
 	mov	di, cx
 	shl	cx, 1
@@ -2766,7 +2768,7 @@ L2DAA:
 	mov	ax, word ptr buf_seg
 	mov	es, ax
 	or	ax, ax
-	je	L2DE7
+	je	usave_ega_done
 	mov	ax, 0A000h
 	mov	ds, ax
 	xor	di, di
@@ -2776,10 +2778,10 @@ L2DAA:
 	mov	dx, 3CEh
 	out	dx, al
 	inc	dx
-L2DD0:
+usave_ega_row_loop:
 	push	cx
 	mov	al, 0
-L2DD3:
+usave_ega_plane_loop:
 	out	dx, al
 	push	si
 	mov	cx, bx
@@ -2787,12 +2789,12 @@ L2DD3:
 	pop	si
 	inc	al
 	cmp	al, 4
-	jne	L2DD3
+	jne	usave_ega_plane_loop
 	add	si, 50h
 	pop	cx
-	loop	L2DD0
+	loop	usave_ega_row_loop
 	pop	bx
-L2DE7:
+usave_ega_done:
 	pop	ds
 	ret
 pcx_decode	endp
@@ -2802,12 +2804,12 @@ under_save	proc	near
 	push	ds
 	mov	al, byte ptr _g_card
 	cmp	al, 7
-	je	L2D88
+	je	usave_ega
 	cmp	al, 1
-	je	L2DF9
+	je	usave_cga
 	cmp	al, 2
-	je	L2E4B
-L2DF9:
+	je	usave_hgc
+usave_cga:
 	mov	ax, word ptr [bx]
 	mov	cx, 140h
 	mul	cx
@@ -2819,22 +2821,22 @@ L2DF9:
 	mov	dx, word ptr [bx+0Eh]
 	sub	dx, word ptr [bx+0Ah]
 	test	byte ptr [bx+20h], 1
-	je	L2E1E
+	je	usave_cga_size
 	inc	cx
 	inc	cx
 	inc	dx
 	inc	dx
-L2E1E:
+usave_cga_size:
 	shl	cx, 1
 	shl	cx, 1
 	mov	ax, word ptr buf_seg
 	mov	es, ax
 	or	ax, ax
-	je	L2E49
+	je	usave_cga_done
 	mov	ax, 0B800h
 	mov	ds, ax
 	xor	di, di
-L2E32:
+usave_cga_row_loop:
 	push	cx
 	push	si
 	mov	cx, dx
@@ -2847,11 +2849,11 @@ L2E32:
 	pop	si
 	add	si, 50h
 	pop	cx
-	loop	L2E32
-L2E49:
+	loop	usave_cga_row_loop
+usave_cga_done:
 	pop	ds
 	ret
-L2E4B:
+usave_hgc:
 	mov	ax, word ptr [bx]
 	mov	cx, 276h
 	shr	ax, 1
@@ -2862,18 +2864,18 @@ L2E4B:
 	mov	cx, word ptr [bx+0Ch]
 	sub	cx, word ptr [bx+8]
 	popf
-	jae	L2E64
+	jae	usave_hgc_width
 	inc	cx
-L2E64:
+usave_hgc_width:
 	mov	dx, word ptr [bx+0Eh]
 	sub	dx, word ptr [bx+0Ah]
 	test	byte ptr [bx+20h], 1
-	je	L2E74
+	je	usave_hgc_size
 	inc	cx
 	inc	cx
 	inc	dx
 	inc	dx
-L2E74:
+usave_hgc_size:
 	mov	ax, cx
 	shl	cx, 1
 	shl	cx, 1
@@ -2882,11 +2884,11 @@ L2E74:
 	mov	ax, word ptr buf_seg
 	mov	es, ax
 	or	ax, ax
-	je	L2EBD
+	je	usave_hgc_done
 	mov	ax, 0B000h
 	mov	ds, ax
 	xor	di, di
-L2E8E:
+usave_hgc_row_loop:
 	push	cx
 	mov	ax, si
 	mov	cx, dx
@@ -2908,8 +2910,8 @@ L2E8E:
 	pop	cx
 	dec	cx
 	dec	cx
-	jns	L2E8E
-L2EBD:
+	jns	usave_hgc_row_loop
+usave_hgc_done:
 	pop	ds
 	ret
 under_save	endp
@@ -2919,11 +2921,11 @@ under_restore	proc	near
 	push	ds
 	mov	al, byte ptr _g_card
 	cmp	al, 1
-	je	L2ECE
+	je	urest_cga
 	cmp	al, 2
-	je	L2F39
-	jmp	L2FE9
-L2ECE:
+	je	urest_hgc
+	jmp	urest_ega
+urest_cga:
 	mov	ax, word ptr [bx]
 	mov	cx, 140h
 	mul	cx
@@ -2935,45 +2937,45 @@ L2ECE:
 	mov	dx, word ptr [bx+0Eh]
 	sub	dx, word ptr [bx+0Ah]
 	test	byte ptr [bx+20h], 1
-	je	L2EF3
+	je	urest_cga_size
 	inc	cx
 	inc	cx
 	inc	dx
 	inc	dx
-L2EF3:
+urest_cga_size:
 	shl	cx, 1
 	shl	cx, 1
 	xor	si, si
 	mov	ax, word ptr buf_seg
 	mov	ds, ax
 	or	ax, ax
-	jne	L2F03
+	jne	urest_cga_go
 	dec	si
-L2F03:
+urest_cga_go:
 	mov	ax, 0B800h
 	mov	es, ax
 	mov	ax, si
 	xor	si, si
-L2F0C:
+urest_cga_row_loop:
 	push	cx
 	push	di
 	mov	cx, dx
 	or	ah, ah
-	jne	L2F29
+	jne	urest_cga_clear
 	rep movsw
 	pop	di
 	push	di
 	add	di, 2000h
 	mov	cx, dx
 	rep movsw
-L2F20:
+urest_cga_next:
 	pop	di
 	add	di, 50h
 	pop	cx
-	loop	L2F0C
+	loop	urest_cga_row_loop
 	pop	ds
 	ret
-L2F29:
+urest_cga_clear:
 	mov	al, 0
 	rep stosw
 	pop	di
@@ -2981,8 +2983,8 @@ L2F29:
 	add	di, 2000h
 	mov	cx, dx
 	rep stosw
-	jmp	short L2F20
-L2F39:
+	jmp	short urest_cga_next
+urest_hgc:
 	mov	ax, word ptr [bx]
 	mov	cx, 276h
 	shr	ax, 1
@@ -2993,18 +2995,18 @@ L2F39:
 	mov	cx, word ptr [bx+0Ch]
 	sub	cx, word ptr [bx+8]
 	popf
-	jae	L2F52
+	jae	urest_hgc_width
 	inc	cx
-L2F52:
+urest_hgc_width:
 	mov	dx, word ptr [bx+0Eh]
 	sub	dx, word ptr [bx+0Ah]
 	test	byte ptr [bx+20h], 1
-	je	L2F62
+	je	urest_hgc_size
 	inc	cx
 	inc	cx
 	inc	dx
 	inc	dx
-L2F62:
+urest_hgc_size:
 	mov	ax, cx
 	shl	cx, 1
 	shl	cx, 1
@@ -3014,16 +3016,16 @@ L2F62:
 	mov	ax, word ptr buf_seg
 	mov	ds, ax
 	or	ax, ax
-	jne	L2F78
+	jne	urest_hgc_go
 	dec	si
-L2F78:
+urest_hgc_go:
 	mov	ax, 0B000h
 	mov	es, ax
 	mov	ax, si
 	xor	si, si
 	or	ah, ah
-	jne	L2FB6
-L2F85:
+	jne	urest_hgc_clear_loop
+urest_hgc_row_loop:
 	push	cx
 	mov	ax, di
 	mov	cx, dx
@@ -3045,10 +3047,10 @@ L2F85:
 	pop	cx
 	dec	cx
 	dec	cx
-	jns	L2F85
+	jns	urest_hgc_row_loop
 	pop	ds
 	ret
-L2FB6:
+urest_hgc_clear_loop:
 	push	cx
 	mov	al, 0
 	mov	si, di
@@ -3071,10 +3073,10 @@ L2FB6:
 	pop	cx
 	dec	cx
 	dec	cx
-	jns	L2FB6
+	jns	urest_hgc_clear_loop
 	pop	ds
 	ret
-L2FE9:
+urest_ega:
 	mov	al, 5
 	mov	dx, 3CEh
 	out	dx, al
@@ -3097,12 +3099,12 @@ L2FE9:
 	mov	dx, word ptr [bx+0Eh]
 	sub	dx, word ptr [bx+0Ah]
 	test	byte ptr [bx+20h], 1
-	je	L301D
+	je	urest_ega_size
 	inc	cx
 	inc	cx
 	inc	dx
 	inc	dx
-L301D:
+urest_ega_size:
 	shl	cx, 1
 	mov	si, cx
 	shl	cx, 1
@@ -3113,9 +3115,9 @@ L301D:
 	mov	ax, word ptr buf_seg
 	mov	ds, ax
 	or	ax, ax
-	jne	L3035
+	jne	urest_ega_go
 	dec	si
-L3035:
+urest_ega_go:
 	mov	ax, 0A000h
 	mov	es, ax
 	mov	ax, si
@@ -3126,24 +3128,24 @@ L3035:
 	mov	dx, 3C4h
 	out	dx, al
 	inc	dx
-L3048:
+urest_ega_row_loop:
 	push	cx
 	mov	al, 1
-L304B:
+urest_ega_plane_loop:
 	out	dx, al
 	push	di
 	mov	cx, bx
 	or	ah, ah
-	jne	L3079
+	jne	urest_ega_clear
 	rep movsb
-L3055:
+urest_ega_next_plane:
 	pop	di
 	shl	al, 1
 	cmp	al, 10h
-	jne	L304B
+	jne	urest_ega_plane_loop
 	add	di, 50h
 	pop	cx
-	loop	L3048
+	loop	urest_ega_row_loop
 	mov	al, 5
 	mov	dx, 3CEh
 	out	dx, al
@@ -3159,24 +3161,24 @@ L3055:
 	pop	bx
 	pop	ds
 	ret
-L3079:
+urest_ega_clear:
 	push	ax
 	mov	al, 0
 	rep stosb
 	pop	ax
-	jmp	short L3055
+	jmp	short urest_ega_next_plane
 under_restore	endp
 
 ; 0F96:3081 -- buf_free: free the DOS memory block buf_seg.
 _buf_free	proc	far
 	mov	ax, word ptr buf_seg
 	or	ax, ax
-	je	L3094
+	je	bfree_ret
 	mov	es, ax
 	mov	ah, 49h
 	int	21h
 	mov	word ptr buf_seg, 0
-L3094:
+bfree_ret:
 	ret
 _buf_free	endp
 
@@ -3191,10 +3193,10 @@ _mem_claim	proc	far
 	mov	cx, es
 	add	cx, bx
 	cmp	cx, 4000h
-	ja	L30AF
+	ja	claim_ret
 	mov	ah, 4Ah
 	int	21h
-L30AF:
+claim_ret:
 	ret
 _mem_claim	endp
 
