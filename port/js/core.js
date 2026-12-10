@@ -18,9 +18,11 @@ export const MAP_ROWS = 23;
 export const MAP_COLS = 34;
 export const NSTARS = 54;
 
-// Ship-type indices used by fleet.ships[6] and plan.ships[6]:
-//   0 colonists, 1 scouts, 2 Mark 1, 3 Mark 2, 4 Mark 3, 5 Mark 4.
-export const SHIP_COL = 0, SHIP_SCT = 1, SHIP_MK1 = 2, SHIP_MK4 = 5;
+// Two different ship-slot layouts (confirmed in fleet.c and prod.c):
+//   FLEET.ships[6]: 0 scouts, 1 transports, 2 Mark1, 3 Mark2, 4 Mark3, 5 Mark4.
+//   PLAN.ships[6] : 0 colonists, 1 scouts, 2 Mark1..5 Mark4 (production orders).
+export const FSHIP_SCT = 0, FSHIP_TRN = 1, FSHIP_MK1 = 2, FSHIP_MK4 = 5;
+export const PSHIP_COL = 0, PSHIP_SCT = 1, PSHIP_MK1 = 2, PSHIP_MK4 = 5;
 
 // ---------------------------------------------------------------------------
 // RNG. Microsoft C rand() LCG; rnd() transcribed from asm.asm (_rnd):
@@ -53,14 +55,16 @@ export function hexDist(a, b) {
   return ady + adx - sv;
 }
 
-// star_dist: shortest hex distance between two stars across the torus wrap.
+// star_dist (fleet.c): shortest hex distance across the torus wrap. The map
+// axes: a.y is the 34-wide staggered "column" axis, a.x the 23-tall "row" axis,
+// so y wraps by 34 and x by 23 (half-extents 17 and 11 pick the nearer tile).
 export function starDist(a, b) {
-  const ilo = a.y < 17 ? -1 : 0;
-  const jlo = a.x < 11 ? -1 : 0;
+  const ilo = a.y < 17 ? -1 : 0;        // y: 34-axis
+  const jlo = a.x < 11 ? -1 : 0;        // x: 23-axis
   let best = 9999;
   for (let i = ilo; i <= ilo + 1; i++)
     for (let j = jlo; j <= jlo + 1; j++) {
-      const d = hexDist(a, { x: b.x + MAP_COLS * j, y: b.y + MAP_ROWS * i });
+      const d = hexDist(a, { x: b.x + MAP_ROWS * j, y: b.y + MAP_COLS * i });
       if (d < best) best = d;
     }
   return best;
@@ -170,8 +174,10 @@ export function createState(assets, { seed = 1 } = {}) {
     starnames: (assets && assets.starnames) || [],
     twinkle_frame: zeros(NSTARS),
     nextpl: 1,
-    // viewport
-    map_x0: 0, map_y0: 0,
+    // viewport + cursor. col0/cursor_col run along the 34-wide y-axis;
+    // row0/cursor_row along the 23-tall x-axis.
+    map_col0: 0, map_row0: 0,
+    cursor_col: 0, cursor_row: 0,
     cur_star: 0,
   };
   // Seed star positions and names from the EXE's own tables when available.
@@ -189,8 +195,8 @@ export function createState(assets, { seed = 1 } = {}) {
 export const isAdvanced = (S) => !!S.options[10];
 export const isTutorial = (S) => !!S.options[0];
 
-// point helpers matching the C point_set/point_eq (x=col, y=row)
-const pointEq = (star, nebRowCol) => star.y === nebRowCol[0] && star.x === nebRowCol[1];
+// point_eq (win.c): compares x then y. g_neb entries are {row(=x), col(=y)}.
+const pointEq = (star, nebRowCol) => star.x === nebRowCol[0] && star.y === nebRowCol[1];
 
 // ---------------------------------------------------------------------------
 // Galaxy / game generation (newgame.c).
@@ -347,18 +353,12 @@ export function fleetNew(S, star, owner, ships) {
   return 0;
 }
 
-// 0720:18D8 grid_init -- fill g_grid with star+1 at each star hex, neb codes
-// elsewhere. (Nebula codes are > 54; here we store star index+1, or 0.)
+// 0720:18D8 grid_init -- g_grid[y][x] (y 0..33, x 0..22): -1 empty, star index
+// 0..53, or nebtype+54 for a solar-debris hex.
 export function gridInit(S) {
-  for (let c = 0; c < MAP_COLS; c++) for (let r = 0; r < MAP_ROWS; r++) S.grid[c][r] = 0;
-  for (let s = 0; s < NSTARS; s++) {
-    const st = S.stars[s];
-    if (st.x >= 0 && st.x < MAP_COLS && st.y >= 0 && st.y < MAP_ROWS) S.grid[st.x][st.y] = s + 1;
-  }
-  for (let k = 0; k < NEB.length; k++) {
-    const [row, col] = NEB[k];
-    if (!S.grid[col][row]) S.grid[col][row] = 100 + k; // debris marker
-  }
+  for (let y = 0; y < MAP_COLS; y++) for (let x = 0; x < MAP_ROWS; x++) S.grid[y][x] = -1;
+  for (let k = 0; k < NEB.length; k++) S.grid[NEB[k][1]][NEB[k][0]] = 1 + 54; // nebtype 1 + 54
+  for (let s = 0; s < NSTARS; s++) S.grid[S.stars[s].y][S.stars[s].x] = s;
 }
 
 // Orchestrates a new game like game_new's tail (newgame.c), minus the dialogs.

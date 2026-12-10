@@ -36,13 +36,20 @@ async function start(files) {
   S = createState(assets, { seed: (Date.now() & 0x7fffffff) || 1 });
   newGame(S, { levels: [0, 1, 1, 1], advanced: false });
   const home = S.stars[S.players[1].home];
-  S.cursor_x = home.x; S.cursor_y = home.y;
+  S.cursor_col = home.y; S.cursor_row = home.x;   // y = column axis, x = row axis
   S.cur_star = S.players[1].home;
   ensureVisible(S, MAP_VIEW);
 
   window.addEventListener('keydown', onKey);
   window.S = S; // handy for debugging in the console
   redraw();
+  // Authentic star twinkle: the galaxy shimmers while nothing else is open.
+  setInterval(() => {
+    if (S._panel || document.hidden) return;
+    // advance a changing ~1/3 of stars each tick (cosmetic; not the game RNG)
+    for (let i = 0; i < 54; i++) if (Math.random() < 0.34) S.twinkle_frame[i] = (S.twinkle_frame[i] + 1) % 3;
+    redraw();
+  }, 420);
 }
 
 function statusBar() {
@@ -62,7 +69,7 @@ function statusBar() {
     }
     scr.text(40, y0, info, 0x17);
   } else {
-    scr.text(16, y0, `hex (${S.cursor_x}, ${S.cursor_y})  — empty space`, 0x17);
+    scr.text(16, y0, `hex col ${S.cursor_col}, row ${S.cursor_row}  — empty space`, 0x17);
   }
   scr.text(1, y0 + 1, 'Arrows: move   Enter: inspect   T: twinkle', 0x08);
 }
@@ -105,10 +112,10 @@ function onKey(e) {
   const k = e.key;
   if (S._panel) { S._panel = false; redraw(); e.preventDefault(); return; }
   let moved = false;
-  if (k === 'ArrowLeft') { S.cursor_x = (S.cursor_x - 1 + MAP_COLS) % MAP_COLS; moved = true; }
-  else if (k === 'ArrowRight') { S.cursor_x = (S.cursor_x + 1) % MAP_COLS; moved = true; }
-  else if (k === 'ArrowUp') { S.cursor_y = (S.cursor_y - 1 + MAP_ROWS) % MAP_ROWS; moved = true; }
-  else if (k === 'ArrowDown') { S.cursor_y = (S.cursor_y + 1) % MAP_ROWS; moved = true; }
+  if (k === 'ArrowLeft') { S.cursor_col = (S.cursor_col - 1 + MAP_COLS) % MAP_COLS; moved = true; }
+  else if (k === 'ArrowRight') { S.cursor_col = (S.cursor_col + 1) % MAP_COLS; moved = true; }
+  else if (k === 'ArrowUp') { S.cursor_row = (S.cursor_row - 1 + MAP_ROWS) % MAP_ROWS; moved = true; }
+  else if (k === 'ArrowDown') { S.cursor_row = (S.cursor_row + 1) % MAP_ROWS; moved = true; }
   else if (k === 'Enter') { inspectStar(); e.preventDefault(); return; }
   else if (k === 't' || k === 'T') {
     for (let i = 0; i < 54; i++) S.twinkle_frame[i] = (S.twinkle_frame[i] + 1) % 3;
