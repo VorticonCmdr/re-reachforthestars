@@ -4,6 +4,7 @@ import { loadFromServer, loadFromDrop, buildAssets } from './assets.js';
 import { Screen } from './screen.js';
 import { createState, newGame, MAP_ROWS, MAP_COLS, SPEC_NAMES, PLANET_CLASS } from './core.js';
 import { drawMap, ensureVisible, starAtCursor } from './mapview.js';
+import * as win from './win.js';
 
 const $ = (id) => document.getElementById(id);
 const dropEl = $('drop'), stageEl = $('stage'), statusEl = $('status');
@@ -29,6 +30,7 @@ async function start(files) {
   if (!assets.hasBaseFont) setStatus('Loaded (note: HGC.FNT missing — text 0x00–0x7F will be blank).');
 
   scr = new Screen(COLS, ROWS, assets, 2);
+  win.attachScreen(scr);
   $('screen-wrap').appendChild(scr.canvas);
   dropEl.style.display = 'none';
   stageEl.style.display = 'flex';
@@ -78,6 +80,7 @@ function redraw() {
   scr.clear(32, 0x07);
   drawMap(scr, S, MAP_VIEW);
   statusBar();
+  win.composite(scr);   // overlay any open windows (reports, dialogs)
   scr.render();
 }
 
