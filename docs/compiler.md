@@ -45,7 +45,7 @@ The MSC 4.0 distribution (8 × 360K disks, files dated 1986-06-27; LINK 3.51, EX
 - They match the **medium-model** libraries (`MLIBC.LIB`, `MLIBFP.LIB`, `EM.LIB`), not large. The code also passes data pointers as 16-bit near pointers. RFTS.EXE was built with `/AM` and the floating-point emulator (`/FPi`, the default).
 - The runtime uses `srand`/`rand`, `sprintf`, `open`/`read`/`write`, `getcwd`/`chdir`, `malloc`, and `atof`, which pulls in floating point.
 
-- **Compiler flags confirmed by recompiling: `CL /AM /J`.** Medium model, `char` unsigned by default (`/J`), default optimisation. MSC 4.0 run under emu2 with these flags reproduces 67 game functions byte for byte, all references included: segments 0F96 (C part) and 12A1. See `reconstruction/`.
+- **Compiler flags confirmed by recompiling: `CL /AM /J`.** Medium model, `char` unsigned by default (`/J`), default optimisation. MSC 4.0 run under emu2 with these flags reproduces 102 game functions byte for byte, all references and data segments included: segments 0F96 (C part), 12A1 and 043D. Floating point uses the 8087 emulator (`FIxRQQ` fixups). See `reconstruction/`.
 
 ## Open questions / next steps
 

@@ -131,9 +131,11 @@ void idle_hook();       /* 12DD:05C1 */
 /* ---- sfx.c (segment 12A1) */
 void buzz();            /* 12A1:0366  (int n) */
 void sfx_trill();       /* 12A1:00CA */
+void sfx_double_buzz(); /* 12A1:01F9 */
+void sfx_zap();         /* 12A1:0254 */
 
 /* ---- globals (DGROUP) */
-extern unsigned char g_flags_0F5C;  /* DGROUP:0F5C, bit 1 skips the title pause */
+extern int    g_flags_0F5C;         /* DGROUP:0F5C, bit 1 skips the title pause */
 extern int g_idle_hook_on;          /* DGROUP:2960 */
 extern int g_sound_on;              /* DGROUP:2998, probably the SETUP "Sound" option */
 
@@ -160,3 +162,136 @@ extern char g_tmp[];                /* DGROUP:5B0A scratch for sprintf */
 extern EVENT *g_evq;                /* DGROUP:2A74 pending events */
 extern unsigned char g_3296;        /* DGROUP:3296 */
 extern int g_2D78;                  /* DGROUP:2D78 */
+
+/* ================================================================
+ * Game state (DGROUP). Field names starting with _ are not
+ * understood yet; the number is the byte offset.
+ * ================================================================ */
+
+typedef struct hexpos {         /* a map position; map is a 23 x 34 torus */
+    int x, y;
+} HEXPOS;
+
+typedef struct star {           /* 30 bytes, g_stars[54] */
+    int  x, y;                  /* +00 */
+    int  seen[5];               /* +04 by player 1..4 */
+    int  _0e, _10, _12, _14, _16, _18;
+    int  first_planet;          /* +1A index into g_planets */
+    int  _1c;                   /* +1C >= 2: blocked */
+} STAR;
+
+typedef struct fleet {          /* 22 bytes, g_fleets[108], [0] unused */
+    int  star;                  /* +00 where it is */
+    unsigned owner : 3;         /* +02 player 1..4, 0 = free slot */
+    unsigned state : 5;         /*     0 idle, 1 ordered, 2 moving */
+    int  x, y;                  /* +04 */
+    int  dest;                  /* +08 star, or -(planet+1) */
+    int  ships[6];              /* +0A by ship type */
+} FLEET;
+
+typedef struct planet {         /* 26 bytes */
+    int  star;                  /* +00 */
+    int  _02, _04;
+    int  owner;                 /* +06 */
+    int  _08, _0a, _0c, _0e, _10, _12, _14, _16, _18;
+} PLANET;
+
+typedef struct player {         /* 22 bytes */
+    int  home;                  /* +00 */
+    int  _02, _04, _06, _08, _0a, _0c, _0e, _10;
+    unsigned : 6;               /* +12 */
+    unsigned tech_b : 2;
+    unsigned : 8;
+    unsigned : 2;               /* +14 */
+    unsigned tech_r : 2;
+    unsigned : 12;
+} PLAYER;
+
+extern STAR   g_stars[];                /* DGROUP:5166 */
+extern FLEET  g_fleets[];               /* DGROUP:200E */
+extern PLANET g_planets[];              /* DGROUP:457E */
+extern int    g_32E0[][21];             /* DGROUP:32E0 per planet, 42 bytes */
+extern PLAYER g_players[];              /* DGROUP:5088 */
+extern int    g_starfleet[][5];         /* DGROUP:58DE fleet of player p at star s */
+extern int    g_grid[][23];             /* DGROUP:5BB6 star at each hex */
+extern int    g_speed[];                /* DGROUP:2D68 by ship type */
+extern int    g_range[];                /* DGROUP:0760 by tech level */
+extern char   g_typed[];                /* DGROUP:075A star name typed so far */
+extern char   g_blank4[];               /* DGROUP:0768 "    " */
+extern char  *g_starnames[];            /* DGROUP:038C */
+extern WINDOW *g_fleetwin;              /* DGROUP:2D30 */
+extern WINDOW g_fleetwin_s;             /* DGROUP:5B80 */
+extern char   g_fleettitle[];           /* DGROUP:2D7E "TFC:" + star name */
+extern ITEM  *g_fleetbtn_std;           /* DGROUP:2D9A buttons: normal turn */
+extern ITEM  *g_fleetbtn_col;           /* DGROUP:2AB0 buttons: colonising */
+extern ITEM  *g_fleetbtn_atk;           /* DGROUP:583C buttons: attacking */
+extern int    g_fleetwin_open;          /* DGROUP:31A2 */
+extern RECT   g_editrect;               /* DGROUP:2D9C field being edited */
+extern int    g_typed_len;              /* DGROUP:2D92 */
+extern int    g_shiptype;               /* DGROUP:514C column: 0 dest, 1-6 ships */
+extern int    g_editing;                /* DGROUP:50F8 */
+extern int    g_edit_orig;              /* DGROUP:295A */
+extern int    g_avail;                  /* DGROUP:57FE */
+extern int    g_enemy_rows;             /* DGROUP:3290 */
+extern int    g_cur_planet;             /* DGROUP:2DA4 */
+extern int    g_5AFA;                   /* DGROUP:5AFA */
+extern int    g_3298;                   /* DGROUP:3298 */
+extern int    g_31A4;                   /* DGROUP:31A4 */
+extern int    g_31E4;                   /* DGROUP:31E4 */
+extern int    g_31F0;                   /* DGROUP:31F0 */
+extern int    g_3294;                   /* DGROUP:3294 */
+extern int    g_5B50;                   /* DGROUP:5B50 */
+extern int    g_cur_fleet;              /* DGROUP:2F90 */
+extern int    g_cur_star;               /* DGROUP:5AFE */
+extern int    g_cur_player;             /* DGROUP:2DAA */
+extern int    g_5162;                   /* DGROUP:5162 */
+extern int    g_2CF0;                   /* DGROUP:2CF0 */
+extern int    g_2CF2;                   /* DGROUP:2CF2 */
+extern int    g_2E64;                   /* DGROUP:2E64 */
+extern int    g_2E66;                   /* DGROUP:2E66 */
+extern int    g_5156;                   /* DGROUP:5156 */
+extern int    g_2F0E;                   /* DGROUP:2F0E */
+extern int    g_514C;                   /* DGROUP:514C */
+extern int    g_2DA8;                   /* DGROUP:2DA8 */
+
+/* ---- fleet.c (segment 043D) */
+int  fleet_new();       /* 043D:0163 */
+void fleet_add();       /* 043D:006A */
+int  fleet_speed();     /* 043D:06F7 */
+int  star_dist();       /* 043D:07A5 */
+int  star_dir();        /* 043D:084D */
+int  hex_dist();        /* 043D:0907 */
+int  hex_dir();         /* 043D:099D */
+void hex_step();        /* 043D:0AAA */
+int  in_range();        /* 043D:0B8C */
+void fleet_find_here(); /* 043D:0E9F */
+void fleet_next();      /* 043D:0FD0 */
+int  fleet_ships();     /* 043D:108A */
+void fleet_setships();  /* 043D:1113 */
+void fleet_key();       /* 043D:1333 */
+int  fleet_list_fit();  /* 043D:1A67 */
+void fleet_ship_info(); /* 043D:1AF6 */
+void fleet_row();       /* 043D:1DB5 */
+void fleet_list_draw(); /* 043D:2193 */
+void fleet_command();   /* 043D:243C */
+void fleet_buttons();   /* 043D:2934 */
+void fleet_title();     /* 043D:2A9E */
+void fleet_open();      /* 043D:2ADE */
+void fleet_close();     /* 043D:2BAD */
+void fleet_init();      /* 043D:2BD4 */
+
+/* ---- other segments, not yet reconstructed */
+void f_0000_152A();     /* 0000:152A (star, 0) */
+void f_0000_2347();     /* 0000:2347 (int *, int *, player, star) */
+int  odd_row();         /* 12DD:000E (y) */
+void f_12DD_0E01();     /* 12DD:0E01 (star, player) */
+void f_12DD_0EDD();     /* 12DD:0EDD */
+void f_12DD_1261();     /* 12DD:1261 */
+void f_1A7C_10E5();     /* 1A7C:10E5 */
+void f_030E_0ACA();     /* 030E:0ACA (planet) */
+void rect_invert();     /* 0F96:2191 (RECT *) */
+void f_0F96_226D();     /* 0F96:226D */
+void f_0000_16A9();     /* 0000:16A9 */
+void f_03C5_0261();     /* 03C5:0261 */
+void f_1828_23CD();     /* 1828:23CD (fleet, planet) */
+void f_1828_1AF5();     /* 1828:1AF5 (fleet, planet) */

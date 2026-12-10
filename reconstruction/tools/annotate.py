@@ -54,11 +54,33 @@ def fmt(ins, syms, seg):
     return f'{ins.mnemonic} {op}'
 
 
+def fpemu(code):
+    """MSC floating-point emulator calls (INT 34h-3Bh = ESC D8-DF opcodes,
+    INT 3Dh = FWAIT) back into 8087 instructions so they disassemble; the
+    length is unchanged (CD xx -> 9B Dx). Walks instruction by instruction
+    so that CD bytes inside other instructions are left alone."""
+    code = bytearray(code)
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_16)
+    i = 0
+    while i < len(code) - 1:
+        ins = next(md.disasm(bytes(code[i:i + 16]), i, 1), None)
+        if ins is None:
+            i += 1
+            continue
+        if code[i] == 0xCD and 0x34 <= code[i + 1] <= 0x3B:
+            code[i], code[i + 1] = 0x9B, 0xD8 + code[i + 1] - 0x34
+            continue                      # decode the FP instruction next
+        if code[i] == 0xCD and code[i + 1] == 0x3D:
+            code[i], code[i + 1] = 0x90, 0x9B
+        i += ins.size
+    return bytes(code)
+
+
 def func(image, seg, off, syms, entries):
     base = seg * 16
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_16)
     nxt = min([o for s, o in entries if s == seg and o > off] + [off + 0x2000])
-    code = image[base + off:base + nxt]
+    code = fpemu(image[base + off:base + nxt])
     name = syms.get((seg, off), f'f_{seg:04X}_{off:04X}')
     print(f'; ---- {seg:04X}:{off:04X}  {name}   (image {base + off:05X}, {nxt - off} bytes)')
     for ins in md.disasm(code, off):
@@ -85,6 +107,13 @@ def main():
             if segs:
                 entries.add((segs[-1], p - segs[-1] * 16))
     args = sys.argv[1:]
+    if args and args[0] == '--seg':
+        # --seg SEG ENDIMG : every entry point of segment SEG below image ENDIMG
+        sg, end = int(args[1], 16), int(args[2], 16)
+        offs = sorted(o for s2, o in entries if s2 == sg and sg * 16 + o < end)
+        for o in offs:
+            func(image, sg, o, syms, entries | {(sg, (end - sg * 16))})
+        return
     if args and args[0] == '--range':
         a, b = int(args[1], 16), int(args[2], 16)
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_16)

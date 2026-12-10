@@ -231,7 +231,7 @@ def load_symbols(here=None):
             a, n = line.split()[:2]
             sg, o = a.split(':')
             syms[n] = (int(sg, 16), int(o, 16))
-    for m in re.finditer(r'^extern[^;]*?\b(\w+)(\[\])?;\s*/\*\s*DGROUP:([0-9A-Fa-f]{4})',
+    for m in re.finditer(r'^extern[^;]*?\b(\w+)((?:\[[^\]]*\])*);\s*/\*\s*DGROUP:([0-9A-Fa-f]{4})',
                          open(os.path.join(here, 'include', 'rfts.h')).read(), re.M):
         syms[m.group(1)] = (0xDDDD, int(m.group(3), 16))
     return syms
@@ -244,15 +244,32 @@ def lookup(syms, name):
     return None
 
 
+# Floating-point emulator fixups: absolute constants that LINK adds to the
+# FWAIT/ESC bytes MSC emits, turning them into INT 34h-3Dh calls of the
+# emulator (values from the MSC runtime's emulator.inc).
+FP_FIXUPS = {'FIWRQQ': 0xA23D, 'FIDRQQ': 0x5C32, 'FIERQQ': 0x1632, 'FISRQQ': 0x0632,
+             'FJSRQQ': 0x8000, 'FIARQQ': 0xFE32, 'FJARQQ': 0x4000, 'FICRQQ': 0x0E32,
+             'FJCRQQ': 0xC000}
+
+
 def check_fixups(image, m, seg, base, syms, code_seg):
     """Resolve every fixup of code segment seg (placed at image offset base,
     frame paragraph code_seg) and compare with what the linker put in the
-    image. Returns a list of problem strings (empty = all references agree)."""
+    image. Data segments of the module (_DATA, CONST) are located from the
+    references to them and compared whole. Returns a list of problem
+    strings (empty = all references agree)."""
     probs = []
     w = lambda p: struct.unpack_from('<H', image, base + p)[0]
+    dbase = {}                      # data segment index -> DGROUP offset
     for f in seg.fixups:
         pos, loc, add = f['pos'], f['loc'], f['addend'] + f['disp']
         tm, td = f['tm'], f['td']
+        if tm == 2 and m.externs[td] in FP_FIXUPS:
+            ours = struct.unpack_from('<H', bytes(seg.data), pos)[0]
+            v = (ours + FP_FIXUPS[m.externs[td]]) & 0xFFFF
+            if w(pos) != v:
+                probs.append(f'+{pos:04X} {m.externs[td]}: image has {w(pos):04X}, expected {v:04X}')
+            continue
         if tm == 2:
             name = m.externs[td]
             t = lookup(syms, name)
@@ -277,16 +294,26 @@ def check_fixups(image, m, seg, base, syms, code_seg):
                     if w(pos + d) != v:
                         probs.append(f'+{pos:04X} {ts.name}+{add:X}: image has {w(pos + d):04X}, expected {v:04X}')
             elif loc in (1, 5):
-                # data in our _DATA/CONST: compare the bytes (string literals)
-                ours = bytes(ts.data[add:])
-                ours = ours[:ours.index(0) + 1] if 0 in ours else ours[:16]
-                dg = DG_PARA * 16 + w(pos)
-                theirs = image[dg:dg + len(ours)]
-                if ours != theirs:
-                    probs.append(f'+{pos:04X} {ts.name}+{add:X}: {ours!r} vs image {theirs!r}')
+                # data in our _DATA/CONST: where the segment must be, from
+                # this reference; all references must agree
+                b = (w(pos) - add) & 0xFFFF
+                if dbase.setdefault(td, b) != b:
+                    probs.append(f'+{pos:04X} {ts.name}+{add:X}: places segment at {b:04X}, '
+                                 f'other references at {dbase[td]:04X}')
         elif tm == 1 and loc == 2:
             if w(pos) != DG_PARA:
                 probs.append(f'+{pos:04X} DGROUP: image has {w(pos):04X}')
+    for td, b in dbase.items():
+        ts = m.segs[td]
+        ours = bytes(ts.data[:ts.length])
+        dg = DG_PARA * 16 + b
+        theirs = image[dg:dg + len(ours)]
+        if ours != theirs:
+            k = next(i for i in range(len(ours)) if ours[i] != theirs[i])
+            probs.append(f'{ts.name} at DGROUP:{b:04X} ({len(ours)} bytes) differs at +{k:X}: '
+                         f'{ours[k:k + 8].hex()} vs image {theirs[k:k + 8].hex()}')
+        else:
+            print(f'      {ts.name}: {len(ours)} bytes identical at DGROUP:{b:04X}')
     return probs
 
 

@@ -2,7 +2,13 @@
 
 The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from the shipped executable, so that the original compiler turns it back into **byte-identical** code.
 
-**Progress:** 67 of ~294 game C functions byte-exact, with every call, global and string reference checked: all C code in segment 0F96 (window, menu and dialog library, file chooser, timer) and segment 12A1 (sound effects). Run `tools/verify.sh` to recheck.
+**Progress:** 102 of ~294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole. Done so far:
+
+- all C code in segment 0F96 (window, menu and dialog library, file chooser, timer);
+- segment 12A1 (sound effects);
+- segment 043D (fleets, hex-map movement and the fleet window).
+
+Run `tools/verify.sh` to recheck.
 
 ## Microsoft C 4.0 in a nutshell
 
@@ -60,9 +66,10 @@ Other tools:
 | Tool | Use |
 |---|---|
 | `tools/fcheck.sh mod [-v]` | per-function compare while a module is incomplete or out of order (addresses by name) |
-| `tools/fdiff.py obj func` | side-by-side disassembly diff of one function (run with `compiler/venv/bin/python`) |
-| `tools/annotate.py SEG:OFF` | disassembly of the original with symbol names |
+| `tools/fdiff.py obj func [--loose] [--full]` | disassembly diff of one function (run with `compiler/venv/bin/python`). `--loose` hides address operands that are fixups in the OBJ; `--full` prints both listings side by side |
+| `tools/annotate.py SEG:OFF` / `--seg SEG END` | disassembly of the original with symbol names, emulator calls decoded as 8087 instructions |
 | `tools/slots.py type:name ...` | predicts the stack-frame layout of a function's locals |
+| `tools/names.py name ...` | the reverse: given the wanted slot order (nearest BP first), picks names close to yours and prints the declaration order |
 | `tools/variants.py obj IMG len` | which of several candidate functions in a test file matches |
 
 `tools/omf.py match` finds any module's code in the image without a known address. It is how the runtime map was made, and it works on reconstructed modules too.
@@ -78,11 +85,18 @@ Other tools:
 - **Evaluation order shows:** `if (++i >= top + 8)` loads `top` first, while `i++; if (i >= top + 8)` increments first. `a[--n & 0x7f]` keeps the pointer in BX, while `n--; a[n & 0x7f]` reloads it.
 - **Returns:** `return k == -1 ? k : k & ~0x2000;` and `if (k != -1) k &= ~0x2000; return k;` compile differently.
 - With `/J`, character constants such as `'0'` are unsigned, so comparisons against them become unsigned jumps (`jb`/`ja`). Code with signed `jl`/`jg` was written with numbers (`0x30`).
+- **Loop shapes.** The front end emits `for` as `init; jmp test; body; next; test: cond`. C2 then optimises:
+  - **Entry threading.** The entry jump is threaded when the most recent assignment makes the first condition term known. After `c = 0; s = 0;` the `s < 54` test is skipped on entry; after `s = 0; c = 0;` it is not.
+  - **Rotation.** C2 rotates loops whose test sits at the top, moving the test to the bottom, unless the loop is inside a `switch` case or a `continue` jumps to the increment. A loop that keeps a top test plus `jmp top` therefore points to one of those.
+- **Blocks that end in a jump move.** In `if (c) { x; continue; } y;`, the `x` block is placed after the loop's back jump and the branch is inverted. Write the source in the order the *unmoved* code would have.
+- **Lost common subexpressions.** Sometimes C2 recomputes `i*22` for the last of a run of `g_fleets[i].f += …` statements, though the same code compiled alone keeps it in SI. A label just before that statement reproduces the recompute. The real cause is not known yet (`fleet_list_draw`, `fleet_command`).
+- **Data order.** String literals go into `_DATA` as each function is compiled. An initialised global is placed after the strings of the function that *follows* its definition, so `int g_flags_0F5C = 0;` sits above `win_init` in the source but after its strings in memory.
+- **Floating point** uses the emulator. Each 8087 instruction is emitted as `FWAIT`+ESC with an `FIxRQQ` fixup, which LINK turns into `INT 34h`–`3Dh`. Double constants go in `CONST`.
 
 
 ## Code segment map
 
-Segments are found as far-call targets; "C functions" counts `__chkstk` prologues. Hand-written assembly routines have no prologue and are not counted.
+Segments are found as far-call targets; "C functions" counts `__chkstk` prologues. Hand-written assembly routines have no prologue and are not counted. Some far-call targets inside a module were mistaken for segment starts, so rows other than the verified ones may still be merged: a module ends where the next frame's first prologue begins.
 
 | Segment | Image range | Size | C functions | Far calls into it | Notes |
 |---|---|---|---|---|---|
@@ -94,9 +108,7 @@ Segments are found as far-call targets; "C functions" counts `__chkstk` prologue
 | 030E | 0x030E0–0x0376F | 1,680 | 3 | 18 | star-system report |
 | 0377 | 0x03770–0x03C4F | 1,248 | 3 | 4 | |
 | 03C5 | 0x03C50–0x043CF | 1,920 | 4 | 5 | |
-| 043D | 0x043D0–0x0574F | 4,992 | 25 | 178 | |
-| 0575 | 0x05750–0x0575F | 16 | 0 | 1 | |
-| 0576 | 0x05760–0x071FF | 6,816 | 10 | 1 | combat |
+| **043D** | 0x043DA–0x07200 | 11,815 | 35 | 178 | **fleets, hex movement, fleet window: byte-exact (`src/fleet.c`)**. Earlier rows "0575"/"0576" were parts of this module |
 | 0720 | 0x07200–0x0773F | 1,344 | 2 | 31 | galaxy init (copies the star table) |
 | 0774 | 0x07740–0x0875F | 4,128 | 6 | 2 | random map, planet generation |
 | 0876 | 0x08760–0x09B6F | 5,136 | 17 | 1 | |
@@ -123,6 +135,7 @@ The notes in the right-hand column are first impressions from string references,
 | `src/sfx.c` | segment 12A1, all 25 functions | **Exact**: 960/960 bytes, 56/56 refs |
 | `src/win.c` | 0F96:0000–1BBC, 39 functions: windows, items, dialogs, events, file chooser | **Exact**: 7101/7101 bytes, 348/348 refs |
 | `src/timer.c` | 0F96:1BBD–1C62: `delay`, `tone`, `str_len2` | **Exact**: 166/166 bytes, 12/12 refs |
+| `src/fleet.c` | segment 043D, all 35 functions: fleet table, movement on the 23×34 hex torus, ranges, fleet window and its keys | **Exact**: 11815/11815 bytes, 1090/1090 refs, `_DATA` 305 bytes, `CONST` 8 bytes |
 | `src/speaker.asm` | 0F96:29BA–29E0 | Same instructions as the original, by inspection. Not assembled: MASM is not part of MSC 4.0 |
 | `include/rfts.h` | shared declarations | Names are ours |
 
@@ -132,6 +145,8 @@ Things the pilot established:
 - `delay()` calls an idle hook (12DD:05C1) while it waits, when DGROUP:2960 is set. That's probably the "Star Twinkle" animation.
 - The title screen waits 108 ticks (~5.9 s) or until a key or mouse event, unless bit 1 of DGROUP:0F5C is set.
 - `bios_ticks()` corrects for midnight rollover.
+- **The map** is a 23 × 34 hex grid that wraps on both axes (`hex_step`, `star_dist`). Odd and even rows step differently, and `hex_dir` picks a direction with a 1.5 slope test.
+- **Fleets** are 108 slots of 22 bytes at DGROUP:200E: star, a 3-bit owner and 5-bit state (idle/ordered/moving), position, destination (star, or −1…−3 for planets of the current star), and six ship counts. The fleet's speed is that of its slowest ship type (DGROUP:2D68). The range from a colony depends on a 2-bit tech level: 3, 4, 5 or 7 hexes (`g_range`).
 
 ## Conventions
 

@@ -10,6 +10,9 @@
 
 #include "rfts.h"
 
+int g_flags_0F5C = 0;   /* DGROUP:0F5C; MSC places an initialised variable
+                           after the strings of the function that follows */
+
 /* 0F96:0000 -- initialise the window system and the file dialog */
 void win_init()
 {

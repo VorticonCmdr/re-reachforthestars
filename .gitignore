@@ -4,3 +4,4 @@ dist/
 game/
 compiler/
 reconstruction/build/
+__pycache__/
