@@ -65,6 +65,13 @@ export function createShell(S, scr, requestRedraw) {
   const overlays = [];
   let dialogActive = false;   // a win.js winDialog is awaiting keys
   let busy = false;           // computer players / end-of-turn resolving
+  let fleetFocus = false;     // true: keys drive the fleet window; false: the map
+
+  // Run a win.js modal (winDialog-based) promise, routing keys to it meanwhile.
+  function runModal(p) {
+    dialogActive = true; requestRedraw();
+    Promise.resolve(p).then(() => { dialogActive = false; requestRedraw(); });
+  }
 
   // ---- S.hooks: how the modules reach map/sfx/main helpers ----
   S.hooks = {
@@ -160,7 +167,8 @@ export function createShell(S, scr, requestRedraw) {
           S.cur_fleet = 0; S.shiptype = -1;
           fleetui.fleet_open(S);
           fleetui.fleet_key(S, -1);     // select the first fleet
-          flash('Fleet: move cursor to a star to order · Tab next · N new TF · R reform · Esc close');
+          fleetFocus = false;
+          flash('Fleet: move cursor to a star to order · Tab edit · N new TF · R reform · C colonise · Esc close');
         } else if (S.fleetwin_open) {
           fleetui.fleet_close(S);
         }
@@ -339,10 +347,25 @@ export function createShell(S, scr, requestRedraw) {
       else if (label === 'AutoTurn') autoTurn();
       return true;
     }
+    if (S.fleetwin_open && fleetFocus) {
+      // fleet focus: keys drive the fleet window (fleet_key)
+      const FK = { ArrowLeft: 0x14b, ArrowRight: 0x14d, ArrowUp: 0x148, ArrowDown: 0x150, PageUp: 0x149, PageDown: 0x151, Home: 0x147, Enter: 13, Backspace: 8 };
+      if (key === 'Tab' || key === 'Escape') {
+        fleetFocus = false; S.shiptype = 0; S.editing = 0;   // back to the Dest field
+        if (key === 'Tab') flash('Map focus: move the cursor to a star to order the fleet');
+        requestRedraw(); return true;
+      }
+      if (key === ' ') { fleetui.fleet_key(S, 0x20); requestRedraw(); return true; }
+      if (key in FK) { fleetui.fleet_key(S, FK[key]); requestRedraw(); return true; }
+      if (key.length === 1) { fleetui.fleet_key(S, key.charCodeAt(0)); requestRedraw(); return true; }
+      return true;   // modal while editing
+    }
     if (S.fleetwin_open) {
-      if (key === 'Tab') { fleetui.fleet_key(S, 9); requestRedraw(); return true; }
-      if (key === 'n' || key === 'N') { fleetui.fleet_command(S, 0); requestRedraw(); return true; }
+      // map focus: the map drives ordering; these keys run window commands
+      if (key === 'Tab') { fleetFocus = true; flash('Fleet focus: ←→ ship type · ↑↓ fleet · digits set count · letters type dest · Space hold · Tab back'); requestRedraw(); return true; }
+      if (key === 'n' || key === 'N') { fleetui.fleet_command(S, 0); fleetFocus = true; flash('New task force — set ship counts with digits, Tab when done'); requestRedraw(); return true; }
       if (key === 'r' || key === 'R') { fleetui.fleet_command(S, S.phase ? 1 : 3); requestRedraw(); return true; }
+      if (key === 'c' || key === 'C') { if (!S.phase) runModal(colony.colonise(S)); return true; }
       if (key === 'Escape') { fleetui.fleet_close(S); requestRedraw(); return true; }
     }
     if (key === 'Enter') { starSelect(1); requestRedraw(); return true; }
