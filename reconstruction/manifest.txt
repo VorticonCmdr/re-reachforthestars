@@ -2,15 +2,14 @@
 # Each src/<module>.c is compiled with MSC 4.0 (CL /AM /c) and compared
 # byte for byte at the given offset of the unpacked RFTS.EXE image.
 main      00000   segment 0000: main loop, menus, turn sequence, xenophobes, novas, end of game (complete segment)
-win       0F960   segment 0F96 C part 1: window, menu and dialog library (39 functions)
-timer     1151D   segment 0F96 C part 2: delay, tone, str_len2 (3 functions)
+win       0F960   segment 0F96 C part: window, menu and dialog library, delay and tone (42 functions)
 sysrep    030EC   segment 030E: star-system report window (6 functions)
 colony    03C51   segment 03C5: colonise / invade dialog (4 functions)
 fleet     043DA   segment 043D: fleets, hex-map movement, fleet window (35 functions)
 setup     09B77   segment 09B7: start-up, colours, menus, map window (4 functions)
 sfx       12A10   segment 12A1: PC speaker sound effects (complete segment)
 save      1BFD7   segment 1BFD: save/restore, RFTS.INI, disk prompts (11 functions)
-map       12DD0   segment 12DD: hex map drawing, star twinkle, cursor (complete segment)
+map       12DDE   segment 12DD: hex map drawing, star twinkle, cursor (complete segment)
 report    1A7C9   segment 1A7C: Victory Points, Exploration and Task Reports, Full Map (complete segment)
 combat    18287   segment 1828: space combat, planet attack, invasion, bombardment (complete segment)
 prod      14201   segment 1420: production orders, RP budgeting, planet growth and events (complete segment)

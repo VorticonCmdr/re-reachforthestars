@@ -4,6 +4,7 @@
  * K&R style (no prototypes) to match MSC 4.0-era code.
  */
 
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -270,23 +271,27 @@ extern WINDOW g_optwin_s;               /* DGROUP:448E */
 extern char  *g_optnames[];             /* DGROUP:03FA option labels */
 extern char  *g_opttitle[];             /* DGROUP:041A */
 extern char  *g_levels[];               /* DGROUP:0412 */
-extern int    g_options[];              /* DGROUP:514E option flags ([10] is g_5162) */
+extern int    g_options[];              /* DGROUP:514E option flags */
+/* Names for single elements, as the code uses them. They are not separate
+ * variables: each would otherwise be a global of its own in the link. */
+#define g_5152  g_options[2]            /* DGROUP:5152 random events on */
+#define g_5156  g_options[4]            /* DGROUP:5156 */
+#define g_515A  g_options[6]            /* DGROUP:515A */
+#define g_5162  g_options[10]           /* DGROUP:5162 */
 extern int    g_map_cols;               /* DGROUP:44CC hexes shown across */
 extern int    g_map_rows;               /* DGROUP:44CA hexes shown down */
 extern int    g_31EA;                   /* DGROUP:31EA */
 extern int    g_44D8[];                 /* DGROUP:44D8 per star: index % 3 */
 extern int    g_44D4;                   /* DGROUP:44D4 attribute */
 extern int    g_5140;                   /* DGROUP:5140 attribute */
-extern int    g_0368;                   /* DGROUP:0368 attribute */
 extern char  *g_31E2;                   /* DGROUP:31E2 */
 extern int    g_1662;                   /* DGROUP:1662 */
 extern int    g_31EC;                   /* DGROUP:31EC */
 extern int    g_map_y0;                 /* DGROUP:5084 map row shown at the top */
 extern int    g_map_x0;                 /* DGROUP:5086 map column shown at the left */
-extern int    g_twinkle;                /* DGROUP:1EE6 star animated last */
-extern long   g_twinkle_t;              /* DGROUP:1EE8 when */
 extern int    g_starglyph[][3];         /* DGROUP:036E by spectral class, 3 frames */
 extern int    g_starattr[];             /* DGROUP:0364 by spectral class */
+#define g_0368  g_starattr[2]           /* DGROUP:0368 */
 extern int    g_cellch[];               /* DGROUP:2E6A characters under the marks */
 extern int    g_cellattr[];             /* DGROUP:2E7A their attributes */
 extern int    g_2F88;                   /* DGROUP:2F88 */
@@ -346,15 +351,16 @@ typedef struct mark {           /* 6 bytes: highlighted map cell */
     int  y, x, on;
 } MARK;
 extern MARK   g_marks[];                /* DGROUP:2E56 the two xenophobe fleets, saved */
+#define g_2E5A  g_marks[0].on           /* DGROUP:2E5A */
+#define g_2E60  g_marks[1].on           /* DGROUP:2E60 */
 extern int    g_costs[];                /* DGROUP:2F48 production costs, saved (31 words) */
 extern int    g_587E;                   /* DGROUP:587E */
 extern int    g_2AB4;                   /* DGROUP:2AB4 */
 extern int    g_03F8;                   /* DGROUP:03F8 */
 extern int    g_5B78;                   /* DGROUP:5B78 */
 extern int    g_587C;                   /* DGROUP:587C */
-extern int    g_1EE4;                   /* DGROUP:1EE4 turns until an unstable star calms down */
-extern int    g_5A36;                   /* DGROUP:5A36 tutorial: fleet removed on turn 8 */
-extern int    g_5A5E;                   /* DGROUP:5A5E tutorial: fleet removed on turn 6 */
+#define g_5A36  g_starfleet[34][2]      /* DGROUP:5A36 tutorial: fleet removed on turn 8 */
+#define g_5A5E  g_starfleet[38][2]      /* DGROUP:5A5E tutorial: fleet removed on turn 6 */
 extern int    g_58DC;                   /* DGROUP:58DC */
 extern unsigned char g_5804;            /* DGROUP:5804 */
 extern int    g_5AFC;                   /* DGROUP:5AFC */
@@ -378,6 +384,7 @@ extern int    g_fleetwin_open;          /* DGROUP:31A2 */
 extern RECT   g_editrect;               /* DGROUP:2D9C field being edited */
 extern int    g_typed_len;              /* DGROUP:2D92 */
 extern int    g_shiptype;               /* DGROUP:514C column: 0 dest, 1-6 ships */
+#define g_514C  g_shiptype
 extern int    g_editing;                /* DGROUP:50F8 */
 extern int    g_edit_orig;              /* DGROUP:295A */
 extern int    g_avail;                  /* DGROUP:57FE */
@@ -393,14 +400,11 @@ extern int    g_5B50;                   /* DGROUP:5B50 */
 extern int    g_cur_fleet;              /* DGROUP:2F90 */
 extern int    g_cur_star;               /* DGROUP:5AFE */
 extern int    g_cur_player;             /* DGROUP:2DAA */
-extern int    g_5162;                   /* DGROUP:5162 */
 extern int    g_2CF0;                   /* DGROUP:2CF0 */
 extern int    g_2CF2;                   /* DGROUP:2CF2 */
 extern int    g_2E64;                   /* DGROUP:2E64 */
 extern int    g_2E66;                   /* DGROUP:2E66 */
-extern int    g_5156;                   /* DGROUP:5156 */
 extern int    g_2F0E;                   /* DGROUP:2F0E */
-extern int    g_514C;                   /* DGROUP:514C */
 extern int    g_2DA8;                   /* DGROUP:2DA8 */
 
 /* ---- fleet.c (segment 043D) */
@@ -430,7 +434,7 @@ void fleet_close();     /* 043D:2BAD */
 void fleet_init();      /* 043D:2BD4 */
 
 /* ---- other segments, not yet reconstructed */
-void map_nop();         /* 12DD:0000 */
+void map_nop();         /* 12DD:0000, in sfx.c */
 int  odd_row();         /* 12DD:000E (y) */
 void hex_putc();        /* 12DD:0030 */
 void hex_blank();       /* 12DD:00F2 */
@@ -571,7 +575,6 @@ void plan_select();     /* 1420:1CD6 (planet) */
 void plan_init();       /* 1420:1E32 (planet) */
 int  plan_button();     /* 1420:20B8 (event) */
 void planet_turn();     /* 1420:233A (planet) */
-extern int    g_5152;                   /* DGROUP:5152 random events on */
 void plan_endturn();    /* 1420:2207 (player) */
 void ai_produce();      /* 0A4C:1777 (planet) */
 void sfx_warble();      /* 12A1:0048 */
@@ -640,7 +643,6 @@ void win_close();       /* 0F96:0476 */
 
 /* ---- segment 0A4C: computer players (src/ai.c) ---- */
 void view_refresh();    /* 043D:0CF7 */
-extern int    g_515A;                   /* DGROUP:515A */
 extern int    g_2D6A;                   /* DGROUP:2D6A */
 void ai_scouts();       /* 0A4C:000D (player) */
 void ai_scouts10();     /* 0A4C:025E (player) */

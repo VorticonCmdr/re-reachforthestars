@@ -8,6 +8,23 @@
 
 #include "rfts.h"
 
+/* Globals defined by this module. MSC's reuse of temporaries in game_new
+ * and vp_edit depends on how many globals the module has defined before
+ * them.
+ * Which globals the original module defined is not known; these are
+ * ones its own code does not use (defining a global the code uses does
+ * not have the same effect). */
+int     g_typed_len;    /* DGROUP:2D92 */
+int     g_2D96;         /* DGROUP:2D96 */
+int     g_plan_max;     /* DGROUP:2D98 */
+int     g_2DA8;         /* DGROUP:2DA8 */
+int     g_pon06;        /* DGROUP:2DAC */
+int     g_pm02;         /* DGROUP:2DE4 */
+int     g_pm10;         /* DGROUP:2E62 */
+int     g_pm17;         /* DGROUP:2E68 */
+int     g_2F0E;         /* DGROUP:2F0E */
+int     g_pm04;         /* DGROUP:2F10 */
+
 /* DGROUP:08C4 -- star positions of the standard map (row, column) */
 int g_star_pos[54][2] = {
     {0, 0}, {14, 2}, {5, 3}, {9, 4}, {13, 5}, {17, 5}, {21, 5}, {2, 6},
@@ -77,8 +94,6 @@ WINDOW  g_costwin_s;            /* DGROUP:1FD8 Production Costs window */
 WINDOW  g_movewin_s;            /* DGROUP:2962 Movement Points window */
 WINDOW  g_vpmwin_s;             /* DGROUP:299A Victory Point Multipliers window */
 WINDOW  g_selwin_s;             /* DGROUP:2CF8 Player Select window */
-int     g_2E5A;                 /* DGROUP:2E5A */
-int     g_2E60;                 /* DGROUP:2E60 */
 int     g_328E;                 /* DGROUP:328E Victory Point Multipliers built */
 WINDOW *g_3292;                 /* DGROUP:3292 Victory Point Multipliers */
 WINDOW  g_paramwin_s;           /* DGROUP:4548 Change Param window */
@@ -91,17 +106,6 @@ int     g_5B08;                 /* DGROUP:5B08 set by the set-up screen */
 int     g_295C;                 /* DGROUP:295C CGA palette byte saved by pcx_show */
 int     g_5102;                 /* DGROUP:5102 screen columns saved by pcx_show */
 
-/* Placeholders: the original module defined more communal (uninitialised)
- * globals than the code shows. They change nothing in the image, but MSC's
- * reuse of temporaries (game_new, vp_edit) depends on how many there are. */
-int     g_unk0;
-int     g_unk1;
-int     g_unk2;
-int     g_unk3;
-int     g_unk4;
-int     g_unk5;
-int     g_unk6;
-int     g_unk7;
 
 /* 0720:0001 -- resets stars, players, planets, fleets and the map grid
  * for a new game */

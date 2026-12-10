@@ -1,7 +1,8 @@
 /*
  * map.c -- drawing the hex map (code segment 12DD)
  *
- * Reconstructed from RFTS.EXE v3.01, image 0x12DD0-0x14200.
+ * Reconstructed from RFTS.EXE v3.01, image 0x12DDE-0x14200 (the segment begins
+ * at 0x12DD0 with map_nop, the last function of sfx.c).
  * The map is 34 columns by 23 rows of hexes and wraps both ways;
  * g_map_x0/g_map_y0 is the hex shown at the top left. Each hex is
  * 2 x 2 character cells; odd columns sit one cell lower.
@@ -9,10 +10,6 @@
 
 #include "rfts.h"
 
-/* 12DD:0000 */
-void map_nop()
-{
-}
 
 /* 12DD:000E -- 1 for odd columns, which are shifted down half a hex */
 int odd_row(n)
@@ -180,6 +177,8 @@ int hx, hy, flag, kind;
  * ("Star Twinkle") */
 void idle_hook()
 {
+    static int g_twinkle;       /* DGROUP:1EE6 (_BSS) star animated last */
+    static long g_twinkle_t;    /* DGROUP:1EE8 (_BSS) when */
     int at0, ch, dy0, dxs, c1ap, c1b, c2a, c2bx;
     WINDOW *saved;
 

@@ -2,7 +2,8 @@
  * sfx.c -- PC speaker sound effects
  *
  * Reconstructed from RFTS.EXE v3.01, code segment 12A1
- * (unpacked image 0x12A10-0x12DCF, 0x3C0 bytes).
+ * (unpacked image 0x12A10-0x12DDD, 0x3CE bytes; the last 14 bytes,
+ * map_nop, lie in the map segment 12DD).
  *
  * Status: EXACT. With MSC 4.0, "CL /AM /c" (no other flags), this file
  * compiles to the original 960 bytes of segment 12A1 (verified with
@@ -160,3 +161,12 @@ int n;
 /* 12A1:03A4, 12A1:03B2 -- two more empty hooks */
 void sfx_hook_03A4() { }
 void sfx_hook_03B2() { }
+
+/* 12A1:03C0 (= 12DD:0000) -- one more empty function. The map segment
+ * begins with it, but it is the last function of this module: in the
+ * EXEPACK relocation table, its __chkstk call comes before that of
+ * sfx_hook_03B2, in one record with it, and map.c's records only end
+ * where the original's do if map.c starts after it. */
+void map_nop()
+{
+}

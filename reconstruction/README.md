@@ -19,9 +19,9 @@ The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from
 - segment 0720 (new game: set-up screen, galaxy generation, cost and victory-point dialogs);
 - segment 0000 (main loop, turn sequence, end of turn, novas, xenophobes, end of game).
 
-Every C module of the game is reconstructed. What remains is the hand-written assembly part of segment 0F96 and the Microsoft C runtime.
+Every C module of the game is reconstructed. **Linked with MSC 4.0's LINK and library, and EXEPACKed, the sources give a file identical to the shipped `RFTS.EXE`, all 153,055 bytes** (`tools/link.sh`; see "Building the whole EXE"). The hand-written assembly in segment 0F96 still goes into that link as the original bytes; it is the one part not reconstructed as source.
 
-Run `tools/verify.sh` to recheck.
+Run `tools/verify.sh` to recheck the modules, `tools/link.sh` for the whole file.
 
 ## Microsoft C 4.0 in a nutshell
 
@@ -122,7 +122,7 @@ Other tools:
 - **Bitfield compares cannot stay in place.** `tech_d < 1` on a 2-bit field compiles to `shr`/`and`. The original's `and ax,0xc000; cmp ax,0x4000` needs the raw word, `(((unsigned *)&g_players[o])[9] & 0xc000) < 0x4000`; the byte form `and al,0xc0; cmp al,0x40` likewise (`ai_attack`).
 - **Operand order of `==`/`!=` decides what is loaded.** `g_fleets[f].star != g_ai[o].base` loads the star into a register and compares the AI field in memory; the reverse order does the opposite (`ai_fleet_move`, `ai_colonize`).
 - **An `else` that ends in `return`** lets cross-jumping merge it with an identical statement further down; without the `return` the block stays separate (`ai_retreat`). Similarly `if (a || b) f();` gives a different layout from `if (a) f(); else if (b) f();`, whose second `f()` is merged (`ai_combat`, `ai_turn`).
-- **Module context changes code.** How C1 reuses temporary stack slots, and some of what C2 keeps in SI, depends on how many global symbols the module has *defined* before the function: new names only, not externs or redefinitions. With our header, `game_new` used one temporary more than the original and `vp_edit` too; `planet_new` and `setup_screen` kept the wrong value in SI. The original module evidently defined more communal globals than the code shows. `newgame.c` adds eight placeholder `int`s (`g_unk0`…), which change nothing in the image (communals are `COMDEF` records) and make all four match. The count matters, not the position: anywhere ahead of the function works.
+- **Module context changes code.** How C1 reuses temporary stack slots, and some of what C2 keeps in SI, depends on how many global symbols the module has *defined* before the function: new names only, not externs or redefinitions. With our header, `game_new` used one temporary more than the original and `vp_edit` too; `planet_new` and `setup_screen` kept the wrong value in SI. The original module evidently defined more communal globals than the code shows. `newgame.c` therefore defines ten real globals and `main.c` sixteen (for `page_toggle` and `map_goto`); the count matters, not the position. They must be globals that the module's own code does not use: defining a global the code uses does not have the same effect.
 - **A cast changes evaluation order.** In `(a ? 0x200 : 0) + (b ? 0 : 0x100) + 0x1000` C1 evaluates the second ternary first, whatever the operand order; `(unsigned)` on that term makes it come second, as in the original (`opt_items`).
 - **Constants are forwarded from locals just stored.** After `lo = 5; hi = 50;` the next call pushes the constants. The original reloads the locals, which a label between the stores and the call reproduces (`costs_window`).
 - **AX remembers the first address only.** After `a = b; c = b;`, the next `d = c` reloads `c`, but `d = b` reuses AX (`costs_read`).
@@ -154,7 +154,7 @@ Segments are found as far-call targets; "C functions" counts `__chkstk` prologue
 | **0720** | 0x07201–0x09B76 | 10,614 | 25 | 34 | **new game, set-up screen, galaxy generation: byte-exact (`src/newgame.c`)**. The earlier rows "0774" and "0876" were parts of this module |
 | **09B7** | 0x09B77–0x0A4CC | 2,390 | 4 | 9 | **start-up, menus, map window: byte-exact (`src/setup.c`)** |
 | **0A4C** | 0x0A4CD–0x0F95F | 21,651 | 25 | 48 | **computer players: byte-exact (`src/ai.c`)**. The earlier rows "0AB8" and "0F75" were parts of this module |
-| **0F96** | 0x0F960–0x12A0F | 12,464 | 42 | 1442 | shared library. **C part byte-exact** (`src/win.c`, `src/timer.c`); asm part (0x115D3–0x12A0F) pending |
+| **0F96** | 0x0F960–0x12A0F | 12,464 | 42 | 1442 | shared library. **C part byte-exact** (`src/win.c`); asm part (0x115D3–0x12A0F) pending |
 | **12A1** | 0x12A10–0x12DCF | 960 | 25 | 59 | **sound effects: byte-exact (`src/sfx.c`)** |
 | **12DD** | 0x12DD0–0x14200 | 5,169 | 15 | 82 | **map drawing: byte-exact (`src/map.c`)** |
 | **1420** | 0x14201–0x18286 | 16,518 | 26 | 78 | **production orders, planet turn: byte-exact (`src/prod.c`)**. The earlier row "16B8" was part of this module |
@@ -169,10 +169,9 @@ The notes in the right-hand column are first impressions from string references,
 
 | File | Original | Status |
 |---|---|---|
-| `src/sfx.c` | segment 12A1, all 25 functions | **Exact**: 960/960 bytes, 56/56 refs |
-| `src/win.c` | 0F96:0000–1BBC, 39 functions: windows, items, dialogs, events, file chooser | **Exact**: 7101/7101 bytes, 348/348 refs |
-| `src/timer.c` | 0F96:1BBD–1C62: `delay`, `tone`, `str_len2` | **Exact**: 166/166 bytes, 12/12 refs |
-| `src/map.c` | segment 12DD, all 15 functions: hexes, stars with fleet markers, star names, twinkle, full redraws, cursor | **Exact**: 5169/5169 bytes, 319/319 refs, no data |
+| `src/sfx.c` | segment 12A1, all 25 functions, and `map_nop` (12DD:0000) | **Exact**: 974/974 bytes, 57/57 refs |
+| `src/win.c` | 0F96:0000–1C62, 42 functions: windows, items, dialogs, events, file chooser, `delay`, `tone`, `str_len2` | **Exact**: 7267/7267 bytes, 360/360 refs |
+| `src/map.c` | segment 12DD from 12DD:000E, 14 functions: hexes, stars with fleet markers, star names, twinkle, full redraws, cursor | **Exact**: 5155/5155 bytes, 318/318 refs, no data |
 | `src/prod.c` | segment 1420, all 26 functions: the Prod Orders window, field limits, RP charging, the RP summary, per-planet growth and events | **Exact**: 16518/16518 bytes, 1872/1872 refs, `_DATA` 719 bytes |
 | `src/ai.c` | segment 0A4C, all 25 functions: the computer players' strategy, production wishes, attack and colony targets, fleet orders, retreat from battle | **Exact**: 21651/21651 bytes, 1320/1320 refs, no data |
 | `src/newgame.c` | segment 0720, all 25 functions: new game, the set-up screen, standard and random galaxy, planets, home stars, Options, Production Costs, Movement Points and Victory Point Multipliers dialogs, the set-up picture | **Exact**: 10614/10614 bytes, 834/834 refs, `_DATA` 1356 bytes |
@@ -215,6 +214,21 @@ Things the pilot established:
 - **Variable victory points** (option 11, `vp_vary`): at the end of the game, if the leader is human, the current player's multipliers are reset to the combination totalling 8 that maximises their score. The variable meant to pick a combination at random is never set.
 - **Fleets** are 108 slots of 22 bytes at DGROUP:200E: star, a 3-bit owner and 5-bit state (idle/ordered/moving), position, destination (star, or −1…−3 for planets of the current star), and six ship counts. The fleet's speed is that of its slowest ship type (DGROUP:2D68). The range from a colony depends on a 2-bit tech level: 3, 4, 5 or 7 hexes (`g_range`).
 
+## Building the whole EXE
+
+```sh
+tools/link.sh     # compile all modules into build/link, link, EXEPACK, compare
+```
+
+The modules are linked in the order of their code segments (`main sysrep colony fleet newgame setup ai win asm sfx map prod combat report save globals`) with the MSC 4.0 library (`MLIBC`, `MLIBFP`, `EM`), as `LINK @RFTS.LNK`. Then `EXEPACK` compresses the result, and it must equal `game/RFTS.EXE`. Getting there needed:
+
+- **Code segment 0F96.** `win.c` is compiled with `/NT UTIL_TEXT`, so it shares one segment with the assembly part. Until that is reconstructed, `tools/asmblob.py` makes a stand-in object from the original bytes: the code, its `_DATA` (DGROUP 0FD2–10BD) and its two far data segments, with the 7 fixups and 30 public names.
+- **The uninitialised globals.** They are communals (`COMDEF`), and LINK 3.05 places them in `c_common` by walking a 256-entry hash table of their names, newest first within a bucket. The hash is `len + Σ (c | 0x20) << (i & 3)` over the name with its underscore, and the bucket is the low byte. The original names are lost, so `tools/commons.py` gives each global a link name that lands in the right bucket: the readable name if it fits, otherwise the name with a one- to three-letter suffix (`maps/linknames.txt`). `tools/objren.py` renames them in the object files just before linking; the C sources keep the readable names. Bytes that no code names become `g_XXXX` arrays. They are defined in `src/globals.c`, which is generated and linked last, along with every other global not defined in `main.c` or `newgame.c`.
+- **Static data in `_BSS`.** `main.c` has one `static int` (DGROUP:1EE4) and `idle_hook` two local statics (1EE6, 1EE8). As file-level statics, the `long` would have come first.
+- **Record boundaries.** MSC splits code into data records of about 950 bytes, each followed by its fixups in descending order. LINK writes relocations in that order, and EXEPACK keeps it, so the module boundaries show in the packed file. Two things did not match until the sources were regrouped: `delay`, `tone` and `str_len2` (once `timer.c`) belong in `win.c`, and `map_nop` (12DD:0000, the first function of the map segment) is the last function of `sfx.c`.
+
+`tools/execmp.py` compares two EXE files (entry point, stack, image, relocations). `tools/exe.py` loads and un-EXEPACKs an EXE.
+
 ## Conventions
 
 - Each function has a header comment `SSSS:OOOO` (segment:offset as called) and the image offset where useful.
@@ -226,8 +240,8 @@ Things the pilot established:
 
 1. ~~Set up byte-matching~~: done (`tools/verify.sh`, default `CL /AM`).
 2. ~~Reconstruct the game's C modules~~: done, all 294 functions.
-3. The hand-written assembly in segment 0F96 (0x115D3–0x12A0F) is still undocumented. MASM is not part of MSC 4.0, so it can only be checked by inspection or with another assembler.
-4. Link a whole RFTS.EXE from the reconstructed objects plus the MSC 4.0 library, and compare it with the unpacked original.
+3. The hand-written assembly in segment 0F96 (0x115C3–0x12A0F) is still undocumented. MASM is not part of MSC 4.0, so it can only be checked by inspection or with another assembler. `tools/link.sh` uses `src/asm.asm` instead of the stand-in once it exists (assembling it still needs a step there).
+4. ~~Link a whole RFTS.EXE and compare it~~: done, identical after EXEPACK (`tools/link.sh`).
 
 ## A note on rights
 

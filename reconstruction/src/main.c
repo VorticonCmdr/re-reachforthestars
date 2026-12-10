@@ -7,8 +7,33 @@
 
 #include "rfts.h"
 
+/* Globals defined by this module. page_toggle and map_goto only come out right
+ * when the module has defined 16 to 22 global names before them (see
+ * "Module context" in the README).
+ * Which globals the original module defined is not known; these are
+ * ones its own code does not use (defining a global the code uses does
+ * not have the same effect). */
+int     g_1FA0;         /* DGROUP:1FA0 */
+int     g_2956;         /* DGROUP:2956 */
+int     g_pm05;         /* DGROUP:2958 */
+int     g_edit_orig;    /* DGROUP:295A */
+int     g_pm06;         /* DGROUP:295E */
+int     g_sound_on;     /* DGROUP:2998 */
+int     g_pm09;         /* DGROUP:2A06 */
+int     g_pm01;         /* DGROUP:2AB2 */
+int     g_2CF2;         /* DGROUP:2CF2 */
+int     g_pon02;        /* DGROUP:2CF6 */
+int     g_2D6A;         /* DGROUP:2D6A */
+int     g_pon03;        /* DGROUP:2D76 */
+int     g_2D78;         /* DGROUP:2D78 */
+int     g_plan_item;    /* DGROUP:2D7C */
+int     g_col_ships;    /* DGROUP:2D8E */
+int     g_pm03;         /* DGROUP:2D90 */
+
 extern int    g_5802;           /* DGROUP:5802 (newgame.c) */
 extern WINDOW *g_58D6;           /* DGROUP:58D6 Change Param menu (newgame.c) */
+
+static int g_1EE4;              /* DGROUP:1EE4 (_BSS) turns until an unstable star calms down */
 
 char *g_names[5] = {                    /* DGROUP:0350 player names [1..4] */
     "", "Player One          ", "Player Two          ",
@@ -44,29 +69,6 @@ char *g_opttitle[4] = {                 /* DGROUP:041A */
     "Optional Rules", "Victory Conditions", "Production Costs", "Movement Points"
 };
 
-/*
- * Placeholders: page_toggle and map_goto only come out right when the
- * module has defined 16 to 22 more global names before them (see
- * "Module context" in the README). The original module evidently had
- * more communal globals than the code here shows; communals are COMDEF
- * records, so these change nothing in the image.
- */
-int     g_munk0;
-int     g_munk1;
-int     g_munk2;
-int     g_munk3;
-int     g_munk4;
-int     g_munk5;
-int     g_munk6;
-int     g_munk7;
-int     g_munk8;
-int     g_munk9;
-int     g_munk10;
-int     g_munk11;
-int     g_munk12;
-int     g_munk13;
-int     g_munk14;
-int     g_munk15;
 
 /* 0000:0000 */
 main()

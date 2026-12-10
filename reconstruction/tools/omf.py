@@ -247,6 +247,12 @@ def load_symbols(here=None):
     for m in re.finditer(r'^extern[^;]*?\b(\w+)((?:\[[^\]]*\])*);\s*/\*\s*DGROUP:([0-9A-Fa-f]{4})',
                          open(os.path.join(here, 'include', 'rfts.h')).read(), re.M):
         syms[m.group(1)] = (0xDDDD, int(m.group(3), 16))
+    # globals defined in the modules (main.c, newgame.c, globals.c ...)
+    import glob
+    for f in glob.glob(os.path.join(here, 'src', '*.c')):
+        for m in re.finditer(r'^(?:[A-Za-z_][\w ]*?[\s*]+)(g_\w+)(?:\[[^\]]*\])*\s*;\s*/\*\s*DGROUP:([0-9A-Fa-f]{4})',
+                             open(f).read(), re.M):
+            syms.setdefault(m.group(1), (0xDDDD, int(m.group(2), 16)))
     return syms
 
 
@@ -318,6 +324,9 @@ def check_fixups(image, m, seg, base, syms, code_seg):
                 probs.append(f'+{pos:04X} DGROUP: image has {w(pos):04X}')
     for td, b in dbase.items():
         ts = m.segs[td]
+        if ts.cls == 'BSS':             # no contents; all references agreed on b
+            print(f'      {ts.name}: {ts.length} bytes at DGROUP:{b:04X}')
+            continue
         ours = bytearray(ts.data[:ts.length])
         dg = DG_PARA * 16 + b
         theirs = image[dg:dg + len(ours)]
