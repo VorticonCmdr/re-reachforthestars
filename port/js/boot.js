@@ -7,6 +7,7 @@ import { drawMap, ensureVisible, starAtCursor } from './mapview.js';
 import * as win from './win.js';
 import { createShell } from './shell.js';
 import { save_bytes, load_bytes } from './save.js';
+import { enable as enableSound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const dropEl = $('drop'), stageEl = $('stage'), statusEl = $('status');
@@ -111,6 +112,7 @@ function redraw() {
 }
 
 function onKey(e) {
+  enableSound();   // AudioContext needs a user gesture; idempotent after first
   const k = e.key;
   if (shell.routeKey(k)) { e.preventDefault(); return; }  // menus, reports, commands, Enter
   let moved = false;

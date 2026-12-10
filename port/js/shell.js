@@ -19,6 +19,7 @@ import * as colony from './colony.js';
 import { fleets_reindex } from './fleet.js';
 import { gridInit } from './core.js';
 import { turnBegin, turnEnd, runAiPlayer } from './turn.js';
+import * as sound from './sound.js';
 
 // ---- main.c presence helpers (0000:2347 / 0000:23C9) --------------------
 export function player_at(S, p, s) {
@@ -108,9 +109,14 @@ export function createShell(S, scr, requestRedraw) {
       requestRedraw();
     },
     view_refresh: () => requestRedraw(), idle_hook: () => {},
-    buzz: () => {}, sfx_blip: () => {}, sfx_call: () => {}, sfx_steps: () => {},
-    sfx_double_buzz: () => {}, kbd_flush: () => {}, win_focus: () => {},
+    kbd_flush: () => {}, win_focus: () => {},
     col_raise_sys: () => {}, col_raise_fleet: () => {},
+    // PC-speaker sound effects (sfx.c -> sound.js)
+    buzz: (s, n) => sound.buzz(n || 1),
+    sfx_blip: () => sound.sfx_blip(), sfx_call: () => sound.sfx_call(),
+    sfx_steps: () => sound.sfx_steps(), sfx_steps2: () => sound.sfx_steps(),
+    sfx_double_buzz: () => sound.sfx_double_buzz(), sfx_warble: () => sound.sfx_warble(),
+    sfx_growl: () => sound.sfx_growl(), sfx_fanfare: () => sound.sfx_fanfare(),
     sys_hilite: (s, pl) => sysrep.sys_hilite && sysrep.sys_hilite(s, pl),
     map_goto: (s, star, centre) => mapGoto(star, centre),
     star_select: (s, open) => starSelect(open),
@@ -121,9 +127,9 @@ export function createShell(S, scr, requestRedraw) {
     map_draw: () => requestRedraw(),
     map_draw_adv: () => requestRedraw(),
     star_label: (s, x, y, star) => { win.gotoxy(x, y); win.winPuts(S.starnames[star] || ''); },
-    // sounds + cosmetic page ops: no-ops for now
-    sfx_ping: () => {}, sfx_high_ping: () => {}, sfx_zap: () => {}, sfx_steps2: () => {},
-    sfx_warble: () => {}, hook_bold: () => {}, hook_style: () => {}, hook_back: () => {},
+    // sounds (sound.js); cosmetic page/style ops stay no-ops
+    sfx_ping: () => sound.sfx_ping(), sfx_high_ping: () => sound.sfx_high_ping(), sfx_zap: () => sound.sfx_zap(),
+    hook_bold: () => {}, hook_style: () => {}, hook_back: () => {},
     hook_ready: () => {}, hook_hline: () => {}, page_lists: () => {}, page_set: () => {},
     win_raise: (s, w) => { win.winUnlink(w); win.pushWindow(w); win.winSelect(w); },
     win_raise2: (s, w) => { win.winUnlink(w); win.pushWindow(w); win.winSelect(w); },
