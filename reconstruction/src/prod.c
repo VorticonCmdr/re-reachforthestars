@@ -708,7 +708,7 @@ void plan_open()
     g_plan_xtech = str_len("999 ") + g_plan_xrps;
     wdt = 78;
     hgt0 = 20;
-    win_select(g_57FA = g_planwin = win_create(&g_planwin_s, 0, 0, 0, 0, wdt, hgt0, wdt, hgt0, 0, 31, 1,
+    win_select(g_prodwin = g_planwin = win_create(&g_planwin_s, 0, 0, 0, 0, wdt, hgt0, wdt, hgt0, 0, 31, 1,
                                              "Prod Orders", 1, (WINDOW *)-1));
     item_add(g_planwin, 2, hgt0 - 1, "Advice", 0x2100);
     item_add(g_planwin, 9, hgt0 - 1, "Next Planet", 0x2100);
@@ -1341,13 +1341,13 @@ void plan_buttons()
             if (!g_planets[i].planned)
                 fl2 = 0x2000;
         }
-    item_setflags(g_57FA, 3, fl2);
+    item_setflags(g_prodwin, 3, fl2);
     if (n > 1)
         fl2 = 0x2100;
     else
         fl2 = 0x2000;
-    item_setflags(g_57FA, 2, fl2);
-    item_setflags(g_57FA, 1, fl2);
+    item_setflags(g_prodwin, 2, fl2);
+    item_setflags(g_prodwin, 1, fl2);
 }
 
 /* 1420:387E -- a colony dies out */
@@ -1398,7 +1398,7 @@ int pl;
     if (!g_plan_active)
         g_plan_active = 1;
     else
-        win_select(g_57FA);
+        win_select(g_prodwin);
     plan_select(pl);
 }
 
@@ -1447,7 +1447,7 @@ void plan_rphead()
     int row;
 
     win_current(&w);
-    win_select(g_57FA);
+    win_select(g_prodwin);
     sfx_hook_032E(1);
     x = 0x43;
     row = 13;
@@ -1492,7 +1492,7 @@ void plan_rpshow()
             itx += g_plans[i].ind_tech;
         }
     win_current(&wx);
-    win_select(g_57FA);
+    win_select(g_prodwin);
     gotoxy(40, 0);
     win_pad((32 - str_len2(g_starnames[g_planets[g_cur_planet].star])) / 2 + 40);
     win_puts(g_starnames[g_planets[g_cur_planet].star]);
@@ -1501,7 +1501,7 @@ void plan_rpshow()
     x2 = 0x43;
     gotoxy(0x43, rowv++);
     if (g_plans[g_cur_planet].interdicted) {
-        g_planwin->attr = g_5AFA;
+        g_planwin->attr = g_attr_emph;
         win_puts("INTDCT");
         g_planwin->attr = 31;
     } else {
@@ -1568,7 +1568,7 @@ void plan_refresh()
 {
     plan_rphead();
     plan_rpshow();
-    win_drawitems(g_57FA);
+    win_drawitems(g_prodwin);
 }
 
 /* 1420:4061 -- forget which planets have been looked at */

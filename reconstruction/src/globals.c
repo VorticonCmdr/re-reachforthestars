@@ -18,7 +18,7 @@ WINDOW g_vpwin_s;                        /* DGROUP:29D0, 54 bytes */
 WINDOW g_combatwin_s;                    /* DGROUP:2A08, 54 bytes */
 WINDOW g_mapwin_s;                       /* DGROUP:2A3E, 54 bytes */
 EVENT *g_evq;                            /* DGROUP:2A74, 2 bytes */
-unsigned char g_2AAC;                    /* DGROUP:2AAC, 1 bytes */
+unsigned char g_hires;                   /* DGROUP:2AAC, 1 bytes */
 int g_exp_open;                          /* DGROUP:2AAE, 2 bytes */
 ITEM *g_fleetbtn_wd;                     /* DGROUP:2AB0, 2 bytes */
 int g_init_rps;                          /* DGROUP:2AB4, 2 bytes */
@@ -56,7 +56,7 @@ int g_fullmap_open;                      /* DGROUP:2F8A, 2 bytes */
 char *g_savedir;                         /* DGROUP:2F8C, 2 bytes */
 int g_pon08;                             /* DGROUP:2F8E, 2 bytes */
 int g_cur_fleet;                         /* DGROUP:2F90, 2 bytes */
-int g_3192;                              /* DGROUP:3192, 2 bytes */
+int g_attr_mark;                         /* DGROUP:3192, 2 bytes */
 int g_pon05;                             /* DGROUP:31A0, 2 bytes */
 int g_fleetwin_open;                     /* DGROUP:31A2, 2 bytes */
 int g_idle_mk1;                          /* DGROUP:31A4, 2 bytes */
@@ -68,7 +68,7 @@ int g_idle_mk2;                          /* DGROUP:31E4, 2 bytes */
 WINDOW *g_fullmap;                       /* DGROUP:31E6, 2 bytes */
 int g_plan_edit;                         /* DGROUP:31E8, 2 bytes */
 int g_map_lines;                         /* DGROUP:31EA, 2 bytes */
-int g_31EC;                              /* DGROUP:31EC, 2 bytes */
+int g_page1_on;                          /* DGROUP:31EC, 2 bytes */
 int g_pm08;                              /* DGROUP:31EE, 2 bytes */
 int g_idle_mk3;                          /* DGROUP:31F0, 2 bytes */
 int g_syscol[10];                        /* DGROUP:31F2, 20 bytes */
@@ -80,7 +80,7 @@ int g_enemy_rows;                        /* DGROUP:3290, 2 bytes */
 int g_idle_mk4;                          /* DGROUP:3294, 2 bytes */
 unsigned char g_mono;                    /* DGROUP:3296, 1 bytes */
 int g_idle_trn;                          /* DGROUP:3298, 2 bytes */
-int g_32D0;                              /* DGROUP:32D0, 2 bytes */
+int g_xinc;                              /* DGROUP:32D0, 2 bytes */
 WINDOW *g_syswin;                        /* DGROUP:32D2, 2 bytes */
 int g_show_fleets;                       /* DGROUP:32D4, 2 bytes */
 PLAN g_plans[108];                       /* DGROUP:32D6, 4536 bytes */
@@ -113,9 +113,9 @@ WINDOW *g_quitmenu;                      /* DGROUP:50FE, 2 bytes */
 WINDOW *g_winlist2;                      /* DGROUP:5100, 2 bytes */
 WINDOW g_expwin_s;                       /* DGROUP:5104, 54 bytes */
 WINDOW *g_statmenu;                      /* DGROUP:513A, 2 bytes */
-int g_513C;                              /* DGROUP:513C, 2 bytes */
+int g_fullcuratt;                        /* DGROUP:513C, 2 bytes */
 WINDOW *g_taskwin;                       /* DGROUP:513E, 2 bytes */
-int g_5140;                              /* DGROUP:5140, 2 bytes */
+int g_attr_alert;                        /* DGROUP:5140, 2 bytes */
 int g_map_drawn;                         /* DGROUP:5142, 2 bytes */
 RECT g_plan_rect;                        /* DGROUP:5144, 8 bytes */
 int g_shiptype;                          /* DGROUP:514C, 2 bytes */
@@ -126,7 +126,7 @@ int g_exp_top;                           /* DGROUP:57BE, 2 bytes */
 WINDOW g_filemenu_s;                     /* DGROUP:57C0, 54 bytes */
 int g_page;                              /* DGROUP:57F6, 2 bytes */
 int g_plan_val;                          /* DGROUP:57F8, 2 bytes */
-WINDOW *g_57FA;                          /* DGROUP:57FA, 2 bytes */
+WINDOW *g_prodwin;                       /* DGROUP:57FA, 2 bytes */
 int g_pon16;                             /* DGROUP:57FC, 2 bytes */
 int g_avail;                             /* DGROUP:57FE, 2 bytes */
 unsigned char g_video_flags;             /* DGROUP:5804, 1 bytes */
@@ -147,7 +147,7 @@ int g_attr_hi;                           /* DGROUP:58D4, 2 bytes */
 int g_nav_up;                            /* DGROUP:58D8, 2 bytes */
 int g_resume_player;                     /* DGROUP:58DC, 2 bytes */
 int g_starfleet[54][5];                  /* DGROUP:58DE, 540 bytes */
-int g_5AFA;                              /* DGROUP:5AFA, 2 bytes */
+int g_attr_emph;                         /* DGROUP:5AFA, 2 bytes */
 int g_twinkle_on;                        /* DGROUP:5AFC, 2 bytes */
 int g_cur_star;                          /* DGROUP:5AFE, 2 bytes */
 char *g_curdir;                          /* DGROUP:5B00, 2 bytes */
@@ -160,8 +160,8 @@ int g_task_open;                         /* DGROUP:5B4C, 2 bytes */
 int g_pon01;                             /* DGROUP:5B4E, 2 bytes */
 int g_idle_sct;                          /* DGROUP:5B50, 2 bytes */
 int g_pon15;                             /* DGROUP:5B52, 2 bytes */
-int g_5B56;                              /* DGROUP:5B56, 2 bytes */
-int g_5B58;                              /* DGROUP:5B58, 2 bytes */
+int g_scr_top;                           /* DGROUP:5B56, 2 bytes */
+int g_scr_left;                          /* DGROUP:5B58, 2 bytes */
 int g_scr_rows;                          /* DGROUP:5B5A, 2 bytes */
 int g_scr_cols;                          /* DGROUP:5B5C, 2 bytes */
 RECT g_scr;                              /* DGROUP:5B5E, 8 bytes */

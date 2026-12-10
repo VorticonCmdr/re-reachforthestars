@@ -14,7 +14,7 @@
  * ones its own code does not use (defining a global the code uses does
  * not have the same effect). */
 int     g_early_attacker; /* DGROUP:1FA0 */
-int     g_2956;         /* DGROUP:2956 */
+int     g_focus_ch;         /* DGROUP:2956 */
 int     g_pm05;         /* DGROUP:2958 */
 int     g_edit_orig;    /* DGROUP:295A */
 int     g_pm06;         /* DGROUP:295E */
@@ -25,7 +25,7 @@ int     g_edit_val;     /* DGROUP:2CF2 */
 int     g_pon02;        /* DGROUP:2CF6 */
 int     g_speed_transports; /* DGROUP:2D6A */
 int     g_pon03;        /* DGROUP:2D76 */
-int     g_2D78;         /* DGROUP:2D78 */
+int     g_attr_btn;         /* DGROUP:2D78 */
 int     g_plan_item;    /* DGROUP:2D7C */
 int     g_col_ships;    /* DGROUP:2D8E */
 int     g_pm03;         /* DGROUP:2D90 */
@@ -335,7 +335,7 @@ void turn_begin()
     page_lists(0);
     page_set(0);
     win_select(g_mapwin);
-    if (g_card != 1 && g_card != 3 || g_2AAC) {
+    if (g_card != 1 && g_card != 3 || g_hires) {
         gotoxy(66, g_scr_rows - 1);
         g_mapwin->attr = 15;
         sprintf(g_tmp, "Turn %3d", g_turn);
@@ -523,7 +523,7 @@ void human_turn()
             case 1:
                 win_current(&wx);
                 keyv = evx.key;
-                if (keyv == 0x144 && (g_plan_shown || g_31EC)) {
+                if (keyv == 0x144 && (g_plan_shown || g_page1_on)) {
                     page_toggle();
                     break;
                 }
@@ -604,7 +604,7 @@ int k;
     else if (g_curwin == g_cmdbar)
         cmd_key(k);
     else if (g_winlist == g_curwin) {
-        if (g_winlist == g_planwin || g_winlist == g_57FA)
+        if (g_winlist == g_planwin || g_winlist == g_prodwin)
             g_players[g_cur_player].may_produce = plan_button(k);
         else if (g_winlist == g_fleetwin)
             fleet_command(k);
@@ -748,7 +748,7 @@ void reports_close()
 {
     int u1, u2, u3, u4;                 /* unused */
 
-    if (g_31EC) {
+    if (g_page1_on) {
         page_lists(1);
         page_set(1);
     }
@@ -1074,14 +1074,14 @@ void turn_end()
             fleet_add(4, 4, 0, 0, 1, 0, 0, 0, 1);
         } else if (g_turn == 6) {
             g_players[1].rps += 14;
-            if (g_5A5E > 0) {
-                g_fleets[g_5A5E].owner = 0;
-                g_5A5E = 0;
+            if (g_starfleet[38][2] > 0) {
+                g_fleets[g_starfleet[38][2]].owner = 0;
+                g_starfleet[38][2] = 0;
             }
         } else if (g_turn == 8)
-            if (g_5A36 > 0) {
-                g_fleets[g_5A36].owner = 0;
-                g_5A36 = 0;
+            if (g_starfleet[34][2] > 0) {
+                g_fleets[g_starfleet[34][2]].owner = 0;
+                g_starfleet[34][2] = 0;
             }
     combat_space();
     for (g_cur_player = 1; g_cur_player < 5; g_cur_player++)

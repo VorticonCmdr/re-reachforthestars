@@ -79,7 +79,7 @@ void colonise()
     char *title0;
     int totalp;
 
-    if ((g_card == 1 || g_card == 3) && !g_2AAC && g_syswin_open)
+    if ((g_card == 1 || g_card == 3) && !g_hires && g_syswin_open)
         win_raise2(g_syswin);
     if (g_phase == 0)
         title0 = "Colonise Planets";
@@ -173,7 +173,7 @@ void colonise()
             }
     }
     win_free(g_colwin);
-    if ((g_card == 1 || g_card == 3) && !g_2AAC && g_fleetwin_open)
+    if ((g_card == 1 || g_card == 3) && !g_hires && g_fleetwin_open)
         win_raise2(g_fleetwin);
 }
 

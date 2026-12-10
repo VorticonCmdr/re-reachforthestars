@@ -10,35 +10,35 @@
 /* 09B7:0007 -- text attributes for the display adapter */
 void colors_init()
 {
-    if (g_card == 1 && !g_2AAC || g_card == 3 && g_2AAC == 1) {
+    if (g_card == 1 && !g_hires || g_card == 3 && g_hires == 1) {
         g_attr_dim = 3;
-        g_5140 = 0x31;
+        g_attr_alert = 0x31;
         g_attr_hi = 2;
         g_attr_lo = 3;
-        g_2D78 = 0x32;
-        g_5AFA = 0x1e;
-        g_3192 = 0x1e;
-        g_0368 = 1;
+        g_attr_btn = 0x32;
+        g_attr_emph = 0x1e;
+        g_attr_mark = 0x1e;
+        g_starattr[2] = 1;
     } else {
         g_attr_dim = 1;
-        g_5140 = 0x4f;
+        g_attr_alert = 0x4f;
         g_attr_hi = 0xf;
         g_attr_lo = 7;
-        g_2D78 = 0x4f;
-        g_5AFA = 0x1e;
-        g_3192 = 0x1e;
-        g_0368 = 0xe;
+        g_attr_btn = 0x4f;
+        g_attr_emph = 0x1e;
+        g_attr_mark = 0x1e;
+        g_starattr[2] = 0xe;
     }
-    if (g_card == 2 || g_card == 1 && g_2AAC == 1) {
+    if (g_card == 2 || g_card == 1 && g_hires == 1) {
         g_attr_dim = 0xd;
         g_attr_lo = 0xd;
-        g_2D78 = 0x80;
-        g_5AFA = 0x80;
+        g_attr_btn = 0x80;
+        g_attr_emph = 0x80;
     }
     if (g_mono == 1) {
-        g_3192 = 0x80;
-        g_5AFA = 0x80;
-        g_2D78 = 0x80;
+        g_attr_mark = 0x80;
+        g_attr_emph = 0x80;
+        g_attr_btn = 0x80;
         if (g_card == 0 || g_card == 5 || g_card == 6)
             g_attr_dim = 0x80;
     }
@@ -62,7 +62,7 @@ void game_setup()
     speeds_init();
     g_savebase = strdup("        ");
     g_have_savename = 0;
-    g_31EC = 0;
+    g_page1_on = 0;
     row = g_scr_rows - 1;
 
     w = str_len("Restore Game..");
@@ -145,7 +145,7 @@ void view_init()
     RECT r2p;
     int dy, dx;
 
-    rect_set(&r10, g_5B58, g_5B56, g_scr_cols, g_scr_rows);
+    rect_set(&r10, g_scr_left, g_scr_top, g_scr_cols, g_scr_rows);
     rect_set(&r2p, g_scr.left, g_scr.top, g_scr.right, g_scr.bottom);
     dx = r10.right - r10.left;
     dy = r10.bottom - r10.top;

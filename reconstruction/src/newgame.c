@@ -15,7 +15,7 @@
  * ones its own code does not use (defining a global the code uses does
  * not have the same effect). */
 int     g_typed_len;    /* DGROUP:2D92 */
-int     g_2D96;         /* DGROUP:2D96 */
+int     g_yinc;         /* DGROUP:2D96 */
 int     g_plan_max;     /* DGROUP:2D98 */
 int     g_tasksel;      /* DGROUP:2DA8 */
 int     g_pon06;        /* DGROUP:2DAC */
@@ -103,8 +103,8 @@ WINDOW *g_pmenu;        /* DGROUP:58D6 Change Param menu */
 int     g_nextpl;       /* DGROUP:58DA next free planet slot */
 WINDOW *g_selwin;       /* DGROUP:5B04 Player Select */
 int     g_5B08;                 /* DGROUP:5B08 set by the set-up screen */
-int     g_295C;                 /* DGROUP:295C CGA palette byte saved by pcx_show */
-int     g_5102;                 /* DGROUP:5102 screen columns saved by pcx_show */
+int     g_hr_sv;                /* DGROUP:295C g_hires saved by pcx_show, restored by pcx_done */
+int     g_col_sv;               /* DGROUP:5102 screen columns saved by pcx_show */
 
 
 /* 0720:0001 -- resets stars, players, planets, fleets and the map grid
@@ -150,8 +150,8 @@ void game_new()
         g_planets[i0].orig_owner = 0;
         g_planets[i0].star = -1;
     }
-    g_2E5A = 0;
-    g_2E60 = 0;
+    g_xeno[0].on = 0;
+    g_xeno[1].on = 0;
     fleets_init();
     ai_init();
     for (i0 = 0; i0 < 34; i0++)
@@ -379,7 +379,7 @@ void setup_screen()
         win_select(g_mapwin);
         plan_open();
         fleet_init();
-        g_31EC = 0;
+        g_page1_on = 0;
         g_fullmap_1page = 0;
     }
 }
@@ -1130,10 +1130,10 @@ void pcx_show()
 
     g_card_saved = g_card;
     g_card = g_pcx_mode[g_card_saved];
-    g_5102 = g_scr_cols;
+    g_col_sv = g_scr_cols;
     if (g_card == 1) {
-        g_295C = g_2AAC;
-        g_2AAC = 0;
+        g_hr_sv = g_hires;
+        g_hires = 0;
         g_scr_cols = 40;
     }
     colors_init();
@@ -1171,11 +1171,11 @@ void pcx_done()
 {
     g_card = g_card_saved;
     if (g_card == 1 || g_card == 3)
-        g_2AAC = g_295C;
+        g_hires = g_hr_sv;
     g_flags_0F5C &= ~1;
     video_mode(g_card);
     scr_init();
-    g_scr_cols = g_5102;
+    g_scr_cols = g_col_sv;
     colors_init();
     scr_page(0);
     buf_free();

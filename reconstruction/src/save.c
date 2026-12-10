@@ -312,7 +312,7 @@ void config_load()
     else if (ver != 0xa02)
         printf("Setup file created by incompatible version of RFTS");
     else if (read(fd, &g_card, 1) != -1
-             && read(fd, &g_2AAC, 1) != -1
+             && read(fd, &g_hires, 1) != -1
              && read(fd, &g_mono, 1) != -1
              && read(fd, &g_video_flags, 1) != -1
              && read(fd, &g_sound_on, 2) != -1

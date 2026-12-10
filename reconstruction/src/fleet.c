@@ -429,7 +429,7 @@ void view_refresh()
     win_current(&w);
     if (g_fleetwin_open) {
         g_ftop = 0;
-        g_514C = -1;
+        g_shiptype = -1;
         fleet_list_draw();
     } else {
         g_tasksel = -1;
@@ -962,7 +962,7 @@ int row, col, state, dest, fleet, s1, s0, s2, s3, s4, s5, enemy, wide;
     skip0 = 0;
     if (enemy) {
         attr = g_fleetwin->attr;
-        g_fleetwin->attr = g_5AFA;
+        g_fleetwin->attr = g_attr_emph;
         gotoxy(col, row);
         win_puts("Enemy        ");
         if (wide)

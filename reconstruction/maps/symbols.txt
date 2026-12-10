@@ -422,8 +422,8 @@ DDDD:58D6  g_pmenu
 DDDD:58DA  g_nextpl
 DDDD:5B04  g_selwin
 DDDD:5B08  g_5B08
-DDDD:295C  g_295C
-DDDD:5102  g_5102
+DDDD:295C  g_hr_sv
+DDDD:5102  g_col_sv
 0000:01ED  menu_run
 0000:0000  main
 12A1:02F6  sfx_hook_02F6

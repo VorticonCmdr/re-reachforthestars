@@ -18,8 +18,8 @@ int *px, *py, *ppage, w, h;
         *py = (g_scr.bottom - h - g_scr.top - 2) / 2;
     } else {
         *ppage = 0;
-        *px = (g_scr_cols - w - g_5B58 - 2) / 2;
-        *py = (g_scr_rows - h - g_5B56 - 2) / 2;
+        *px = (g_scr_cols - w - g_scr_left - 2) / 2;
+        *py = (g_scr_rows - h - g_scr_top - 2) / 2;
     }
 }
 
@@ -28,7 +28,7 @@ void status_turn()
 {
     int a;
 
-    if ((g_card == 1 || g_card == 3) && (!g_2AAC || g_fullmap_1page)) {
+    if ((g_card == 1 || g_card == 3) && (!g_hires || g_fullmap_1page)) {
         if (!g_plan_shown && g_planwin->shown) {
             g_planwin->shown = 0;
             win_unlink(g_planwin);
@@ -36,7 +36,7 @@ void status_turn()
         }
         page_lists(1);
         page_set(1);
-        g_31EC = 1;
+        g_page1_on = 1;
         win_select(g_cmdbar);
         gotoxy(0x42, g_scr_rows - 1);
         a = g_cmdbar->attr;
@@ -56,7 +56,7 @@ void pages_restore()
             page_set(0);
             g_curwin = g_winlist;
         }
-        g_31EC = 0;
+        g_page1_on = 0;
     }
 }
 
@@ -578,13 +578,13 @@ void fullmap_open()
     if (!g_fullmap_open) {
         h2 = 23;
         wp = 68;
-        if ((g_card == 1 || g_card == 3) && !g_2AAC) {
+        if ((g_card == 1 || g_card == 3) && !g_hires) {
             page_lists(0);
             page_set(0);
             g_fullmap_1page = 1;
             g_card_saved = g_card;
             g_card = 1;
-            g_2AAC = 1;
+            g_hires = 1;
             colors_init();
             video_mode(g_card);
             scr_init();
@@ -633,7 +633,7 @@ void fullmap_close()
         if (g_fullmap_1page) {
             cursor_hide(g_cursor_row, g_cursor_col);
             g_fullmap_1page = 0;
-            g_2AAC = 0;
+            g_hires = 0;
             g_card = g_card_saved;
             colors_init();
             video_mode(g_card);

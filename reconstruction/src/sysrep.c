@@ -31,7 +31,7 @@ int star;
             afterv = g_fleetwin;
         else
             afterv = (WINDOW *)-1;
-        if ((g_card == 1 || g_card == 3) && !g_2AAC || g_fullmap_1page) {
+        if ((g_card == 1 || g_card == 3) && !g_hires || g_fullmap_1page) {
             xp = 0;
             yp = 11;
         } else {
@@ -259,7 +259,7 @@ int planet, x, y;
             r.top = y + 2;
             r.right = g_syscol[k + 1] + x;
             r.bottom = r.top + 8;
-            rect_attr(&r, g_3192);
+            rect_attr(&r, g_attr_mark);
         }
 }
 
@@ -280,7 +280,7 @@ int planet;
             r.right = g_syscol[k + 1];
             r.bottom = r.top + 8;
             rect_attr(&r, attr2 = g_stars[g_cur_star].first_planet + k == planet
-                                    ? g_5AFA : 31);
+                                    ? g_attr_emph : 31);
         }
         win_select(olds);
     }

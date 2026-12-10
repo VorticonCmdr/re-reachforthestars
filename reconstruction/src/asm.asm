@@ -27,11 +27,11 @@ UTIL_TEXT	ends
 _DATA	segment word public 'DATA'
 
 	extrn	__psp:word
-	extrn	_g_2956:byte
-	extrn	_g_2AAC:byte
-	extrn	_g_2D96:word
+	extrn	_g_focus_ch:byte
+	extrn	_g_hires:byte
+	extrn	_g_yinc:word
 	extrn	_g_mono:byte
-	extrn	_g_32D0:word
+	extrn	_g_xinc:word
 	extrn	_g_44D2:word
 	extrn	_g_video_flags:byte
 	extrn	_g_card:byte
@@ -422,7 +422,7 @@ _gotoxy	proc	far
 	mul	cx
 	shl	bx, 1
 	add	ax, bx
-	cmp	byte ptr _g_2AAC, 1
+	cmp	byte ptr _g_hires, 1
 	je	L1CF8
 	add	ax, bx
 	jmp	short L1CF8
@@ -446,7 +446,7 @@ L1CE6:
 	mov	bx, dx
 	mul	cx
 	add	ax, bx
-	cmp	byte ptr _g_2AAC, 1
+	cmp	byte ptr _g_hires, 1
 	je	L1CF8
 	add	ax, bx
 L1CF8:
@@ -489,7 +489,7 @@ _win_putc	proc	far
 	call	put_cell
 L1D3C:
 	inc	word ptr [bx+26h]
-	mov	ax, word ptr _g_32D0
+	mov	ax, word ptr _g_xinc
 	add	word ptr [bx+2Ah], ax
 	pop	di
 	pop	si
@@ -522,7 +522,7 @@ _win_putca	proc	far
 	call	put_cell
 L1D7C:
 	inc	word ptr [bx+26h]
-	mov	ax, word ptr _g_32D0
+	mov	ax, word ptr _g_xinc
 	add	word ptr [bx+2Ah], ax
 	pop	di
 	pop	si
@@ -573,13 +573,13 @@ L1DC2:
 	mov	cx, word ptr [bx+2Ah]
 	cmp	cx, word ptr [si+6]
 	jae	L1DEF
-	add	cx, word ptr _g_32D0
+	add	cx, word ptr _g_xinc
 	cmp	cx, word ptr [si+2]
 	jbe	L1DEF
 	mov	cx, word ptr [bx+28h]
 	cmp	cx, word ptr [si+4]
 	jae	L1DEF
-	add	cx, word ptr _g_2D96
+	add	cx, word ptr _g_yinc
 	cmp	cx, word ptr [si]
 	jbe	L1DEF
 L1DED:
@@ -640,14 +640,14 @@ L1E52:
 	push	di
 	push	dx
 	call	put_cell
-	mov	dx, word ptr _g_32D0
+	mov	dx, word ptr _g_xinc
 	add	word ptr [bx+2Ah], dx
 	pop	dx
 	pop	di
 	pop	si
 	loop	L1E52
 	add	si, dx
-	mov	ax, word ptr _g_2D96
+	mov	ax, word ptr _g_yinc
 	add	word ptr [bx+28h], ax
 	pop	cx
 	pop	word ptr [bx+2Ah]
@@ -667,7 +667,7 @@ frame_top	proc	near
 	mov	al, 0C9h
 	cmp	word ptr _g_page, 1
 	jne	L1E99
-	cmp	byte ptr _g_2956, 0DCh
+	cmp	byte ptr _g_focus_ch, 0DCh
 	jne	L1E99
 	test	byte ptr [bx+1Eh], 10h
 	je	L1E99
@@ -692,7 +692,7 @@ L1EAE:
 	mov	al, 0BFh
 	cmp	word ptr _g_page, 1
 	jne	L1ECA
-	mov	al, byte ptr _g_2956
+	mov	al, byte ptr _g_focus_ch
 L1ECA:
 	call	put_cell
 	inc	word ptr [bx+2Ah]
@@ -716,7 +716,7 @@ L1EE4:
 	mov	al, 0BFh
 	cmp	word ptr _g_page, 1
 	jne	L1EFC
-	mov	al, byte ptr _g_2956
+	mov	al, byte ptr _g_focus_ch
 L1EFC:
 	cmp	word ptr [bx+2Ah], cx
 	jae	L1F09
@@ -727,7 +727,7 @@ L1F09:
 	mov	al, 0BBh
 	cmp	word ptr _g_page, 1
 	jne	L1F21
-	cmp	byte ptr _g_2956, 0DCh
+	cmp	byte ptr _g_focus_ch, 0DCh
 	jne	L1F21
 	test	byte ptr [bx+1Eh], 10h
 	je	L1F21
@@ -840,9 +840,9 @@ L1FC4:
 	mov	ax, word ptr [bx+2]
 	mov	word ptr [bx+2Ah], ax
 	mov	ax, word ptr [bx]
-	sub	ax, word ptr _g_2D96
+	sub	ax, word ptr _g_yinc
 	jae	L1FF7
-	add	ax, word ptr _g_2D96
+	add	ax, word ptr _g_yinc
 	dec	di
 L1FF7:
 	mov	word ptr [bx+28h], ax
@@ -853,12 +853,12 @@ L1FFE:
 	push	cx
 	push	di
 	call	cell_restore
-	mov	ax, word ptr _g_32D0
+	mov	ax, word ptr _g_xinc
 	add	word ptr [bx+2Ah], ax
 	pop	di
 	pop	cx
 	loop	L1FFE
-	mov	ax, word ptr _g_2D96
+	mov	ax, word ptr _g_yinc
 	add	word ptr [bx+28h], ax
 	pop	cx
 	pop	word ptr [bx+2Ah]
@@ -894,13 +894,13 @@ L2046:
 	mov	cx, word ptr [bx+2Ah]
 	cmp	cx, word ptr [si+6]
 	jae	L2072
-	add	cx, word ptr _g_32D0
+	add	cx, word ptr _g_xinc
 	cmp	cx, word ptr [si+2]
 	jbe	L2072
 	mov	cx, word ptr [bx+28h]
 	cmp	cx, word ptr [si+4]
 	jae	L2072
-	add	cx, word ptr _g_2D96
+	add	cx, word ptr _g_yinc
 	cmp	cx, word ptr [si]
 	jbe	L2072
 L2071:
@@ -919,13 +919,13 @@ L207F:
 	mov	cx, word ptr [bx+2Ah]
 	cmp	cx, word ptr [si+6]
 	jae	L2077
-	add	cx, word ptr _g_32D0
+	add	cx, word ptr _g_xinc
 	cmp	cx, word ptr [si+2]
 	jbe	L2077
 	mov	cx, word ptr [bx+28h]
 	cmp	cx, word ptr [si+4]
 	jae	L2077
-	add	cx, word ptr _g_2D96
+	add	cx, word ptr _g_yinc
 	cmp	cx, word ptr [si]
 	jbe	L2077
 	xor	cx, cx
@@ -973,7 +973,7 @@ L20F7:
 L2103:
 	cmp	word ptr _g_page, 1
 	jne	L2119
-	cmp	byte ptr _g_2956, 0DCh
+	cmp	byte ptr _g_focus_ch, 0DCh
 	jne	L2119
 	test	byte ptr [si+1Eh], 10h
 	je	L2119
@@ -1031,7 +1031,7 @@ L216C:
 	mov	al, 0BFh
 	cmp	word ptr _g_page, 1
 	jne	L2183
-	mov	al, byte ptr _g_2956
+	mov	al, byte ptr _g_focus_ch
 L2183:
 	jmp	L20E9
 cell_restore	endp
@@ -1099,14 +1099,14 @@ L21F1:
 	pop	di
 	pop	si
 L21FF:
-	mov	ax, word ptr _g_32D0
+	mov	ax, word ptr _g_xinc
 	add	word ptr [bx+2Ah], ax
 	cmp	word ptr [bx+2Ah], cx
 	jb	L21E0
 	mov	ax, word ptr [bx]
 	sub	word ptr [bx+28h], ax
 	pop	word ptr [bx+2Ah]
-	mov	ax, word ptr _g_2D96
+	mov	ax, word ptr _g_yinc
 	add	word ptr [bx+28h], ax
 	mov	ax, word ptr [di+4]
 	add	ax, word ptr [bx+20h]
@@ -1371,7 +1371,7 @@ L23FD:
 	mov	si, offset DGROUP:crtc_cga_gc
 L2410:
 	mov	ax, 3F1Eh
-	cmp	byte ptr _g_2AAC, 1
+	cmp	byte ptr _g_hires, 1
 	je	L241D
 	mov	ax, 102Ah
 L241D:
@@ -1410,7 +1410,7 @@ L2458:
 	mov	al, 3
 	out	dx, al
 	add	dx, 4
-	cmp	byte ptr _g_2AAC, 1
+	cmp	byte ptr _g_hires, 1
 	je	L2476
 	mov	al, 10h
 	out	dx, al
@@ -1644,7 +1644,7 @@ L25DD:
 	push	ds
 	push	es
 	push	ax
-	cmp	byte ptr _g_2AAC, 1
+	cmp	byte ptr _g_hires, 1
 	jne	L2657
 	push	cx
 	les	di, dword ptr cell_ptr
@@ -1961,7 +1961,7 @@ L2838:
 	push	ax
 	push	bx
 	push	cx
-	cmp	byte ptr _g_2AAC, 1
+	cmp	byte ptr _g_hires, 1
 	jne	L28BE
 	push	bp
 	mov	dl, al
@@ -2316,7 +2316,7 @@ cell_addr	proc	near
 	mul	cx
 	shl	bx, 1
 	add	ax, bx
-	cmp	byte ptr _g_2AAC, 1
+	cmp	byte ptr _g_hires, 1
 	je	L2ACD
 	add	ax, bx
 	jmp	short L2ACD
@@ -2346,7 +2346,7 @@ L2ABB:
 	mov	bx, dx
 	mul	cx
 	add	ax, bx
-	cmp	byte ptr _g_2AAC, 1
+	cmp	byte ptr _g_hires, 1
 	je	L2ACD
 	add	ax, bx
 L2ACD:
@@ -2387,7 +2387,7 @@ _video_mode	proc	far
 	cmp	dl, 3
 	je	L2B35
 	mov	al, 4
-	cmp	byte ptr _g_2AAC, 0
+	cmp	byte ptr _g_hires, 0
 	je	L2B17
 	mov	al, 6
 L2B17:
@@ -2410,7 +2410,7 @@ L2B1A:
 	ret
 L2B35:
 	mov	al, 9
-	cmp	byte ptr _g_2AAC, 0
+	cmp	byte ptr _g_hires, 0
 	je	L2B17
 	inc	al
 	jmp	short L2B17

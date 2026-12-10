@@ -491,7 +491,7 @@ int y, x;
     WINDOW *saved;
     register int attr;
 
-    attr = g_2AAC == 1 ? 0x80 : 0x70;
+    attr = g_hires == 1 ? 0x80 : 0x70;
     win_current(&saved);
     win_select(g_mapwin);
     if ((dxs = x - g_map_x0) < 0)
@@ -526,7 +526,7 @@ int y, x;
         gotoxy(x * 2, y);
         win_getcell(&ch, &at0);
         if (at0 < 16)
-            g_513C = at0;
+            g_fullcuratt = at0;
         win_putca(ch, attr);
     }
     win_select(saved);
@@ -564,7 +564,7 @@ int y, x;
         win_select(g_fullmap);
         gotoxy(x * 2, y);
         win_getcell(&ch0, &ats);
-        win_putca(ch0, ats > 15 && g_513C ? g_513C : ats);
+        win_putca(ch0, ats > 15 && g_fullcuratt ? g_fullcuratt : ats);
     }
     win_select(savedv);
 }

@@ -706,7 +706,7 @@ void fleet_modal()
             case 1:
                 win_current(&w);
                 keys = ev.key;
-                if (keys == 0x144 && g_31EC)
+                if (keys == 0x144 && g_page1_on)
                     page_toggle();
                 else if (keys == 0x2d)
                     win_cycle();
@@ -1047,7 +1047,7 @@ int fl, pl;
     item_add(w, 0, 1, "Cancel", 0x2100);
     if (!win_dialog(w, win_nop, 0)) {
         win_free(w);
-        win_select(w = win_create(&win2, 10, 10, 0, 0, 19, 1, 19, 1, 0, g_5140, 1, "", 0,
+        win_select(w = win_create(&win2, 10, 10, 0, 0, 19, 1, 19, 1, 0, g_attr_alert, 1, "", 0,
                                   (WINDOW *)-1));
         gotoxy(1, 0);
         win_puts(msg);

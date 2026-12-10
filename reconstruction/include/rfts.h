@@ -160,16 +160,16 @@ extern WINDOW *g_winlist;           /* DGROUP:587A */
 extern WINDOW *g_winlist1;          /* DGROUP:5B70 */
 extern WINDOW *g_winlist2;          /* DGROUP:5100 */
 extern int g_page;                  /* DGROUP:57F6 display page 0/1 */
-extern int g_32D0;                  /* DGROUP:32D0 */
-extern int g_2D96;                  /* DGROUP:2D96 */
+extern int g_xinc;                      /* DGROUP:32D0 column step of the window drawing code */
+extern int g_yinc;                      /* DGROUP:2D96 row step (set to 1 by win_select) */
 extern unsigned char g_card;        /* DGROUP:5076 display: 0..4, 2 = Hercules */
-extern unsigned char g_2AAC;        /* DGROUP:2AAC */
+extern unsigned char g_hires;           /* DGROUP:2AAC RFTS.INI byte 3: 80 columns on CGA/Tandy */
 extern int g_scr_cols;              /* DGROUP:5B5C 40/80/90 */
 extern int g_scr_rows;              /* DGROUP:5B5A 24/25 */
-extern int g_5B56;                  /* DGROUP:5B56 */
-extern int g_5B58;                  /* DGROUP:5B58 */
+extern int g_scr_top;                   /* DGROUP:5B56 screen origin, always 0 */
+extern int g_scr_left;                  /* DGROUP:5B58 screen origin, always 0 */
 extern RECT g_scr;                  /* DGROUP:5B5E */
-extern int g_2956;                  /* DGROUP:2956 */
+extern int g_focus_ch;                  /* DGROUP:2956 title-bar fill of the active window (page 1) */
 extern char *g_hgcbuf;              /* DGROUP:44D0 */
 extern WINDOW g_filewin;            /* DGROUP:31AC "Choose File" dialog */
 extern int g_attr_hi;               /* DGROUP:58D4 */
@@ -177,7 +177,7 @@ extern int g_attr_lo;               /* DGROUP:3288 */
 extern char g_tmp[];                /* DGROUP:5B0A scratch for sprintf */
 extern EVENT *g_evq;                /* DGROUP:2A74 pending events */
 extern unsigned char g_mono;            /* DGROUP:3296 */
-extern int g_2D78;                  /* DGROUP:2D78 */
+extern int g_attr_btn;                  /* DGROUP:2D78 attribute of a highlighted button (page 0) */
 
 /* ================================================================
  * Game state (DGROUP). Field names starting with _ are not
@@ -297,22 +297,21 @@ extern int    g_map_rows;               /* DGROUP:44CA hexes shown down */
 extern int    g_map_lines;              /* DGROUP:31EA */
 extern int    g_twinkle_frame[];        /* DGROUP:44D8 per star: index % 3 */
 extern int    g_attr_dim;               /* DGROUP:44D4 attribute */
-extern int    g_5140;                   /* DGROUP:5140 attribute */
+extern int    g_attr_alert;             /* DGROUP:5140 bombardment message window (white on red) */
 extern char  *g_savebase;               /* DGROUP:31E2 */
 extern int    g_have_savename;          /* DGROUP:1662 */
-extern int    g_31EC;                   /* DGROUP:31EC */
+extern int    g_page1_on;               /* DGROUP:31EC reports are on page 1: F10 switches pages */
 extern int    g_map_y0;                 /* DGROUP:5084 map row shown at the top */
 extern int    g_map_x0;                 /* DGROUP:5086 map column shown at the left */
 extern int    g_starglyph[][3];         /* DGROUP:036E by spectral class, 3 frames */
 extern int    g_starattr[];             /* DGROUP:0364 by spectral class */
-#define g_0368  g_starattr[2]           /* DGROUP:0368 */
 extern int    g_cellch[];               /* DGROUP:2E6A characters under the marks */
 extern int    g_cellattr[];             /* DGROUP:2E7A their attributes */
 extern int    g_drawn_x0;               /* DGROUP:2F88 */
 extern int    g_drawn_y0;               /* DGROUP:2F86 */
 extern int    g_map_drawn;              /* DGROUP:5142 */
 extern int    g_curattr[];              /* DGROUP:507A attributes under the cursor */
-extern int    g_513C;                   /* DGROUP:513C same, in the full map */
+extern int    g_fullcuratt;                   /* DGROUP:513C same, in the full map */
 extern int    g_fullmap_open;           /* DGROUP:2F8A full map shown */
 extern WINDOW *g_fullmap;               /* DGROUP:31E6 full map window */
 extern WINDOW g_fullmap_s;              /* DGROUP:588A */
@@ -365,16 +364,12 @@ typedef struct mark {           /* 6 bytes: highlighted map cell */
     int  y, x, on;
 } MARK;
 extern MARK   g_xeno[];                 /* DGROUP:2E56 the two xenophobe fleets, saved */
-#define g_2E5A  g_xeno[0].on    /* DGROUP:2E5A */
-#define g_2E60  g_xeno[1].on    /* DGROUP:2E60 */
 extern int    g_costs[];                /* DGROUP:2F48 production costs, saved (31 words) */
 extern int    g_turn;                   /* DGROUP:587E */
 extern int    g_init_rps;               /* DGROUP:2AB4 */
 extern int    g_game_len;               /* DGROUP:03F8 */
 extern int    g_prod_turn;              /* DGROUP:5B78 */
 extern int    g_ovw_check;              /* DGROUP:587C */
-#define g_5A36  g_starfleet[34][2]      /* DGROUP:5A36 tutorial: fleet removed on turn 8 */
-#define g_5A5E  g_starfleet[38][2]      /* DGROUP:5A5E tutorial: fleet removed on turn 6 */
 extern int    g_resume_player;          /* DGROUP:58DC */
 extern unsigned char g_video_flags;     /* DGROUP:5804 */
 extern int    g_twinkle_on;             /* DGROUP:5AFC */
@@ -384,7 +379,7 @@ extern int    g_syswin_open;            /* DGROUP:328A */
 extern WINDOW *g_syswin;                /* DGROUP:32D2 star-system report */
 extern WINDOW g_syswin_s;               /* DGROUP:2DAE */
 extern int    g_syscol[];               /* DGROUP:31F2 column x of each planet */
-extern int    g_3192;                   /* DGROUP:3192 attribute */
+extern int    g_attr_mark;              /* DGROUP:3192 selected planet column in Prod Orders */
 extern int    g_fullmap_1page;          /* DGROUP:583E */
 extern int    g_starclass[];            /* DGROUP:099C spectral class per star */
 extern char  *g_specnames[];            /* DGROUP:035A */
@@ -398,13 +393,12 @@ extern int    g_fleetwin_open;          /* DGROUP:31A2 */
 extern RECT   g_editrect;               /* DGROUP:2D9C field being edited */
 extern int    g_typed_len;              /* DGROUP:2D92 */
 extern int    g_shiptype;               /* DGROUP:514C column: 0 dest, 1-6 ships */
-#define g_514C  g_shiptype
 extern int    g_editing;                /* DGROUP:50F8 */
 extern int    g_edit_orig;              /* DGROUP:295A */
 extern int    g_avail;                  /* DGROUP:57FE */
 extern int    g_enemy_rows;             /* DGROUP:3290 */
 extern int    g_cur_planet;             /* DGROUP:2DA4 */
-extern int    g_5AFA;                   /* DGROUP:5AFA */
+extern int    g_attr_emph;              /* DGROUP:5AFA "Enemy", "INTDCT", highlighted planet */
 extern int    g_idle_trn;               /* DGROUP:3298 */
 extern int    g_idle_mk1;               /* DGROUP:31A4 */
 extern int    g_idle_mk2;               /* DGROUP:31E4 */
@@ -595,7 +589,7 @@ void plan_unmark();     /* 1420:4061 */
 void plan_refresh();     /* 1420:4040 */
 void win_raise();       /* 0F96:0A63 */
 extern WINDOW g_planwin_s;              /* DGROUP:2AB8 the Prod Orders window */
-extern WINDOW *g_57FA;                  /* DGROUP:57FA */
+extern WINDOW *g_prodwin;               /* DGROUP:57FA the Prod Orders window again (set with g_planwin) */
 extern int    g_plan_xtech;             /* DGROUP:5B7A */
 extern int    g_plan_edit;              /* DGROUP:31E8 a number is being typed */
 extern int    g_plan_item;              /* DGROUP:2D7C field 1..17 */

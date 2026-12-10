@@ -26,20 +26,20 @@ void win_init()
         g_hgcbuf = malloc(0x700);
         hgc_font(g_hgcbuf);
     }
-    g_5B58 = 0;
-    if ((g_card == 1 || g_card == 3) && g_2AAC == 0)
+    g_scr_left = 0;
+    if ((g_card == 1 || g_card == 3) && g_hires == 0)
         g_scr_cols = 40;
     else if (g_card == 2)
         g_scr_cols = 90;
     else
         g_scr_cols = 80;
-    g_5B56 = 0;
+    g_scr_top = 0;
     g_scr_rows = g_card == 2 ? 24 : 25;
     g_scr.left = 0;
     g_scr.right = 80;
     g_scr.top = 0;
     g_scr.bottom = 25;
-    g_2956 = (g_card == 0 || g_card > 4) ? 0xbf : 0xdc;
+    g_focus_ch = (g_card == 0 || g_card > 4) ? 0xbf : 0xdc;
     win_create(&g_filewin, 0, 0, 0, 0, 0x13, 0x10, 0x13, 0x10, 0, 0x1f, 1,
                "Choose File", 0, -1);
     gotoxy(1, 0);
@@ -162,8 +162,8 @@ WINDOW *w;
      * byte "and al,7". An if with an empty body reproduces it. */
     if ((w->flags & 7) == 1)
         ;
-    g_32D0 = 1;
-    g_2D96 = 1;
+    g_xinc = 1;
+    g_yinc = 1;
 }
 
 /* 0F96:03EE */
@@ -788,7 +788,7 @@ int on;
     }
     if (it->flags & ITEM_BUTTON) {
         if (on)
-            g_curwin->attr = (g_page && !g_mono) ? 0x4f : g_2D78;
+            g_curwin->attr = (g_page && !g_mono) ? 0x4f : g_attr_btn;
         else
             g_curwin->attr = g_page ? 0xf : g_attr_hi;
     } else

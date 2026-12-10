@@ -538,7 +538,7 @@ Once explored, a star stays explored, so its planets' maximum figures remain vis
 
 - the class;
 - the owner as "(n)" or "(*)" if unowned. The owner is shown only when the player has an owned planet or a fleet recorded at the star (`player_at`, main.c); otherwise the field is blank;
-- three figures: maximum population (`pop_max`) under "Pop", maximum industry (`ind_max`) under "Ind", and planet environment (`planet_env`) rounded down to a multiple of 5 under the heading "Soc". (uncertain: "Soc" appears to be a mislabel. By the production code, this figure is the planet environment, not the social environment `soc_env`.)
+- three figures: maximum population (`pop_max`) under "Pop", maximum industry (`ind_max`) under "Ind", and planet environment (`planet_env`) rounded down to a multiple of 5 under the heading "Soc". Like the other two columns this is the planet's potential: each turn the social environment `soc_env` moves by `rnd(5)` towards `planet_env` (`planet_turn`), so `planet_env` is the level the social environment will settle at. (Seen in the running game: Sabik planet 1 with Env 52/75 is listed as 90 40 75.)
 
 Unlike the star-system report, this report shows the maximum population and industry **unrounded**, even for stars where the player has no presence.
 
@@ -566,7 +566,7 @@ RFTS.INI is written by SETUP.EXE and read at start-up by `config_load` (save.c).
 |---|---|---|
 | 0 | 2 | version, must be 0x0A02 (bytes 02 0A) |
 | 2 | 1 | display card: 0 EGA, 1 CGA, 2 Hercules, 3 Tandy, 4 CGA-type through the BIOS, 5/6 text with loaded font (6 = 350 lines), 7 EGA mode 10h (asm.asm notes) |
-| 3 | 1 | high-resolution flag (`g_2AAC`; CGA 640-wide mode per asm.asm) |
+| 3 | 1 | high-resolution flag (`g_hires`; CGA 640-wide mode per asm.asm) |
 | 4 | 1 | monochrome flag (`g_mono`; 1 turns all highlight colours into inverse/blink attributes) |
 | 5 | 1 | video flags (`g_video_flags`): bit 1 composite monitor; bits 0 and 2 are other display options (uncertain: bit 0 seems to control waiting for vertical retrace, bit 2 possibly "Alternate CGA Colors") |
 | 6 | 2 | sound on |
@@ -680,6 +680,7 @@ The first time a planet is looked at in a turn, its order record is reset and th
   - In Standard, `pop` is the current population capped at the maximum population. In Advanced it is the current population, uncapped.
   - Under Advanced, the industry-tech level *L* (0..3, with 3 counting as 4) adds `L × RP / 4`. So the four levels give +0 %, +25 %, +50 % and +100 %.
   - `plan_init`. The RP summary recomputes the same figure as "GPP" in `plan_rpshow`.
+  - Checked in the running game (standard rules, turn 1, Sabik planet 1: Pop 50/90, Ind 15/40, Env 52/75): 15 × 52 / 16 + 2 × 50 = 48 + 100 = 148, the GPP shown.
 - **Cost multiplier.** Under Advanced, a conquered planet has a cost multiplier of 2 for most items (the items marked "mult" in the table below); every other planet has 1. In the Standard game the multiplier is always 1. `plan_init`
 - **Interdiction.** A planet is *interdicted* if either:
   - another player has a fleet at its star containing transports or Mark 1–4 warships (scouts alone do not count), or
@@ -1102,7 +1103,7 @@ The buttons do the following (`fleet_command`):
 - **Cancel** cancels all orders given at this star in this window and closes it (`fleets_cancel`): every ordered task force here goes back into the primary idle one. **Done** closes the window (withdrawal only).
 - **Next Plt** selects the next planet at the star owned by another player, and enters its number as the destination (planet attack only).
 
-  (Uncertain/bug: the wrap-around test lets the search look at the planet just past the star's last one, which belongs to another star. If that planet has an owner other than the current player, its number is "typed" instead.)
+  (Bug: the wrap-around test is `first_planet + nplanets < g_cur_planet` where `<=` was meant, so the search also looks at the planet just past the star's last one, which belongs to the next star. If that planet has an owner other than the current player, its number within *its* star is "typed", which selects the planet with that number at the current star. `fleet_key`, fleet.c)
 - **Attack** goes through the task forces ordered against planets. Those aimed at the same planet are combined into one task force, which is set back to idle at the star. Then, for each targeted planet, it calls either `bombard_ask` (when the planet's defence is below 1) or `planet_attack` (combat.c).
 
 #### Keys in the window
@@ -1183,7 +1184,7 @@ The **AutoExp** command and the "Automatic explorer move" option send scouts out
 - **Fleet markers.** Each of a star's four corner characters can be replaced by a player's marker (white glyphs 0xC4–0xC7): player 1 top-left, player 2 top-right, player 3 bottom-right, player 4 bottom-left (`star_draw`, `star_mark`, map.c).
 
   During a human player's turn, markers are shown only at stars where that player has a task force (including ordered ones) or owns a planet. There, the markers of all players present are shown (`map_draw`, `map_draw_adv` with the display flag set by `turn_begin`, main.c; `player_at2`, main.c).
-- **Star names** are written beside the stars. A name is left out if it would run into text already on the screen (`star_label`, map.c). With Advanced Rules, names of stars out of range are dimmed.
+- **Star names** are written beside the stars in every game, standard or advanced (seen in a standard game). A name is left out if it would run into text already on the screen (`star_label`, map.c). With Advanced Rules, names of stars out of range are dimmed.
 
   (Uncertain: the full redraw that writes names, `map_draw_adv`, is used for every scroll in both rule sets, while `map_draw` without Advanced Rules redraws only the stars. So names appear in the standard game too.)
 - **Star twinkle**: while the game waits (`delay`, win.c), `idle_hook` (map.c) advances one star at a time to its next animation frame, cycling 0 → 1 → 2. It changes only characters that still show the expected glyph, so markers and the cursor are left alone. It runs only when the flag read from RFTS.INI (written by SETUP) is set (`config_load`, save.c). Initially star *i* is in frame *i* mod 3 (`view_init`, setup.c).
