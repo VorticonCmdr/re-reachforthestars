@@ -21,6 +21,7 @@ Contents:
 4. [Fleets, the map and movement](#fleets-the-map-and-movement): hex coordinates and distances, task forces, speed, range, the Task Force Control window, movement, exploration, map display
 5. [Combat, invasion and bombardment](#combat-invasion-and-bombardment): space battles, planet attacks, bombardment, invasion
 6. [The computer players](#the-computer-players): when the computer moves, level differences, grudges, plans, production, exploration, fleet orders, attacks, retreat
+7. [Appendix: the shipped README files and the code](#appendix-the-shipped-readme-files-and-the-code): every statement of README.DOC checked against the code
 
 
 ## The galaxy and a new game
@@ -568,7 +569,7 @@ RFTS.INI is written by SETUP.EXE and read at start-up by `config_load` (save.c).
 | 2 | 1 | display card: 0 EGA, 1 CGA, 2 Hercules, 3 Tandy, 4 CGA-type through the BIOS, 5/6 text with loaded font (6 = 350 lines), 7 EGA mode 10h (asm.asm notes) |
 | 3 | 1 | high-resolution flag (`g_hires`; CGA 640-wide mode per asm.asm) |
 | 4 | 1 | monochrome flag (`g_mono`; 1 turns all highlight colours into inverse/blink attributes) |
-| 5 | 1 | video flags (`g_video_flags`): bit 1 composite monitor; bits 0 and 2 are other display options (uncertain: bit 0 seems to control waiting for vertical retrace, bit 2 possibly "Alternate CGA Colors") |
+| 5 | 1 | video flags (`g_video_flags`), the three Setup items README.DOC describes: bit 0 set = do *not* wait for vertical retrace when switching screens (Setup's "Switch screens during vertical retrace", stored inverted); bit 1 "Composite Video Monitor" (composite CRTC tables); bit 2 "Alternate CGA Colors" (sets bit 2 of the CGA mode register, port 3D8h). See [The shipped README files](#appendix-the-shipped-readme-files-and-the-code) |
 | 6 | 2 | sound on |
 | 8 | 2 | star-twinkle animation on the map (`g_twinkle_on`, tested in `idle_hook`, map.c) |
 | 10 | 2 | length L of the following string, including its terminating NUL |
@@ -1825,4 +1826,20 @@ Humans can use the same routines:
 A human player therefore has a computer record too, and `ai_turn` also runs after a human ends production (`human_turn`, main.c). In these routines a human counts as "level > 0" and as "not a computer". The grudge update does nothing for a human, and a human never retreats automatically. (uncertain: because `ai_turn` runs for humans, a human's simulated decision can apparently set or hold the early-attack marker and so delay the computer players' first attacks.)
 
 A human player who is no longer in the game (no planet owned, no planet of which he is the original owner, no fleet) is turned into a Beginner (`turn_begin`, main.c; see [Order of play](#order-of-play-within-a-turn-hot-seat)).
+
+## Appendix: the shipped README files and the code
+
+The v3.01 release carries a short README.DOC (shown in three screens by README.BAT as README1–3.DOC) with corrections and additions to the printed manual. The manual itself is not part of the files examined here, so it is only known through what README.DOC says about it. Every statement of README.DOC, checked against the code:
+
+| README.DOC says | The code | Verdict |
+|---|---|---|
+| Setup has three extra items: "Switch screens during vertical retrace" (normally on; turn off for LCD or other non-raster screens), "Composite Video Monitor", "Alternate CGA Colors" (CGA only) | RFTS.INI byte 5 (`g_video_flags`). Bit 0 *skips* the wait for vertical retrace (port 3DAh bit 3) before the mode register is written when screens are switched, so the Setup item is stored inverted; the shipped RFTS.INI has it on (bit 0 clear). Bit 1 loads the composite CRTC tables (`crtc_cga_gc`, `crtc_cga_tc`, `crtc_tdy_gc`, `crtc_tdy_tc`) instead of the normal ones. Bit 2 sets bit 2 of the mode register (port 3D8h), which on a CGA selects the other 320-mode palette. All in asm.asm (`video_mode` and the CRTC loaders). | Correct; bit 0 is inverted |
+| The tutorial (manual page 8) says the Task Force Control window shows distances in hexes; it does not, but the Task Force report under Status does | `fleet_row` prints the distance only when called with its "wide" flag, which only `task_draw` (the Task Force Report) does. See [The Task Force Control window](#fleets-the-map-and-movement). | Correct: the manual is wrong |
+| When the Full Map opens, the Task Force and Star System windows are behind it; PLUS and MINUS bring other windows to the front, DEL closes the Full Map | In `human_turn` (main.c): "-" moves the focus to the next window (`win_cycle`), "+" and "=" bring the focused window to the front (`win_raise2`; not the map or command bar, which buzz), Del closes the focused window (`win_del`). | Correct |
+| RFTS runs in 256 KB but it is a tight fit; with too little memory the message is "Program too big for memory" | The game contains no such message: it is DOS's own loader error ("Program too big to fit in memory"). On a Tandy (display card 3) `mem_claim` (asm.asm) enlarges the program's memory block to all free memory when the machine has at most 256 KB. | Correct, but the message is DOS's |
+| If RFTS is close to the limit it loads without displaying the title screen | `pcx_load` (asm.asm) asks DOS for memory for the picture (INT 21h function 48h); if that or the file fails, `pcx_show` (newgame.c) skips the picture and only waits (`title_wait`). | Correct |
+| Tandy owners with 256 KB using the 16-colour mode may have to reboot after a game | Not examined (a hardware state on exit). | — |
+| On 320-mode CGA screens some reports take the whole screen; F10 switches back to the original screen | F10 (key 0x144) calls `page_toggle` only while the production window is shown on the other page or the reports are on page 1 (`g_plan_shown`, `g_page1_on`; `human_turn`, main.c). | Correct |
+| On any keyboard "=" has the effect of "+" | `human_turn` treats "+" and "=" alike. | Correct |
+| When attacking several planets at one star, use New TF to form separate attack forces; Next Planet cycles through the possible destinations, or the planet number can be typed | `fleet_key` (fleet.c), phase 5. Next Plt has an off-by-one in its wrap-around test and can pick a planet number from the next star (see [The Task Force Control window](#fleets-the-map-and-movement)). | Correct, with a bug |
 
