@@ -53,6 +53,17 @@ export function drawMap(scr, S, view) {
     for (let k = 0; k < name.length; k++) putCell(cx + 2 + k, cy, name.charCodeAt(k), nameAttr);
   }
 
+  // xenophobes (Xenophobes option), when active: a bright marker block.
+  // A xenophobe's .x is the column axis and .y the row axis (see turn.js).
+  if (S.xeno) for (let i = 0; i < 2; i++) {
+    const X = S.xeno[i];
+    if (X && X.on) {
+      const c = cellOf(S, X.y, X.x);
+      putCell(c.cx, c.cy, 0x0f, 0x0d); putCell(c.cx + 1, c.cy, 0x0f, 0x0d);
+      putCell(c.cx, c.cy + 1, 0x0f, 0x0d); putCell(c.cx + 1, c.cy + 1, 0x0f, 0x0d);
+    }
+  }
+
   // selection box around the 2x2 block under the cursor
   const { cx, cy } = cellOf(S, S.cursor_row, S.cursor_col);
   putCell(cx - 1, cy - 1, 0xda, 0x0f);

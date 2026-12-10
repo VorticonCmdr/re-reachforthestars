@@ -10,7 +10,8 @@
 // Player type: g_players[].level == 3 is the human (byte-18 bits 6-7 == 0xc0),
 // 0..2 are the three computer tiers. (See PORTING.md.)
 
-import { fleets_move, stars_update_seen, fleet_add } from './fleet.js';
+import { fleets_move, stars_update_seen, fleet_add, star_dir, hex_step } from './fleet.js';
+import { starDist } from './core.js';
 import { fleets_merge } from './fleetui.js';
 import { planet_turn, plan_endturn, planet_kill } from './prod.js';
 import { combat_space, combat_planets } from './combat.js';
@@ -120,6 +121,51 @@ export function vp_vary(S) {
             }
 }
 
+// ---- xenophobes (main.c xeno_turn / xeno_move, Xenophobes option) ----------
+// NOTE the deliberate axis swap: a xenophobe's .x is the 34-column axis and .y
+// the 23-row axis (opposite of a STAR), and g_grid is [x][y] == [col][row].
+// The original passes the xenophobe to star_dist/star_dir, which expect a
+// star's {x=row, y=col}; that (quirk and all) is preserved verbatim.
+function ensureXeno(S) {
+  if (!S.xeno) S.xeno = [{ y: 0, x: 0, on: 0 }, { y: 0, x: 0, on: 0 }];
+}
+export function xeno_move(S, i) {
+  const rnd = (n) => S.rng.rnd(n);
+  const X = S.xeno[i];
+  const here = S.grid[X.x][X.y];
+  let hi_score = 0, dest = rnd(54) - 1;
+  for (let sp = 0; sp < 54; sp++) {
+    if (sp === here) continue;
+    let score = rnd(5) - T(starDist(S, X, S.stars[sp]) / 3) + 2;
+    const st = S.stars[sp];
+    if (st.nplanets > 0)
+      for (let plv = st.first_planet; plv < st.first_planet + st.nplanets; plv++)
+        if (S.planets[plv].owner > 0) { score += 2; }
+    for (let j = 0; j < 2; j++)
+      if (st.x === S.xeno[j].y && st.y === S.xeno[j].x && X.on) score = 0;
+    if (score > hi_score) { hi_score = score; dest = sp; }
+  }
+  for (let k = 0, moved = 0; k < 12 && !moved; k++) {
+    hex_step(S, X, star_dir(S, X, S.stars[dest]));
+    if (S.grid[X.x][X.y] > -1 && S.grid[X.x][X.y] < 54) moved = 1;
+  }
+  hook(S, 'map_draw', 0, 0);
+}
+export function xeno_turn(S) {
+  ensureXeno(S);
+  const rnd = (n) => S.rng.rnd(n);
+  for (let i = 0; i < 2; i++) {
+    const X = S.xeno[i];
+    if (X.on) {
+      if (rnd(100) < 15) X.on = 0;
+      else if (S.grid[X.x][X.y] <= -1 || S.grid[X.x][X.y] >= 54 || rnd(10) > 6) xeno_move(S, i);
+    } else if (rnd(100) < 15) {
+      X.on = 1; X.y = rnd(23) - 1; X.x = rnd(34) - 1;
+    }
+  }
+  hook(S, 'map_draw', 0, 0);
+}
+
 // ---- turn_end (main.c 0000:...) : resolve the whole turn --------------------
 export async function turnEnd(S) {
   const opt = S.options;
@@ -154,7 +200,7 @@ export async function turnEnd(S) {
   S.show_fleets = 0;
   S.cur_player = 0;
   if (opt[1]) novas(S);
-  if (opt[3]) hook(S, 'xeno_turn');     // xenophobes (rare option) via hook
+  if (opt[3]) xeno_turn(S);             // xenophobes (Xenophobes option)
 
   for (let i = 0; i < 108; i++) {
     const P = S.planets[i];
