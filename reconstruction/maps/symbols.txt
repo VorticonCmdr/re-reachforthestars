@@ -177,6 +177,7 @@
 0F96:1583  file_choose
 0F96:2964  dir_list
 DDDD:18D6  _iob       ; C runtime FILE table (stderr = &_iob[2])
+DDDD:1A6A  _psp       ; C runtime: segment of the PSP (asm part of 0F96 reads it)
 043D:000A  fleets_init
 043D:006A  fleet_add
 043D:0163  fleet_new

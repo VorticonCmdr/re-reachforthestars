@@ -47,6 +47,19 @@ The MSC 4.0 distribution (8 × 360K disks, files dated 1986-06-27; LINK 3.51, EX
 
 - **Compiler flags confirmed by recompiling: `CL /AM /J`.** Medium model, `char` unsigned by default (`/J`), default optimisation. MSC 4.0 run under emu2 with these flags reproduces all 294 game functions byte for byte, all references and data segments included: segments 0000, 030E, 03C5, 043D, 0720, 09B7, 0A4C, 0F96 (C part), 12A1, 12DD, 1420, 1828, 1A7C and 1BFD. Floating point uses the 8087 emulator (`FIxRQQ` fixups). See `reconstruction/`.
 
+## Assembler for the hand-written part of segment 0F96 (2026-12-10)
+
+Which assembler built the asm part (image 0x115C3–0x12A0F) is not known: the object file did not ship, and the linked code carries no signature. Its fixups are in ascending order, as an assembler writes them (MSC writes descending ones). There are three short jumps followed by a `nop` (`EB xx 90`), the padding MASM up to 5.1 leaves after a forward `jmp` not marked `SHORT`. Those are byte matches, not decoded instructions, so they hint at MASM rather than prove it.
+
+Installed in `compiler/` (git-ignored, like MSC 4.0), from WinWorld's disk images:
+
+| Folder | Version | Notes |
+|---|---|---|
+| `compiler/masm50` | MASM 5.00 (1987-07-31) | 2 disks |
+| `compiler/masm51` | MASM 5.10 (1988-02-01) | disks 1–4 (DOS); disk 5, the OS/2 tools, in `masm51/OS2` |
+
+Both run under emu2 (`EMU2_DRIVE_C=compiler/masm51 emu2 MASM.EXE 'T.ASM,T.OBJ;'`). For a test file they give identical code, including that `EB 04 90` padding. MASM 4.0 (1985) would be the third candidate by date.
+
 ## Open questions / next steps
 
 - [ ] Confirm in Ghidra by matching the startup code (`_astart`, `_cinit`) and library routines against MSC 4.0.

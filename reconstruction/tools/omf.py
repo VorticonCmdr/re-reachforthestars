@@ -304,6 +304,11 @@ def check_fixups(image, m, seg, base, syms, code_seg):
             for d, v in want:
                 if w(pos + d) != v:
                     probs.append(f'+{pos:04X} {name}: image has {w(pos + d):04X}, expected {v:04X}')
+        elif tm == 0 and not f['seg_rel'] and m.segs[td].cls == 'CODE' and loc == 1:
+            # self-relative (MASM: near call or jump to a label in this segment)
+            v = (add - (pos + 2)) & 0xFFFF
+            if w(pos) != v:
+                probs.append(f'+{pos:04X} {m.segs[td].name}+{add:X} (relative): image has {w(pos):04X}, expected {v:04X}')
         elif tm == 0:
             ts = m.segs[td]
             if ts.cls == 'CODE':
@@ -336,6 +341,8 @@ def check_fixups(image, m, seg, base, syms, code_seg):
             v = None
             if f['tm'] == 0 and f['td'] in dbase and loc in (1, 5):
                 v = dbase[f['td']] + add
+            elif f['tm'] == 0 and m.segs[f['td']] is seg and loc in (1, 5):
+                v = (base - code_seg * 16 + add) & 0xFFFF   # near pointer into this code
             elif f['tm'] == 2 and loc in (1, 5):
                 t = lookup(syms, m.externs[f['td']])
                 if t and t[0] == 0xDDDD:

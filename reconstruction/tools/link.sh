@@ -5,9 +5,9 @@
 # compare that with game/RFTS.EXE byte for byte.
 #
 # win.c is compiled with /NT UTIL_TEXT so that it shares one
-# code segment with the assembly part (frame 0F96 in the original). Until
-# that assembly is reconstructed, build/link/asm.obj is the stand-in made by
-# tools/asmblob.py from the original bytes. globals.c (tools/commons.py)
+# code segment with the assembly part (frame 0F96 in the original), which is
+# src/asm.asm, assembled with MASM 5.1 (tools/masm.sh). Without it,
+# tools/asmblob.py makes a stand-in object from the original bytes. globals.c (tools/commons.py)
 # must come last, and the objects get the link names of maps/linknames.txt.
 set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -20,7 +20,8 @@ MODS="main sysrep colony fleet newgame setup ai win asm sfx map prod combat repo
 mkdir -p "$B"
 for m in $MODS; do
   case $m in
-    asm) [ -f "$HERE/src/asm.asm" ] || python3 -I "$HERE/tools/asmblob.py" "$B/asm.obj" ;;
+    asm) if [ -f "$HERE/src/asm.asm" ]; then OUT=build/link "$HERE/tools/masm.sh" asm | { grep -v "^ *[0-9]* *Bytes symbol space" || true; }
+         else python3 -I "$HERE/tools/asmblob.py" "$B/asm.obj"; fi ;;
     win) OUT=build/link MSCFLAGS="/NT UTIL_TEXT" "$HERE/tools/mscc.sh" $m ;;
     *) OUT=build/link "$HERE/tools/mscc.sh" $m ;;
   esac
