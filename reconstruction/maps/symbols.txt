@@ -167,3 +167,10 @@
 0F96:0181  win_create
 0F96:22AF  scr_init
 1BFD:0C9D  hgc_font
+0F96:11E6  item_flash
+0F96:1308  item_hilite
+0F96:1558  point_eq
+0F96:124B  item_next
+0F96:1477  ev_push
+0F96:14EC  ev_get
+0F96:0AFF  win_dialog

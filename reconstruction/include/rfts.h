@@ -12,11 +12,31 @@
 typedef struct item {            /* menu item / field in a window, 16 bytes */
     int  y;                     /* +00 */
     int  x;                     /* +02 */
-    int  _04;
-    int  flags;                 /* +06 0x200 tick, 0x1000 dot, 0x800 arrow */
-    int  _08, _0a, _0c;
+    char *label;                /* +04 */
+    unsigned flags;             /* +06 see ITEM_*; low 7 bits: cursor column in text */
+    int  value;                 /* +08 number, or char * for 0x400 items */
+    int  min;                   /* +0A */
+    int  max;                   /* +0C */
     struct item *next;          /* +0E */
 } ITEM;
+
+/* ITEM.flags bits, as far as known */
+#define ITEM_NOLIMITS   0x0080  /* number field shown without (min-max) */
+#define ITEM_BRIGHT     0x0100
+#define ITEM_TICK       0x0200  /* marker: check mark (0xFB) */
+#define ITEM_TEXT       0x0400  /* label left of x, string value at x */
+#define ITEM_ARROW      0x0800  /* marker: 0x09 */
+#define ITEM_DOT        0x1000  /* marker: 0xFA */
+#define ITEM_BUTTON     0x2000  /* selectable, drawn highlighted */
+#define ITEM_NUMBER     0x4000  /* numeric field with min/max */
+#define ITEM_OFF        0x8000  /* set while not highlighted */
+
+typedef struct event {          /* 8 bytes, queued at g_evq */
+    int  type;                  /* +00 1 = key */
+    int  _02;
+    int  key;                   /* +04 */
+    struct event *next;         /* +06 */
+} EVENT;
 
 typedef struct point {
     int y, x;
@@ -38,7 +58,7 @@ typedef struct window {         /* 0x36 bytes */
     int  _1c;
     int  flags;                 /* +1E bit 0 page, bits 0-2 type, 0x10 highlight */
     int  border;                /* +20 border width (0/1) */
-    int  _22;
+    int  btnmode;               /* +22 navigate buttons (1) or fields (0) */
     int  row;                   /* +24 cursor */
     int  col;                   /* +26 */
     int  _28;
@@ -67,6 +87,13 @@ void win_highlight();   /* 0F96:05B8 */
 void win_select();      /* 0F96:03C7 */
 void win_current();     /* 0F96:03EE */
 void item_draw();       /* 0F96:0865 */
+void item_mark();       /* 0F96:07EB */
+void item_hilite();     /* 0F96:1308  (ITEM *it, int on) */
+void item_next();       /* 0F96:124B */
+void item_clamp();      /* 0F96:11AA */
+void win_drawitems();   /* 0F96:0A15 */
+int  win_getkey();      /* 0F96:0CE5 */
+int  str_len2();        /* 0F96:1C40 */
 void page_lists();      /* 0F96:0A9D */
 void page_set();        /* 0F96:0ACE */
 void win_nop();         /* 0F96:0CD7 */
@@ -96,6 +123,7 @@ void idle_hook();       /* 12DD:05C1 */
 
 /* ---- sfx.c (segment 12A1) */
 void buzz();            /* 12A1:0366  (int n) */
+void sfx_trill();       /* 12A1:00CA */
 
 /* ---- globals (DGROUP) */
 extern unsigned char g_flags_0F5C;  /* DGROUP:0F5C, bit 1 skips the title pause */
@@ -118,3 +146,9 @@ extern RECT g_scr;                  /* DGROUP:5B5E */
 extern int g_2956;                  /* DGROUP:2956 */
 extern char *g_hgcbuf;              /* DGROUP:44D0 */
 extern WINDOW g_filewin;            /* DGROUP:31AC "Choose File" dialog */
+extern int g_attr_hi;               /* DGROUP:58D4 */
+extern int g_attr_lo;               /* DGROUP:3288 */
+extern char g_tmp[];                /* DGROUP:5B0A scratch for sprintf */
+extern EVENT *g_evq;                /* DGROUP:2A74 pending events */
+extern unsigned char g_3296;        /* DGROUP:3296 */
+extern int g_2D78;                  /* DGROUP:2D78 */
