@@ -30,7 +30,7 @@ export function mountOverview({ stageEl, app }) {
     ['Toolchain', 'Built with Microsoft C 4.0 (1986), then compressed with Microsoft EXEPACK.'],
     ['Graphics', 'Three title screens, one per video card. Each PCX is twice the height of the screen; the lower half holds leftover off-screen memory.'],
     ['Glyphs', 'Most of the game screen is drawn with text characters: 124 custom glyphs (0x80–0xFB) in 8×8 and 8×14 versions. Most are halves of 16-pixel sprites.'],
-    ['Sound', '12 PC speaker effects in code segment 12A1, plus 12 empty “silent” hooks that the game still calls.'],
+    ['Sound', '12 PC speaker effects in code segment 12A1, plus 11 empty “silent” hooks that the game still calls.'],
     ['Map', 'A built-in 54-star galaxy with spectral classes and 35 debris hexes. The planet odds per class favour yellow G stars.'],
   ];
 

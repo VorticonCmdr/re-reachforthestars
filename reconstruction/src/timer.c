@@ -1,0 +1,41 @@
+/*
+ * timer.c -- tick-based delay and tone, part of the shared utility
+ * segment 0F96 (only these two functions are reconstructed so far).
+ *
+ * delay  0F96:1BBD  (image 0x1151D)
+ * tone   0F96:1C08  (image 0x11568)
+ *
+ * Status: FUNCTIONAL, not byte-verified.
+ */
+
+#include "rfts.h"
+
+/* 0F96:1BBD -- busy-wait n BIOS ticks (1/18.2 s). While waiting it
+ * keeps calling a background routine when g_idle_hook_on is set
+ * (12DD:05C1; probably star twinkle or another animation). */
+void delay(n)
+long n;
+{
+    long dur;               /* [bp-8]: the code copies n into a local first */
+    long end;               /* [bp-4] */
+
+    dur = n;
+    end = bios_ticks() + dur;
+    while (bios_ticks() < end) {
+        if (g_idle_hook_on)
+            idle_hook();
+    }
+}
+
+/* 0F96:1C08 -- play freq Hz for n ticks. With sound off, the speaker
+ * stays silent but the wait still happens, so game timing is the same. */
+void tone(freq, n)
+int freq;
+long n;
+{
+    spk_freq(freq);
+    if (g_sound_on)
+        spk_on();
+    delay(n);
+    spk_off();
+}

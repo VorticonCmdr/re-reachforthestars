@@ -9,3 +9,4 @@ The original game files go in `game/`. They are git-ignored and are never modifi
 - [compiler.md](compiler.md): toolchain identification (Microsoft C 4.0 + EXEPACK)
 - [assets.md](assets.md): every asset format and where it lives in the binaries
 - [viewer.md](viewer.md): the browser-based asset viewer (`npm run dev`)
+- [../reconstruction/README.md](../reconstruction/README.md): source reconstruction of RFTS.EXE (MSC 4.0 primer, segment map, pilot module)

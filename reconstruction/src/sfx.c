@@ -1,0 +1,158 @@
+/*
+ * sfx.c -- PC speaker sound effects
+ *
+ * Reconstructed from RFTS.EXE v3.01, code segment 12A1
+ * (unpacked image 0x12A10-0x12DCF, 0x3C0 bytes).
+ *
+ * Status: FUNCTIONAL. Every statement was transcribed from the
+ * disassembly, and the local-variable sizes match the __chkstk
+ * arguments. NOT byte-verified: no MSC 4.0 compiler is available to
+ * prove that this source compiles to the identical bytes.
+ *
+ * Style: K&R C, as MSC 4.0 accepted it. Names are ours; the original
+ * symbols were not shipped. Every function carries its address.
+ */
+
+#include "rfts.h"
+
+/* 12A1:0000 -- wait on the title screen for ~6 s (108 ticks) or until
+ * an input event arrives, unless bit 1 of g_flags_0F5C is set. */
+void title_wait()
+{
+    long end;               /* [bp-4] */
+    char ev[4];             /* [bp-8], filled by poll_event */
+
+    if (g_flags_0F5C & 2)
+        return;
+    end = bios_ticks() + 108L;
+    while (bios_ticks() < end) {
+        if (poll_event(ev))
+            break;
+    }
+}
+
+/* 12A1:0048 -- "double warble" (1 call site) */
+void sfx_warble()
+{
+    tone(440, 1L);
+    tone(220, 1L);
+    tone(440, 1L);
+    tone(220, 1L);
+}
+
+/* 12A1:009B -- "turn fanfare", called from the turn-counter display */
+void sfx_fanfare()
+{
+    tone(440, 6L);
+    tone(586, 18L);
+}
+
+/* 12A1:00CA -- "high trill" */
+void sfx_trill()
+{
+    tone(3000, 1L);
+    tone(2000, 1L);
+    tone(3000, 1L);
+}
+
+/* 12A1:010B -- "falling growl".
+ * The compiler evaluates i*i first, then multiplies by 15 with
+ * (x<<4)-x, so the source was most likely written i*i*15. */
+void sfx_growl()
+{
+    int i;                  /* [bp-2] */
+
+    for (i = 0; i < 10; i++)
+        tone((int)(1305480L / (long)(i * i * 15 + 7913)), (long)(i / 2 + 1));
+}
+
+/* 12A1:0161 -- "two-note call" */
+void sfx_call()
+{
+    tone(586, 1L);
+    tone(879, 6L);
+    tone(586, 1L);
+    tone(879, 9L);
+}
+
+/* 12A1:01B4 -- "descending steps"; also reached through sfx_steps2 */
+void sfx_steps()
+{
+    int i;                  /* [bp-2] */
+
+    for (i = 0; i < 5; i++)
+        tone((int)(1305480L / (long)(50 * i + 742)), 2L);
+}
+
+/* 12A1:01F9 -- two error buzzes */
+void sfx_double_buzz()
+{
+    buzz(2);
+}
+
+/* 12A1:0210 -- "combat blip", planet-attack screen. The loop only runs
+ * twice (2000, 2400); 2800 already fails the f < 2500 test. */
+void sfx_blip()
+{
+    int f;                  /* [bp-2] */
+
+    for (f = 2000; f < 2500; f += 400)
+        tone(f, 1L);
+}
+
+/* 12A1:0241 -- alias of sfx_steps */
+void sfx_steps2()
+{
+    sfx_steps();
+}
+
+/* 12A1:0254 -- "zap": a short note, then a falling sweep of 0-tick tones.
+ * A duration of 0 ends as soon as delay() starts, so the speed of the
+ * sweep depends on the CPU. */
+void sfx_zap()
+{
+    int i;                  /* [bp-2] */
+
+    tone(3518, 2L);
+    for (i = 1; i < 10; i++)
+        tone((int)(1305480L / (long)(i * i * 50 + 371)), 0L);
+}
+
+/* 12A1:02AD -- "ping" */
+void sfx_ping()
+{
+    tone(879, 4L);
+}
+
+/* 12A1:02CB -- "high ping" */
+void sfx_high_ping()
+{
+    tone(1759, 3L);
+}
+
+/* 12A1:02E8 .. 12A1:0358 -- nine empty hooks, called from game code.
+ * Each compiles to: push bp / mov bp,sp / xor ax,ax / call __chkstk /
+ * mov sp,bp / pop bp / retf. */
+void sfx_hook_02E8() { }   /* no direct far calls found */
+void sfx_hook_02F6() { }   /* called from 1 site */
+void sfx_hook_0304() { }   /* 2 sites */
+void sfx_hook_0312() { }   /* no direct far calls found */
+void sfx_hook_0320() { }   /* 1 site */
+void sfx_hook_032E() { }   /* 10 sites: the most-called hook */
+void sfx_hook_033C() { }   /* 9 sites */
+void sfx_hook_034A() { }   /* 5 sites */
+void sfx_hook_0358() { }   /* no direct far calls found */
+
+/* 12A1:0366 -- error buzz, n times */
+void buzz(n)
+int n;
+{
+    while (n-- > 0) {
+        tone(440, 2L);
+        tone(220, 2L);
+    }
+}
+
+/* 12A1:03A4, 12A1:03B2 -- two more empty hooks */
+void sfx_hook_03A4() { }
+void sfx_hook_03B2() { }

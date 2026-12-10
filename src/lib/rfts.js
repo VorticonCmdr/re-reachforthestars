@@ -130,7 +130,7 @@ export const SFX = [
   },
 ];
 
-export const SILENT_SFX = ['02E8', '02F6', '0304', '0312', '0320', '032E', '033C', '034A', '0358', '03A4', '03B2', '03C0'];
+export const SILENT_SFX = ['02E8', '02F6', '0304', '0312', '0320', '032E', '033C', '034A', '0358', '03A4', '03B2'];
 
 export const TICK_MS = 1000 / (1193182 / 65536); // 54.925 ms
 export const PIT_HZ = 1193180; // constant 0x1234DC used by the game

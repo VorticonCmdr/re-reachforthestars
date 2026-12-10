@@ -54,7 +54,7 @@ The effects are in segment 12A1 (image +0x12A10). Durations are BIOS ticks (54.9
 | 12A1:02CB | High ping | 1759/3 | 1 |
 | 12A1:0366 | Error buzz `buzz(n)` | n × (440/2 220/2) | 11 (10× n=1, 1× n=5) |
 
-Twelve more entries in the segment are **empty functions** (0x02E8–0x0358, 0x03A4–0x03C0) that the game still calls at real events, e.g. 12A1:032E from 10 places. These look like sound hooks that were never filled in. The names in the table are mine. Matching each effect to its in-game event needs more call-site analysis.
+Eleven more entries in the segment are **empty functions** (0x02E8–0x0358, 0x03A4, 0x03B2; the empty function right after them is 12DD:0000, the first function of the next module) that the game still calls at real events, e.g. 12A1:032E from 10 places. These look like sound hooks that were never filled in. The names in the table are mine. Matching each effect to its in-game event needs more call-site analysis.
 
 ## Built-in galaxy map (DGROUP)
 
