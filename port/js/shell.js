@@ -14,6 +14,8 @@ import * as report from './report.js';
 import * as prod from './prod.js';
 import * as ai from './ai.js';
 import * as fleetui from './fleetui.js';
+import * as combat from './combat.js';
+import * as colony from './colony.js';
 import { fleets_reindex } from './fleet.js';
 import { gridInit } from './core.js';
 import { turnBegin, turnEnd, runAiPlayer } from './turn.js';
@@ -86,6 +88,10 @@ export function createShell(S, scr, requestRedraw) {
     fleet_open: (s) => fleetui.fleet_open(s),
     fleets_gather: (s) => fleetui.fleets_gather(s),
     fleets_cancel: (s) => fleetui.fleets_cancel(s),
+    // planetary assault / colonise, driven from the fleet window (fleetui.js)
+    colonise: (s) => colony.colonise(s),
+    bombard_ask: (s, fl, pl) => combat.bombard_ask(s, fl, pl),
+    planet_attack: (s, fl, pl) => combat.planet_attack(s, fl, pl),
     // main.c event queue: End Production pushes event type 3 to end the turn.
     ev_push: (s, type) => { if (type === 3) endTurnHuman(); },
     wins_close: () => {},
@@ -134,14 +140,34 @@ export function createShell(S, scr, requestRedraw) {
   // owned planet at the star. (Fleet-order branch waits for the fleet UI.)
   function starSelect(open) {
     const star = S.grid[S.cursor_col][S.cursor_row];
+    // With a fleet selected, moving the cursor onto another star orders it there
+    // (star_select's !open fleet branch).
+    if (star > -1 && star < 55 && !open && S.fleetwin_open && S.cur_fleet && !S.shiptype && !S.editing) {
+      if (S.fleets[S.cur_fleet].star !== star) fleetui.fleet_order(S, star);
+      fleetui.fleet_list_draw(S);
+      requestRedraw();
+      return;
+    }
     if (star > -1 && star < 55) {
-      S.cur_star = star;
+      if (!S.fleetwin_open) S.cur_star = star;
       if (S.syswin_open) sysrep.sys_refresh(S, star);
       else sysrep.sys_open(S, star);
-      if (open && S.players[S.cur_player] && S.players[S.cur_player].may_produce) {
-        const st = S.stars[star];
-        for (let p = st.first_planet; p < st.first_planet + st.nplanets; p++) {
-          if (S.planets[p].owner === S.cur_player) { openProduction(p); break; }
+      if (open) {
+        // a fleet of the current player present here? open the fleet window.
+        const pa = player_at2(S, S.cur_player, star);
+        if (pa.at_fl) {
+          if (!S.fleetwin) fleetui.fleet_init(S);
+          S.cur_fleet = 0; S.shiptype = -1;
+          fleetui.fleet_open(S);
+          fleetui.fleet_key(S, -1);     // select the first fleet
+          flash('Fleet: move cursor to a star to order · Tab next · N new TF · R reform · Esc close');
+        } else if (S.fleetwin_open) {
+          fleetui.fleet_close(S);
+        }
+        if (S.players[S.cur_player] && S.players[S.cur_player].may_produce) {
+          const st = S.stars[star];
+          for (let p = st.first_planet; p < st.first_planet + st.nplanets; p++)
+            if (S.planets[p].owner === S.cur_player) { openProduction(p); break; }
         }
       }
     } else if (S.syswin_open) {
@@ -313,13 +339,21 @@ export function createShell(S, scr, requestRedraw) {
       else if (label === 'AutoTurn') autoTurn();
       return true;
     }
+    if (S.fleetwin_open) {
+      if (key === 'Tab') { fleetui.fleet_key(S, 9); requestRedraw(); return true; }
+      if (key === 'n' || key === 'N') { fleetui.fleet_command(S, 0); requestRedraw(); return true; }
+      if (key === 'r' || key === 'R') { fleetui.fleet_command(S, S.phase ? 1 : 3); requestRedraw(); return true; }
+      if (key === 'Escape') { fleetui.fleet_close(S); requestRedraw(); return true; }
+    }
     if (key === 'Enter') { starSelect(1); requestRedraw(); return true; }
     if (key === 'Escape' && S.syswin_open) { sysrep.sys_close(S); requestRedraw(); return true; }
     return false;
   }
 
-  // after the cursor moves on the map, refresh the open system report
+  // after the cursor moves on the map: refresh the system report, and if a
+  // fleet is selected, order it to the star under the cursor (star_select(0)).
   function onCursorMoved() {
+    if (S.fleetwin_open && S.cur_fleet && !S.shiptype && !S.editing) { starSelect(0); return; }
     if (S.syswin_open) {
       const star = S.grid[S.cursor_col][S.cursor_row];
       if (star > -1 && star < 55) { S.cur_star = star; sysrep.sys_refresh(S, star); }
