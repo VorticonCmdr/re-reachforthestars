@@ -47,16 +47,16 @@ void colors_init()
 /* 09B7:00F4 -- set up the screen, menus and windows */
 void game_setup()
 {
-    long t0;
-    int u2v, w, row, u1;
+    long now;
+    int u2v, width, row, u1;
 
     config_load();
     int24_hook();
     win_init();
     if (g_card == 3)
         mem_claim();
-    t0 = bios_ticks();
-    srand((unsigned)t0);
+    now = bios_ticks();
+    srand((unsigned)now);
     view_init();
     colors_init();
     speeds_init();
@@ -65,14 +65,14 @@ void game_setup()
     g_page1_on = 0;
     row = g_scr_rows - 1;
 
-    w = str_len("Restore Game..");
-    g_filemenu = win_create(&g_filemenu_s, 1, row - 7, 0, 0, w, 5, w, 5, 0, 3, 1,
+    width = str_len("Restore Game..");
+    g_filemenu = win_create(&g_filemenu_s, 1, row - 7, 0, 0, width, 5, width, 5, 0, 3, 1,
                             "File Menu", 0, (WINDOW *)-1);
-    w = str_len("Explored Systems ");
-    g_statmenu = win_create(&g_statmenu_s, 7, row - 9, 0, 0, w, 7, w, 7, 0, 3, 1,
+    width = str_len("Explored Systems ");
+    g_statmenu = win_create(&g_statmenu_s, 7, row - 9, 0, 0, width, 7, width, 7, 0, 3, 1,
                             "Status Menu", 0, (WINDOW *)-1);
-    w = str_len("Return to DOS");
-    g_quitmenu = win_create(&g_quitmenu_s, 10, 10, 0, 0, w, 2, w, 2, 0, 3, 1,
+    width = str_len("Return to DOS");
+    g_quitmenu = win_create(&g_quitmenu_s, 10, 10, 0, 0, width, 2, width, 2, 0, 3, 1,
                             "Quit", 0, (WINDOW *)-1);
     item_add(g_filemenu, 0, 0, "Save Game", 0x2100);
     item_add(g_filemenu, 0, 1, "Save Game As..", 0x2100);
@@ -106,8 +106,8 @@ void game_setup()
     item_add(g_mapwin, 22, row, "EndTurn", 0x2100);
     item_add(g_mapwin, 30, row, "AutoTurn", 0x2100);
 
-    w = str_len(g_optnames[7]) + 4;
-    win_select(g_optwin = win_create(&g_optwin_s, 0, 0, 0, 0, w, 12, w, 14, 0, 31, 1,
+    width = str_len(g_optnames[7]) + 4;
+    win_select(g_optwin = win_create(&g_optwin_s, 0, 0, 0, 0, width, 12, width, 14, 0, 31, 1,
                                      g_opttitle[0], 0, (WINDOW *)-1));
     item_add(g_optwin, 3, 0, g_optnames[0], (g_options[0] ? 0x200 : 0) + 0x1100);
     item_add(g_optwin, 3, 1, g_optnames[1], (g_options[1] ? 0x200 : 0) + 0x1100);
@@ -140,25 +140,25 @@ void game_setup()
 void view_init()
 {
     int u2;
-    RECT r10;
+    RECT screen_rc;
     int u1, i2;
-    RECT r2p;
+    RECT bar_rc;
     int dy, dx;
 
-    rect_set(&r10, g_scr_left, g_scr_top, g_scr_cols, g_scr_rows);
-    rect_set(&r2p, g_scr.left, g_scr.top, g_scr.right, g_scr.bottom);
-    dx = r10.right - r10.left;
-    dy = r10.bottom - r10.top;
+    rect_set(&screen_rc, g_scr_left, g_scr_top, g_scr_cols, g_scr_rows);
+    rect_set(&bar_rc, g_scr.left, g_scr.top, g_scr.right, g_scr.bottom);
+    dx = screen_rc.right - screen_rc.left;
+    dy = screen_rc.bottom - screen_rc.top;
     g_map_cols = dx / 2;
     g_map_rows = (dy - 2) / 2;
     if (g_map_cols >= 34)
         g_map_cols = 34;
     if (g_map_rows >= 23)
         g_map_rows = 23;
-    g_mapwin = win_create(&g_mapwin_s, r10.left, r10.top, 0, 0, r10.right, r10.bottom,
-                          r10.right, r10.bottom, 0, 7, 0, (char *)0, 10, (WINDOW *)-1);
-    g_cmdbar = win_create(&g_cmdbar_s, r2p.left, r2p.top, 0, 0, r2p.right, r2p.bottom,
-                          r2p.right, r2p.bottom, 0, 7, 0, (char *)0, 1, (WINDOW *)-1);
+    g_mapwin = win_create(&g_mapwin_s, screen_rc.left, screen_rc.top, 0, 0, screen_rc.right, screen_rc.bottom,
+                          screen_rc.right, screen_rc.bottom, 0, 7, 0, (char *)0, 10, (WINDOW *)-1);
+    g_cmdbar = win_create(&g_cmdbar_s, bar_rc.left, bar_rc.top, 0, 0, bar_rc.right, bar_rc.bottom,
+                          bar_rc.right, bar_rc.bottom, 0, 7, 0, (char *)0, 1, (WINDOW *)-1);
     g_map_lines = g_map_rows * 2;
     win_select(g_mapwin);
     for (i2 = 0; i2 < 54; i2++)

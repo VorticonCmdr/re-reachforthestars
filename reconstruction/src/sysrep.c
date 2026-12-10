@@ -18,27 +18,27 @@ int star;
     WINDOW *afterv;
     int b, a, h;
     WINDOW *saved;
-    int ws, yp, xp;
+    int total_w, py, px;
 
     win_current(&saved);
     if (!g_syswin_open) {
         g_syscol[0] = str_len(" Planet ");
         g_syscol[1] = str_len(" 999/999") + g_syscol[0];
         g_syscol[2] = str_len(" 999/999") + g_syscol[1];
-        ws = g_syscol[3] = str_len(" 999/999") + g_syscol[2];
+        total_w = g_syscol[3] = str_len(" 999/999") + g_syscol[2];
         h = 10;
         if (g_fleetwin_open)
             afterv = g_fleetwin;
         else
             afterv = (WINDOW *)-1;
         if ((g_card == 1 || g_card == 3) && !g_hires || g_fullmap_1page) {
-            xp = 0;
-            yp = 11;
+            px = 0;
+            py = 11;
         } else {
-            xp = 40;
-            yp = g_scr_rows - 13;
+            px = 40;
+            py = g_scr_rows - 13;
         }
-        g_syswin = win_create(&g_syswin_s, xp, yp, 0, 0, ws, h, ws, h, 0, 31, 1,
+        g_syswin = win_create(&g_syswin_s, px, py, 0, 0, total_w, h, total_w, h, 0, 31, 1,
                               g_starnames[star], 0, afterv);
         g_syswin_open = 1;
         sys_refresh(star);
@@ -52,17 +52,17 @@ int star;
 void sys_refresh(star)
 int star;
 {
-    int ncols0;
-    WINDOW *oldv;
-    int nrows;
+    int wd;
+    WINDOW *saved_w;
+    int height;
 
     if (g_syswin_open) {
-        win_current(&oldv);
+        win_current(&saved_w);
         win_select(g_syswin);
-        nrows = g_syswin->view.bottom - g_syswin->view.top;
-        ncols0 = g_syswin->view.right - g_syswin->view.left;
-        sys_draw(star, 0, 0, ncols0, nrows);
-        win_select(oldv);
+        height = g_syswin->view.bottom - g_syswin->view.top;
+        wd = g_syswin->view.right - g_syswin->view.left;
+        sys_draw(star, 0, 0, wd, height);
+        win_select(saved_w);
     }
 }
 
@@ -70,18 +70,18 @@ int star;
 void sys_draw(star, x, y, w, h)
 int star, x, y, w, h;
 {
-    int padxw, rowi, row2, cxx, plw, k, colxx, colw;
+    int col_end, rowi, row2, centre_x, pl_no, k, colxx, colw;
     RECT r;
-    int right, nas, nb0, bottom;
+    int right, fleet_in, own_planet, bottom;
 
     right = x + w;
     bottom = y + h;
     gotoxy(x, rowi = y);
     if (g_stars[star].nova == 1) {
-        win_pad((padxw = (w - str_len("WARNING:    Unstable Star")) / 2) + x);
+        win_pad((col_end = (w - str_len("WARNING:    Unstable Star")) / 2) + x);
         win_puts("WARNING:    Unstable Star");
     } else if (g_stars[star].nova == 2) {
-        win_pad((padxw = (w - str_len("Nova Remnant")) / 2) + x);
+        win_pad((col_end = (w - str_len("Nova Remnant")) / 2) + x);
         win_puts("Nova Remnant");
     } else {
         sprintf(g_tmp, "Spectral Class : %s", g_specnames[g_starclass[star]]);
@@ -92,14 +92,14 @@ int star, x, y, w, h;
     if (g_stars[star].seen[g_cur_player] == 0) {
         rect_clear(&r);
         rowi = h / 2;
-        cxx = (w - str_len("UNEXPLORED")) / 2;
-        gotoxy(cxx + x, rowi + y);
+        centre_x = (w - str_len("UNEXPLORED")) / 2;
+        gotoxy(centre_x + x, rowi + y);
         win_puts("UNEXPLORED");
     } else if (g_stars[star].nplanets == 0) {
         rect_clear(&r);
         rowi = h / 2;
-        cxx = (w - str_len("NO USEFUL PLANETS")) / 2;
-        gotoxy(cxx + x, rowi + y);
+        centre_x = (w - str_len("NO USEFUL PLANETS")) / 2;
+        gotoxy(centre_x + x, rowi + y);
         win_puts("NO USEFUL PLANETS");
     } else {
         rowi += 2;
@@ -117,62 +117,62 @@ int star, x, y, w, h;
         win_puts("  Env");
         gotoxy(x + 1, rowi++);
         win_puts("  Def");
-        player_at2(&nas, &nb0, g_cur_player, star);
-        if (nas || nb0) {
+        player_at2(&fleet_in, &own_planet, g_cur_player, star);
+        if (fleet_in || own_planet) {
             /* the player has a presence here: full figures */
-            plw = g_stars[star].first_planet;
+            pl_no = g_stars[star].first_planet;
             k = 0;
             while (k < g_stars[star].nplanets) {
                 row2 = y + 2;
                 colxx = g_syscol[k] + x;
-                padxw = g_syscol[k + 1] + x;
+                col_end = g_syscol[k + 1] + x;
                 colw = g_syscol[k + 1] - g_syscol[k];
-                if (g_planets[plw].event)
+                if (g_planets[pl_no].event)
                     ;
                 gotoxy(colxx, row2++);
-                sprintf(g_tmp, "# %1d", g_planets[plw].num);
+                sprintf(g_tmp, "# %1d", g_planets[pl_no].num);
                 win_puts(g_tmp);
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, row2++);
-                sprintf(g_tmp, "%s", g_planet_class[g_planets[plw].klass]);
+                sprintf(g_tmp, "%s", g_planet_class[g_planets[pl_no].klass]);
                 win_puts(g_tmp);
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, row2++);
-                if (g_planets[plw].owner == 0)
+                if (g_planets[pl_no].owner == 0)
                     win_puts("  */  *");
                 else {
-                    sprintf(g_tmp, "  %1d/", g_planets[plw].owner);
+                    sprintf(g_tmp, "  %1d/", g_planets[pl_no].owner);
                     win_puts(g_tmp);
-                    if (g_planets[plw].orig_owner == g_planets[plw].owner)
+                    if (g_planets[pl_no].orig_owner == g_planets[pl_no].owner)
                         win_puts("  *");
                     else {
-                        sprintf(g_tmp, " (%1d)", g_planets[plw].orig_owner);
+                        sprintf(g_tmp, " (%1d)", g_planets[pl_no].orig_owner);
                         win_puts(g_tmp);
                     }
                 }
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, row2++);
-                sprintf(g_tmp, "%3d/%3d", g_planets[plw].pop_cur, g_planets[plw].pop_max);
+                sprintf(g_tmp, "%3d/%3d", g_planets[pl_no].pop_cur, g_planets[pl_no].pop_max);
                 win_puts(g_tmp);
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, row2++);
-                sprintf(g_tmp, "%3d/%3d", g_planets[plw].industry, g_planets[plw].ind_max);
+                sprintf(g_tmp, "%3d/%3d", g_planets[pl_no].industry, g_planets[pl_no].ind_max);
                 win_puts(g_tmp);
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, row2++);
-                sprintf(g_tmp, "%3d/%3d", g_planets[plw].soc_env, g_planets[plw].planet_env);
+                sprintf(g_tmp, "%3d/%3d", g_planets[pl_no].soc_env, g_planets[pl_no].planet_env);
                 win_puts(g_tmp);
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, row2++);
                 if (g_advanced)
-                    sprintf(g_tmp, "%3d/%3d", g_planets[plw].pdbs, g_planets[plw].armies);
+                    sprintf(g_tmp, "%3d/%3d", g_planets[pl_no].pdbs, g_planets[pl_no].armies);
                 else
-                    sprintf(g_tmp, "%3d", g_planets[plw].pdbs);
+                    sprintf(g_tmp, "%3d", g_planets[pl_no].pdbs);
                 win_puts(g_tmp);
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, row2++);
-                if (g_planets[plw].event > 0)
-                    switch (g_planets[plw].event) {
+                if (g_planets[pl_no].event > 0)
+                    switch (g_planets[pl_no].event) {
                     case 1:
                         win_puts("Riots");
                         break;
@@ -189,43 +189,43 @@ int star, x, y, w, h;
                         win_puts("Plague");
                         break;
                     }
-                win_pad(padxw);
-                plw++;
+                win_pad(col_end);
+                pl_no++;
                 k++;
             }
         } else {
             /* only scouted: rounded figures */
-            plw = g_stars[star].first_planet;
-            for (k = 0; k < g_stars[star].nplanets; plw++, k++) {
+            pl_no = g_stars[star].first_planet;
+            for (k = 0; k < g_stars[star].nplanets; pl_no++, k++) {
                 colxx = g_syscol[k] + x;
-                padxw = g_syscol[k + 1] + x;
+                col_end = g_syscol[k + 1] + x;
                 rowi = y + 2;
                 gotoxy(colxx, rowi++);
-                sprintf(g_tmp, "# %1d", g_planets[plw].num);
+                sprintf(g_tmp, "# %1d", g_planets[pl_no].num);
                 win_puts(g_tmp);
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, rowi++);
-                sprintf(g_tmp, "%s", g_planet_class[g_planets[plw].klass]);
+                sprintf(g_tmp, "%s", g_planet_class[g_planets[pl_no].klass]);
                 win_puts(g_tmp);
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, rowi++);
                 win_puts("......");
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, rowi++);
-                sprintf(g_tmp, "%3d", g_planets[plw].pop_max / 5 * 5);
+                sprintf(g_tmp, "%3d", g_planets[pl_no].pop_max / 5 * 5);
                 win_puts(g_tmp);
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, rowi++);
-                sprintf(g_tmp, "%3d", g_planets[plw].ind_max / 5 * 5);
+                sprintf(g_tmp, "%3d", g_planets[pl_no].ind_max / 5 * 5);
                 win_puts(g_tmp);
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, rowi++);
-                sprintf(g_tmp, "%3d", g_planets[plw].planet_env / 5 * 5);
+                sprintf(g_tmp, "%3d", g_planets[pl_no].planet_env / 5 * 5);
                 win_puts(g_tmp);
-                win_pad(padxw);
+                win_pad(col_end);
                 gotoxy(colxx, rowi++);
                 win_puts("......");
-                win_pad(padxw);
+                win_pad(col_end);
             }
         }
         /* clear the area right of the last planet */
@@ -267,21 +267,21 @@ int planet, x, y;
 void sys_hilite(planet)
 int planet;
 {
-    int attr2, k;
-    WINDOW *olds;
+    int new_attr, k;
+    WINDOW *prev;
     RECT r;
 
     if (g_syswin_open) {
-        win_current(&olds);
+        win_current(&prev);
         win_select(g_syswin);
         for (k = 0; k < g_stars[g_cur_star].nplanets; k++) {
             r.left = g_syscol[k];
             r.top = 2;
             r.right = g_syscol[k + 1];
             r.bottom = r.top + 8;
-            rect_attr(&r, attr2 = g_stars[g_cur_star].first_planet + k == planet
+            rect_attr(&r, new_attr = g_stars[g_cur_star].first_planet + k == planet
                                     ? g_attr_emph : 31);
         }
-        win_select(olds);
+        win_select(prev);
     }
 }

@@ -75,7 +75,7 @@ def find_function(t, masked, name):
 
 DECL_RE = re.compile(r'^([ \t]+)((?:register\s+)?(?:unsigned\s+|signed\s+)?'
                      r'(?:int|char|long|short|unsigned|double|float|WINDOW|ITEM|RECT|POINT|EVENT|'
-                     r'HEXPOS|PLAN|PLANET|PLAYER|STAR|FLEET|SIT|WANT|struct\s+\w+))\s+([^;]*);([^\n]*)\n')
+                     r'HEXPOS|PLAN|PLANET|PLAYER|STAR|FLEET|SIT|WANT|struct\s+\w+))\s+([^;]*);([^\n]*)\n', re.M)
 
 
 def parse_decls(t, masked, brace):
@@ -159,6 +159,10 @@ def main():
             if bad:
                 print('%s %s: declarations too complex, skipped' % (fn, func)); refused += 1; continue
             names = [d['name'] for d in decls]
+            params = re.findall(r'\w+', masked[start:brace].split('(', 1)[1].split(')', 1)[0])
+            unplaced = [o for o, n in ren if o not in names and o not in params]
+            if unplaced:
+                print('%s %s: refused, not an outer-block local or parameter: %s' % (fn, func, ' '.join(unplaced))); refused += 1; continue
             fmasked = masked[start:end]
             used = set(re.findall(r'(?<![.>\w])\s*\b([A-Za-z_]\w*)\b', fmasked))
             used = {u for u in re.findall(r'\b[A-Za-z_]\w*\b', fmasked)

@@ -140,7 +140,7 @@ WINDOW *w;
 void menu_run(m)
 WINDOW *m;
 {
-    int bestp2, v, keyv, waiting, bests, i;
+    int best_p, vp, key, waiting, best_vp, i;
 
     win_drawitems(m);
     win_open(m);
@@ -149,19 +149,19 @@ WINDOW *m;
     do {
         if (g_idle_hook_on)
             idle_hook();
-        if (poll_event(&keyv)) {
-            if (keyv == 0x153) {
+        if (poll_event(&key)) {
+            if (key == 0x153) {
                 waiting = 0;
-                keyv = -1;
+                key = -1;
             }
-            keyv = win_getkey(m, keyv);
-            if (keyv >= 0)
+            key = win_getkey(m, key);
+            if (key >= 0)
                 waiting = 0;
         }
     } while (waiting);
     win_unlink(m);
     if (m == g_statmenu) {
-        switch (keyv) {
+        switch (key) {
         case 0:
             fullmap_open();
             break;
@@ -214,7 +214,7 @@ WINDOW *m;
             break;
         }
     } else if (m == g_filemenu) {
-        switch (keyv) {
+        switch (key) {
         case 0:
             game_save_quick();
             break;
@@ -226,20 +226,20 @@ WINDOW *m;
             break;
         case 3:                                 /* End Game */
             g_game_over = 1;
-            bests = 0;
-            bestp2 = 1;
+            best_vp = 0;
+            best_p = 1;
             for (i = 1; i < 5; i++) {
-                v = (int)g_players[i].w_bat * g_players[i].battles / 2
+                vp = (int)g_players[i].w_bat * g_players[i].battles / 2
                   + (int)g_players[i].w_con * g_players[i].conquest / 2
                   + (int)g_players[i].w_des * g_players[i].destruct / 2
                   + (int)g_players[i].w_dev * g_players[i].develop / 2;
-                if (v > bests) {
-                    bests = v;
-                    bestp2 = i;
+                if (vp > best_vp) {
+                    best_vp = vp;
+                    best_p = i;
                 }
             }
             vp_open();
-            game_over(0, bestp2);
+            game_over(0, best_p);
             break;
         case 4:
             if (g_idle_hook_on)
@@ -251,7 +251,7 @@ WINDOW *m;
         item_setflags(g_filemenu, 0, (g_have_savename && (g_filemenu->items->next->flags & ITEM_BRIGHT)
             ? ITEM_BRIGHT : 0) + ITEM_BUTTON);
     } else if (m == g_pmenu) {
-        switch (keyv) {
+        switch (key) {
         case 0:
             costs_edit();
             break;
@@ -265,7 +265,7 @@ WINDOW *m;
             opt_dialog();
             break;
         }
-    } else if (m == g_quitmenu && keyv == 1) {
+    } else if (m == g_quitmenu && key == 1) {
         int24_unhook();
         exit(0);
     }
@@ -275,16 +275,16 @@ WINDOW *m;
 void cmd_key(k)
 int k;
 {
-    WINDOW *cur2;
+    WINDOW *prev;
     int sel;
 
-    win_current(&cur2);
+    win_current(&prev);
     if (g_page)
         win_select(g_cmdbar);
     else
         win_select(g_mapwin);
     sel = win_getkey(g_curwin, k);
-    win_select(cur2);
+    win_select(prev);
     if (sel >= 0)
         switch (sel) {
         case 0:
@@ -330,7 +330,7 @@ int k;
  * that they still own something and chooses the star to show first */
 void turn_begin()
 {
-    int best2, nhum2, i, star, a0, score, found, bp;
+    int top, waiting, i, star, fl, score, found, colony;
 
     page_lists(0);
     page_set(0);
@@ -342,11 +342,11 @@ void turn_begin()
         win_puts(g_tmp);
     }
     g_cur_player = 0;
-    nhum2 = 0;
+    waiting = 0;
     for (i = 1; i < 5; i++)
         if (!g_players[i].has_moved && (((unsigned char *)&g_players[i])[18] & 0xc0) == 0xc0)
-            nhum2++;
-    if (nhum2 > 0) {
+            waiting++;
+    if (waiting > 0) {
         player_pick();
         g_show_fleets = 1;
     } else
@@ -396,36 +396,36 @@ void turn_begin()
             if (!g_players[g_cur_player].may_produce) {
                 if (g_options[7])
                     ai_scouts(g_cur_player);
-                best2 = 1;
+                top = 1;
                 for (i = 0; i < 54; i++) {
-                    player_at(&a0, &bp, g_cur_player, i);
+                    player_at(&fl, &colony, g_cur_player, i);
                     score = 0;
-                    if (a0)
+                    if (fl)
                         score = 2;
-                    if (bp)
+                    if (colony)
                         score++;
-                    if (score > best2) {
-                        best2 = score;
+                    if (score > top) {
+                        top = score;
                         star = i;
                     }
                 }
             } else {
-                player_at(&a0, &bp, g_cur_player, star);
-                if (!bp) {
-                    best2 = 0;
+                player_at(&fl, &colony, g_cur_player, star);
+                if (!colony) {
+                    top = 0;
                     for (i = 0; i < 54; i++) {
-                        player_at(&a0, &bp, g_cur_player, i);
+                        player_at(&fl, &colony, g_cur_player, i);
                         score = 0;
-                        if (a0)
+                        if (fl)
                             score = 1;
-                        if (bp)
+                        if (colony)
                             score += 2;
-                        if (score > best2) {
-                            best2 = score;
+                        if (score > top) {
+                            top = score;
                             star = i;
                         }
                     }
-                    if (best2 < 2)
+                    if (top < 2)
                         g_players[g_cur_player].may_produce = 0;
                 }
             }
@@ -450,28 +450,28 @@ void turn_begin()
 void player_pick()
 {
     int u2v;                            /* u2v, u1w, str, bufs unused */
-    WINDOW *wpx;
-    int u1w, key, waiting, i, h;
+    WINDOW *box;
+    int u1w, key, waiting, i, height;
     char str[10];
-    int w2;
+    int cols;
     WINDOW win;
     char bufs[12];
 
-    h = 7;
-    w2 = 0;
+    height = 7;
+    cols = 0;
     for (i = 1; i < 5; i++)
-        if (str_len(g_names[i]) + 2 > w2)
-            w2 = str_len(g_names[i]) + 2;
-    if (str_len(" Production ") + 2 > w2)
-        w2 = str_len(" Production ") + 2;
-    if (str_len(" Movement Only ") + 2 > w2)
-        w2 = str_len(" Movement Only ") + 2;
-    wpx = win_create(&win, 0, 0, 0, 0, w2, h, w2, h, 0, 0x1f, 1, 0, g_page ? 1 : 0, -1);
-    win_select(wpx);
+        if (str_len(g_names[i]) + 2 > cols)
+            cols = str_len(g_names[i]) + 2;
+    if (str_len(" Production ") + 2 > cols)
+        cols = str_len(" Production ") + 2;
+    if (str_len(" Movement Only ") + 2 > cols)
+        cols = str_len(" Movement Only ") + 2;
+    box = win_create(&win, 0, 0, 0, 0, cols, height, cols, height, 0, 0x1f, 1, 0, g_page ? 1 : 0, -1);
+    win_select(box);
     for (i = 1; i < 5; i++) {
-        item_add(wpx, 1, i - 1, g_names[i], 0x2100);
+        item_add(box, 1, i - 1, g_names[i], 0x2100);
         if (g_players[i].has_moved || (((unsigned char *)&g_players[i])[18] & 0xc0) < 0xc0)
-            item_setflags(wpx, i - 1, 0x2000);
+            item_setflags(box, i - 1, 0x2000);
     }
     gotoxy(1, 4);
     sprintf(g_tmp, "Turn : %1d  ", g_turn);
@@ -484,22 +484,22 @@ void player_pick()
     } else
         win_puts("Movement Only");
     hook_ready();
-    win_drawitems(wpx);
-    win_raise(wpx);
-    win_getkey(wpx, -1);
+    win_drawitems(box);
+    win_raise(box);
+    win_getkey(box, -1);
     waiting = 1;
     do {
         if (g_idle_hook_on)
             idle_hook();
         if (poll_event(&key)) {
-            key = win_getkey(wpx, key);
+            key = win_getkey(box, key);
             if (key >= 0) {
                 waiting = 0;
                 g_cur_player = key + 1;
             }
         }
     } while (waiting);
-    win_close(wpx);
+    win_close(box);
     win_select(g_mapwin);
     hook_back();
 }
@@ -510,8 +510,8 @@ void human_turn()
     int u9;                             /* u1-u9 unused */
     EVENT evx;
     int u8;
-    WINDOW *wx;
-    int u7, keyv, u6, u5, u4, foundp, sw, u3, u2, u1;
+    WINDOW *focused;
+    int u7, keyv, u6, u5, u4, choice, sw, u3, u2, u1;
 
     hook_ready();
     g_end_turn = 0;
@@ -521,7 +521,7 @@ void human_turn()
         if (ev_get(&evx))
             switch (evx.type) {
             case 1:
-                win_current(&wx);
+                win_current(&focused);
                 keyv = evx.key;
                 if (keyv == 0x144 && (g_plan_shown || g_page1_on)) {
                     page_toggle();
@@ -530,30 +530,30 @@ void human_turn()
                 if (keyv == '-')
                     win_cycle();
                 else if (keyv == 0x153)
-                    win_del(wx);
+                    win_del(focused);
                 else if (keyv <= 0x270 && keyv >= 0x268)
                     cmd_key(keyv - 0x12d);
-                else if (g_winlist != wx && (keyv == '+' || keyv == '=')) {
-                    if (g_mapwin == wx || g_cmdbar == wx)
+                else if (g_winlist != focused && (keyv == '+' || keyv == '=')) {
+                    if (g_mapwin == focused || g_cmdbar == focused)
                         buzz(1);
                     else
-                        win_raise2(wx);
-                } else if (wx->btnmode) {
+                        win_raise2(focused);
+                } else if (focused->btnmode) {
                     if (keyv == 0x1b) {
-                        win_getkey(wx, -1);
-                        gotoxy(wx->_30, wx->_2e);
+                        win_getkey(focused, -1);
+                        gotoxy(focused->_30, focused->_2e);
                     } else
                         btn_key(keyv);
                 } else if (keyv == 0x152)
                     ins_key();
-                else if ((wx->flags & 8) && (keyv == 0x148 || keyv == 0x150 || keyv == 0x14b
+                else if ((focused->flags & 8) && (keyv == 0x148 || keyv == 0x150 || keyv == 0x14b
                         || keyv == 0x14d || keyv == 8 || keyv == 2 || keyv == 4 || keyv == 6
                         || keyv == 0x149 || keyv == 0x151 || keyv == 0x14f || keyv == 0x147))
                     arrow_key(keyv);
-                else if (g_winlist == wx || g_mapwin == wx || g_cmdbar == wx) {
-                    if (keyv == 0x1b && wx->items) {
-                        *(long *)&wx->_2e = *(long *)&wx->row;
-                        win_getkey(wx, -1);
+                else if (g_winlist == focused || g_mapwin == focused || g_cmdbar == focused) {
+                    if (keyv == 0x1b && focused->items) {
+                        *(long *)&focused->_2e = *(long *)&focused->row;
+                        win_getkey(focused, -1);
                     } else if (keyv >= 0x13b && keyv <= 0x143)
                         btn_key(keyv);
                     else
@@ -575,14 +575,14 @@ void human_turn()
                     map_goto(g_cur_star, 1);
                     star_select(1);
                 } else {
-                    foundp = -1;
+                    choice = -1;
                     for (sw = 0; sw < 54; sw++)
                         if (g_starfleet[sw][g_cur_player] > 0
-                            && (foundp < 0 || g_players[g_cur_player].home == sw))
-                            foundp = sw;
-                    if (foundp > -1) {
-                        g_cur_star = foundp;
-                        map_goto(foundp, 1);
+                            && (choice < 0 || g_players[g_cur_player].home == sw))
+                            choice = sw;
+                    if (choice > -1) {
+                        g_cur_star = choice;
+                        map_goto(choice, 1);
                         star_select(1);
                     } else
                         map_goto(g_cur_star, 0);
@@ -640,15 +640,15 @@ WINDOW *w;
 /* 0000:115F -- '-': moves the focus to the next window */
 void win_cycle()
 {
-    WINDOW *cw, *nxs;
+    WINDOW *w, *nxt;
 
-    win_current(&cw);
-    if ((nxs = cw->next) == 0)
-        nxs = g_winlist;
-    if (nxs != cw) {
-        win_highlight(cw, 0);
-        win_select(nxs);
-        win_highlight(nxs, 1);
+    win_current(&w);
+    if ((nxt = w->next) == 0)
+        nxt = g_winlist;
+    if (nxt != w) {
+        win_highlight(w, 0);
+        win_select(nxt);
+        win_highlight(nxt, 1);
     }
 }
 
@@ -824,19 +824,19 @@ int s, centre;
 void star_select(open)
 int open;
 {
-    int p0;
+    int planet;
     register int i;
-    WINDOW *cur2;
-    int star, a0, bp, found;
+    WINDOW *saved;
+    int star, fl, bp, found;
 
-    win_current(&cur2);
+    win_current(&saved);
     star = g_grid[g_cursor_col][g_cursor_row];
     if (star > -1 && star < 55) {
         if (g_syswin_open) {
-            win_current(&cur2);
+            win_current(&saved);
             win_select(g_syswin);
             win_settitle(g_syswin, g_starnames[star]);
-            win_select(cur2);
+            win_select(saved);
             sys_refresh(star);
         } else
             sys_open(star);
@@ -851,14 +851,14 @@ int open;
                 fleet_order(star);
             win_select(g_fleetwin);
             fleet_list_draw();
-            win_select(cur2);
+            win_select(saved);
         } else {
             if (!g_fleetwin_open)
                 g_cur_star = star;
             if (open && !g_phase) {
-                player_at2(&a0, &bp, g_cur_player, star);
+                player_at2(&fl, &bp, g_cur_player, star);
                 found = 0;
-                if (a0)
+                if (fl)
                     found = 1;
                 else if (bp)
                     for (i = 1; !found && i < 108; i++)
@@ -873,27 +873,27 @@ int open;
                     fleet_close();
                 if (g_players[g_cur_player].may_produce) {
                     found = 0;
-                    p0 = g_stars[star].first_planet;
+                    planet = g_stars[star].first_planet;
                     goto test;
                     do {
                         if (found)
                             break;
-                        if (g_planets[p0].owner == g_cur_player) {
-                            g_cur_planet = p0;
-                            plan_begin(p0);
+                        if (g_planets[planet].owner == g_cur_player) {
+                            g_cur_planet = planet;
+                            plan_begin(planet);
                             found = 1;
                         }
-                        p0++;
+                        planet++;
                     test:;
-                    } while (p0 < g_stars[star].first_planet + g_stars[star].nplanets);
+                    } while (planet < g_stars[star].first_planet + g_stars[star].nplanets);
                 }
             }
         }
     } else {
-        win_current(&cur2);
+        win_current(&saved);
         sys_close();
-        if (cur2 != g_syswin)
-            win_select(cur2);
+        if (saved != g_syswin)
+            win_select(saved);
     }
 }
 
@@ -905,7 +905,7 @@ int k;
     int u100, u9, u8, u7;               /* u... unused */
     int scroll, u6, sy, sx, u5x, drow, dcol0;
     WINDOW *cur0;
-    int u4, starp, u3, u2, u1;
+    int u4, code, u3, u2, u1;
 
     win_current(&cur0);
     win_select(g_mapwin);
@@ -955,11 +955,11 @@ int k;
     else if (g_cursor_row < 0)
         g_cursor_row += 23;
     if (scroll) {
-        starp = g_grid[g_cursor_col][g_cursor_row];
+        code = g_grid[g_cursor_col][g_cursor_row];
         g_map_x0 = g_cursor_col - g_map_cols / 2;
         if (odd_col(g_map_x0))
             g_map_x0++;
-        g_map_y0 = g_cursor_row - g_map_rows / (starp > -1 && starp < 55 ? 4 : 2);
+        g_map_y0 = g_cursor_row - g_map_rows / (code > -1 && code < 55 ? 4 : 2);
     } else if (abs(drow + dcol0) > 1) {
         g_map_x0 += dcol0;
         if (odd_col(g_map_x0))
@@ -1004,10 +1004,10 @@ int k;
         g_map_x0 -= 34;
     else if (g_map_x0 < 0)
         g_map_x0 += 34;
-    starp = g_grid[g_cursor_col][g_cursor_row];
+    code = g_grid[g_cursor_col][g_cursor_row];
     g_map_drawn = 0;
-    if (starp > -1 && starp < 55)
-        map_goto(starp, 1);
+    if (code > -1 && code < 55)
+        map_goto(code, 1);
     if (scroll && !g_map_drawn)
         map_draw_adv(g_cur_player, g_show_fleets);
     else
@@ -1046,9 +1046,9 @@ void wins_end()
  * and the end of the game */
 void turn_end()
 {
-    int vp, bestp2;
+    int vp, best_p;
     register int j, i;
-    int best, owp, totalp;
+    int best, owp, sum;
 
     if (g_options[0] && g_turn < 4)
         for (j = 1; j < 108; j++)
@@ -1103,11 +1103,11 @@ void turn_end()
             else
                 g_players[g_planets[i].owner].conquest += g_planets[i].pop_cur / 4
                     + g_planets[i].industry / 8 + g_planets[i].pdbs / 16;
-    totalp = 0;
+    sum = 0;
     for (g_cur_player = 1; g_cur_player < 5; g_cur_player++) {
         g_players[g_cur_player].has_moved = 0;
         fleets_merge(g_cur_player);
-        totalp += (int)g_players[g_cur_player].w_bat * g_players[g_cur_player].battles / 2
+        sum += (int)g_players[g_cur_player].w_bat * g_players[g_cur_player].battles / 2
             + (int)g_players[g_cur_player].w_con * g_players[g_cur_player].conquest / 2
             + (int)g_players[g_cur_player].w_des * g_players[g_cur_player].destruct / 2
             + (int)g_players[g_cur_player].w_dev * g_players[g_cur_player].develop / 2;
@@ -1126,7 +1126,7 @@ void turn_end()
         if (g_options[11])
             vp_vary();
     }
-    bestp2 = 0;
+    best_p = 0;
     best = 0;
     if (g_turn > 15 && !g_advanced || g_turn > 25)
         for (g_cur_player = 1; g_cur_player < 5; g_cur_player++) {
@@ -1135,17 +1135,17 @@ void turn_end()
                 + (int)g_players[g_cur_player].w_des * g_players[g_cur_player].destruct / 2
                 + (int)g_players[g_cur_player].w_dev * g_players[g_cur_player].develop / 2;
             if (vp > best) {
-                bestp2 = g_cur_player;
+                best_p = g_cur_player;
                 best = vp;
             }
-            if (totalp - vp < vp && g_ovw_check) {
+            if (sum - vp < vp && g_ovw_check) {
                 g_game_over = 1;
                 owp = 1;
             }
         }
     if (g_game_over) {
         vp_open();
-        game_over(owp, bestp2);
+        game_over(owp, best_p);
     }
     g_prod_turn = !g_prod_turn;
     g_turn++;
@@ -1205,73 +1205,73 @@ void ai_announce(p)
 int p;
 {
     int u100;                           /* u... unused */
-    WINDOW *wpw;
-    int u9, keyx;
-    long tp;
-    int u8, hp, u7, u6, u5, u4, w2;
+    WINDOW *ann_win;
+    int u9, k;
+    long deadline;
+    int u8, rows, u7, u6, u5, u4, cols;
     WINDOW win;
     int u3, u2;
-    char *msgs;
+    char *text;
     int u1;
 
     if (g_prod_turn)
-        msgs = "Movement and Production";
+        text = "Movement and Production";
     else
-        msgs = "Movement Only";
-    hp = 2;
+        text = "Movement Only";
+    rows = 2;
     hook_bold(1);
-    w2 = str_len(g_names[p]) + str_len(": Turn 999:") + 3;
-    if (str_len(msgs) + 3 > w2)
-        w2 = str_len(msgs) + 3;
+    cols = str_len(g_names[p]) + str_len(": Turn 999:") + 3;
+    if (str_len(text) + 3 > cols)
+        cols = str_len(text) + 3;
     hook_bold(0);
-    wpw = win_create(&win, 0, 0, 0, 0, w2, hp, w2, hp, 0, 0x1f, 1, 0, g_page ? 1 : 0, -1);
-    win_select(wpw);
+    ann_win = win_create(&win, 0, 0, 0, 0, cols, rows, cols, rows, 0, 0x1f, 1, 0, g_page ? 1 : 0, -1);
+    win_select(ann_win);
     hook_style(9);
     hook_bold(1);
     gotoxy(0, 0);
     sprintf(g_tmp, " %s Turn %3d", g_names[p], g_turn);
     win_puts(g_tmp);
-    gotoxy((w2 - str_len(msgs)) / 2, 1);
-    win_puts(msgs);
-    win_raise(wpw);
-    tp = bios_ticks() + 36;
-    while (bios_ticks() < tp) {
+    gotoxy((cols - str_len(text)) / 2, 1);
+    win_puts(text);
+    win_raise(ann_win);
+    deadline = bios_ticks() + 36;
+    while (bios_ticks() < deadline) {
         if (g_idle_hook_on)
             idle_hook();
-        if (poll_event(&keyx))
-            tp = 0;
+        if (poll_event(&k))
+            deadline = 0;
     }
-    win_close(wpw);
+    win_close(ann_win);
     win_select(g_mapwin);
     hook_back();
 }
 
 /* 0000:264B -- the end of the game: who won, End Game or Continue Play */
-void game_over(ow, p)
-int ow, p;
+void game_over(overwhelm, p)
+int overwhelm, p;
 {
-    int pg, u6, xxv, yy2;               /* u..., yy2 unused */
+    int page, u6, xxv, yy2;               /* u..., yy2 unused */
     WINDOW *wp2;
     int u5, key2, waitingw, u4, u3, hw, u2, w0;
-    WINDOW winv;
-    int u1, colp;
+    WINDOW winbuf;
+    int u1, margin;
 
     w0 = str_len("Overwhelming victory for ") + str_len(g_names[p]) + 2;
     hw = 4;
-    win_center(&xxv, &yy2, &pg, w0, hw);
-    wp2 = win_create(&winv, xxv, 0, 0, 0, w0, hw, w0, hw, 0, 0x1f, 1, 0, pg, -1);
+    win_center(&xxv, &yy2, &page, w0, hw);
+    wp2 = win_create(&winbuf, xxv, 0, 0, 0, w0, hw, w0, hw, 0, 0x1f, 1, 0, page, -1);
     win_select(wp2);
     item_add(wp2, 1, 3, "End Game", 0x2100);
     item_add(wp2, 11, 3, "Continue Play", 0x2100);
-    if (ow)
-        colp = 1;
+    if (overwhelm)
+        margin = 1;
     else
-        colp = 6;
-    gotoxy(colp, 0);
+        margin = 6;
+    gotoxy(margin, 0);
     sprintf(g_tmp, "End of game on turn %1d  ", g_turn);
     win_puts(g_tmp);
-    gotoxy(colp, 1);
-    win_puts(ow ? "Overwhelming victory for " : "Victory for ");
+    gotoxy(margin, 1);
+    win_puts(overwhelm ? "Overwhelming victory for " : "Victory for ");
     wp2->attr = 0x1e;
     win_puts(g_names[p]);
     wp2->attr = 0x1f;
@@ -1379,23 +1379,23 @@ test:   ;
  * score. (found is never set, so the last best set wins; px is unused.) */
 void vp_vary()
 {
-    int wdev, v, humanx, wbat, best, wconp, px, found, wdess;
+    int wdev, points, human, wbat, best, wconp, px, found, wdess;
 
     best = 0;
     for (px = 1; px < 5; px++) {
-        v = (int)g_players[px].w_bat * g_players[px].battles / 2
+        points = (int)g_players[px].w_bat * g_players[px].battles / 2
           + (int)g_players[px].w_con * g_players[px].conquest / 2
           + (int)g_players[px].w_des * g_players[px].destruct / 2
           + (int)g_players[px].w_dev * g_players[px].develop / 2;
-        if (v > best) {
-            best = v;
+        if (points > best) {
+            best = points;
             if ((((unsigned char *)&g_players[px])[18] & 0xc0) == 0xc0)
-                humanx = 1;
+                human = 1;
             else
-                humanx = 0;
+                human = 0;
         }
     }
-    if (humanx) {
+    if (human) {
         found = 0;
         for (px = 1; px < 5; px++)
             for (wdev = 1; wdev < 5; wdev++)
@@ -1404,12 +1404,12 @@ void vp_vary()
                         for (wconp = 1; wconp < 5; wconp++)
                             if (wconp + wdess + wbat + wdev == 8
                                 && (rnd(4) > 3 || !found)) {
-                                v = g_players[g_cur_player].develop * wdev / 2
+                                points = g_players[g_cur_player].develop * wdev / 2
                                   + g_players[g_cur_player].battles * wbat / 2
                                   + g_players[g_cur_player].conquest * wconp / 2
                                   + g_players[g_cur_player].destruct * wdess / 2;
-                                if (v > best) {
-                                    best = v;
+                                if (points > best) {
+                                    best = points;
                                     g_players[g_cur_player].w_dev = wdev;
                                     g_players[g_cur_player].w_bat = wbat;
                                     g_players[g_cur_player].w_con = wconp;
@@ -1451,11 +1451,11 @@ void xeno_turn()
 void xeno_move(i)
 int i;
 {
-    int k, plv, best2, sp, j, targets, here, score, moved;
+    int k, plv, hi_score, sp, j, dest, here, score, moved;
 
     here = g_grid[g_xeno[i].x][g_xeno[i].y];
-    best2 = 0;
-    targets = rnd(54) - 1;
+    hi_score = 0;
+    dest = rnd(54) - 1;
     for (sp = 0; sp < 54; sp++) {
         if (sp == here)
             continue;
@@ -1471,9 +1471,9 @@ int i;
             if (g_stars[sp].x == g_xeno[j].y && g_stars[sp].y == g_xeno[j].x
                 && g_xeno[i].on)
                 score = 0;
-        if (score > best2) {
-            best2 = score;
-            targets = sp;
+        if (score > hi_score) {
+            hi_score = score;
+            dest = sp;
         }
     }
     moved = 0;
@@ -1481,7 +1481,7 @@ int i;
         if (moved)
             break;
         map_cell(g_xeno[i].x, g_xeno[i].y, 0, i * 4);
-        hex_step(&g_xeno[i], star_dir(&g_xeno[i], &g_stars[targets]));
+        hex_step(&g_xeno[i], star_dir(&g_xeno[i], &g_stars[dest]));
         map_cell(g_xeno[i].x, g_xeno[i].y, 1, i * 4);
         delay((long)4);
         if (g_grid[g_xeno[i].x][g_xeno[i].y] > -1 && g_grid[g_xeno[i].x][g_xeno[i].y] < 54)

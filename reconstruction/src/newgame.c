@@ -168,14 +168,14 @@ void game_new()
 void setup_screen()
 {
     ITEM *saveds;
-    int nv, keyw;
-    ITEM *curv;
+    int nv, k;
+    ITEM *cur_it;
     int j, row0, xbw, dx2, i;
-    ITEM *nx2;
+    ITEM *next_item;
     int xav;
     ITEM *it0;
     int done;
-    RECT r;
+    RECT area;
 
     g_5B08 = 1;
     g_init_rps = g_players[1].rps;
@@ -240,11 +240,11 @@ void setup_screen()
     if (g_scr_cols > 50) {
         if (g_card == 2)
             row0--;
-        rect_set(&r, 0, 0, g_scr_cols, row0 + 2);
-        nv = r.right * r.bottom * 2;
+        rect_set(&area, 0, 0, g_scr_cols, row0 + 2);
+        nv = area.right * area.bottom * 2;
         for (j = 0; j < nv; g_mapwin->buf[j++] = 0, j++)
             ;                           /* the characters, not attributes */
-        rect_clear(&r);
+        rect_clear(&area);
     }
     win_drawitems(g_mapwin);
     win_select(g_mapwin);
@@ -258,34 +258,34 @@ void setup_screen()
     item_hilite(g_mapwin->cur, 1);
     while (!done) {
         item_setflags(g_pmenu, 1, g_options[11] ? 0x2100 : 0x2000);
-        while (!poll_event(&keyw))
+        while (!poll_event(&k))
             ;
-        if (keyw == 0x1b) {
+        if (k == 0x1b) {
             item_hilite(g_mapwin->cur, 0);
             if (g_mapwin->btnmode) {
-                g_mapwin->cur = curv;
+                g_mapwin->cur = cur_it;
                 g_mapwin->btnmode = 0;
                 item_hilite(g_mapwin->cur, 1);
             } else {
-                curv = g_mapwin->cur;
+                cur_it = g_mapwin->cur;
                 g_mapwin->cur = 0;
                 win_getkey(g_mapwin, -1);
             }
         } else {
-            if (keyw >= 0x13b && keyw <= 0x143 && !g_mapwin->btnmode)
-                curv = g_mapwin->cur;
-            keyw = win_getkey(g_mapwin, keyw);
-            switch (keyw) {
+            if (k >= 0x13b && k <= 0x143 && !g_mapwin->btnmode)
+                cur_it = g_mapwin->cur;
+            k = win_getkey(g_mapwin, k);
+            switch (k) {
             case 0x15:                          /* File */
                 menu_run(g_filemenu);
                 player_items();
-                g_mapwin->cur = curv;
+                g_mapwin->cur = cur_it;
                 g_mapwin->btnmode = 0;
                 item_hilite(g_mapwin->cur, 1);
                 break;
             case 0x16:                          /* Option */
                 menu_run(g_pmenu);
-                g_mapwin->cur = curv;
+                g_mapwin->cur = cur_it;
                 g_mapwin->btnmode = 0;
                 item_hilite(g_mapwin->cur, 1);
                 break;
@@ -355,14 +355,14 @@ void setup_screen()
         win_select(g_mapwin);
         it0 = g_mapwin->items;
         while (it0) {
-            nx2 = it0->next;
+            next_item = it0->next;
             free(it0);
-            it0 = nx2;
+            it0 = next_item;
         }
         g_mapwin->items = saveds;
         pcx_done();
-        rect_set(&r, g_map_cols * 2, 0, g_scr_cols, g_scr_rows);
-        rect_clear(&r);
+        rect_set(&area, g_map_cols * 2, 0, g_scr_cols, g_scr_rows);
+        rect_clear(&area);
         gotoxy(0, g_scr_rows - 1);
         win_pad(40);
         win_drawitems(g_mapwin);
@@ -474,77 +474,77 @@ int klass, s;
  * with fixed starting values; the star's other planets are emptied. */
 void homes_place()
 {
-    int u2v, u1w, plx, j, ps, okw, bonus2, sp, close, r;
+    int u2v, u1w, home_planet, j, ps, good, bonus2, home, close, roll;
 
     ps = 1;
     do {
-        okw = 0;
+        good = 0;
         do {
-            okw = 1;
-            sp = rnd(54) - 1;
+            good = 1;
+            home = rnd(54) - 1;
             if (g_options[0] && ps == 2)
-                sp = 38;
-            if (g_stars[sp].nplanets == 0)
-                okw = 0;
+                home = 38;
+            if (g_stars[home].nplanets == 0)
+                good = 0;
             for (j = 1; j < ps; j++)
-                if (star_dist(&g_stars[sp], &g_stars[g_players[j].home]) < 6)
-                    okw = 0;
+                if (star_dist(&g_stars[home], &g_stars[g_players[j].home]) < 6)
+                    good = 0;
             if (g_advanced && g_players[ps].level < 3) {
                 close = 0;
                 for (j = 0; j < 54 && !close; j++)
-                    if (j != sp && star_dist(&g_stars[sp], &g_stars[j]) < 4)
+                    if (j != home && star_dist(&g_stars[home], &g_stars[j]) < 4)
                         close = 1;
                 if (!close)
-                    okw = 0;
+                    good = 0;
             }
-        } while (!okw);
-        if (g_stars[sp].nplanets > 1) {
-            for (plx = g_stars[sp].first_planet + 1;
-                    plx < g_stars[sp].first_planet + g_stars[sp].nplanets; plx++) {
-                g_planets[plx].pop_max = 0;
-                g_planets[plx].ind_max = 0;
-                g_planets[plx].planet_env = 0;
+        } while (!good);
+        if (g_stars[home].nplanets > 1) {
+            for (home_planet = g_stars[home].first_planet + 1;
+                    home_planet < g_stars[home].first_planet + g_stars[home].nplanets; home_planet++) {
+                g_planets[home_planet].pop_max = 0;
+                g_planets[home_planet].ind_max = 0;
+                g_planets[home_planet].planet_env = 0;
             }
-            g_stars[sp].nplanets = 1;
+            g_stars[home].nplanets = 1;
         }
-        plx = g_stars[sp].first_planet;
-        g_planets[plx].owner = ps;
-        g_planets[plx].orig_owner = ps;
-        g_planets[plx].klass = 0;
-        r = rnd(8);
+        home_planet = g_stars[home].first_planet;
+        g_planets[home_planet].owner = ps;
+        g_planets[home_planet].orig_owner = ps;
+        g_planets[home_planet].klass = 0;
+        roll = rnd(8);
         bonus2 = 10;
-        if (r == 1)
+        if (roll == 1)
             bonus2 = 5;
-        else if (r == 8)
+        else if (roll == 8)
             bonus2 = 15;
-        g_planets[plx].pop_max = bonus2 + 80;
-        r = rnd(8);
-        if (r == 1)
+        g_planets[home_planet].pop_max = bonus2 + 80;
+        roll = rnd(8);
+        if (roll == 1)
             bonus2 = 5;
-        else if (r == 8)
+        else if (roll == 8)
             bonus2 = 15;
-        g_planets[plx].ind_max = bonus2 + 30;
-        r = rnd(8);
-        if (r == 1)
+        g_planets[home_planet].ind_max = bonus2 + 30;
+        roll = rnd(8);
+        if (roll == 1)
             bonus2 = 5;
-        else if (r == 8)
+        else if (roll == 8)
             bonus2 = 15;
-        g_planets[plx].planet_env = bonus2 + 65;
-        if (g_planets[plx].planet_env > 75)
-            g_planets[plx].planet_env = 75;
+        g_planets[home_planet].planet_env = bonus2 + 65;
+        if (g_planets[home_planet].planet_env > 75)
+            g_planets[home_planet].planet_env = 75;
         if (g_options[0] && ps == 1) {
-            g_planets[plx].pop_max = 90;
-            g_planets[plx].ind_max = 40;
-            g_planets[plx].planet_env = 75;
+            g_planets[home_planet].pop_max = 90;
+            g_planets[home_planet].ind_max = 40;
+            g_planets[home_planet].planet_env = 75;
         }
-        g_planets[plx].pop_cur = 50;
-        g_planets[plx].industry = 15;
-        g_planets[plx].soc_env = 52;
-        g_planets[plx].pdbs = 12;
+        g_planets[home_planet].pop_cur = 50;
+        g_planets[home_planet].industry = 15;
+        g_planets[home_planet].soc_env = 52;
+        g_planets[home_planet].pdbs = 12;
         if (g_advanced)
-            g_planets[plx].armies = 6;
-        g_players[ps].home = sp;
-        g_stars[sp].seen[ps] = 1;
+            g_planets[home_planet].armies = 6;
+        g_players[ps].home = home;
+        g_stars[home].seen[ps] = 1;
     } while (++ps < 5);
 }
 
@@ -552,7 +552,7 @@ void homes_place()
  * by the star's spectral class (at most one class 0 and one class 1) */
 void planets_make()
 {
-    int r2, klass2, had0, s, k2, had1s;
+    int die, pclass, have_zero, s, k2, have_one;
 
     g_nextpl = 1;
     s = 0;
@@ -560,30 +560,30 @@ void planets_make()
         g_stars[s].nplanets = (rnd(4) + rnd(4) - 1) / 2;
         if (g_stars[s].nplanets + g_nextpl > 108)
             g_stars[s].nplanets = 0;
-        had0 = 0;
-        had1s = 0;
+        have_zero = 0;
+        have_one = 0;
         if (g_stars[s].nplanets > 0)
             g_stars[s].first_planet = g_nextpl;
         for (k2 = 0; k2 < g_stars[s].nplanets; k2++) {
-            r2 = rnd(100);
-            klass2 = 3;
-            if (r2 <= g_classprob[g_starclass[s]][0])
-                klass2 = 0;
-            else if (r2 <= g_classprob[g_starclass[s]][1])
-                klass2 = 1;
-            else if (r2 <= g_classprob[g_starclass[s]][2])
-                klass2 = 2;
-            if (klass2 == 0) {
-                if (had0)
-                    klass2 = 1;
-                had0 = 1;
+            die = rnd(100);
+            pclass = 3;
+            if (die <= g_classprob[g_starclass[s]][0])
+                pclass = 0;
+            else if (die <= g_classprob[g_starclass[s]][1])
+                pclass = 1;
+            else if (die <= g_classprob[g_starclass[s]][2])
+                pclass = 2;
+            if (pclass == 0) {
+                if (have_zero)
+                    pclass = 1;
+                have_zero = 1;
             }
-            if (klass2 == 1) {
-                if (had1s)
-                    klass2 = 2;
-                had1s = 1;
+            if (pclass == 1) {
+                if (have_one)
+                    pclass = 2;
+                have_one = 1;
             }
-            planet_new(klass2, s);
+            planet_new(pclass, s);
         }
     } while (++s < 54);
 }
@@ -647,12 +647,12 @@ int flags;
 /* 0720:1632 -- the Optional Rules dialog */
 void opt_dialog()
 {
-    int k, x2, x1;
+    int button, x2, x1;
     ITEM *it;
 
     opt_items();
-    k = win_dialog(g_optwin, opt_callback, 0);
-    if (k == 12) {
+    button = win_dialog(g_optwin, opt_callback, 0);
+    if (button == 12) {
         it = g_optwin->items;
         g_options[0] = it->flags & ITEM_TICK ? 1 : 0;
         it = it->next;
@@ -756,85 +756,85 @@ void ng_nothing()
 int costs_window(buttons)
 int buttons;
 {
-    int hi2, h;
+    int upper, height;
     register int row;
-    int ws, lo0;
+    int ws, lower;
 
     if (g_advanced)
-        h = 22;
+        height = 22;
     else
-        h = 18;
+        height = 18;
     if (!buttons)
-        h -= 2;
+        height -= 2;
     ws = 30;
-    g_costwin = win_create(&g_costwin_s, 0, 0, 0, 0, ws, h, ws, h, 0x1f, 0x1f, 1,
+    g_costwin = win_create(&g_costwin_s, 0, 0, 0, 0, ws, height, ws, height, 0x1f, 0x1f, 1,
         "Production Costs", 0, -1);
     win_select(g_costwin);
     row = 0;
-    lo0 = 5;
-    hi2 = 50;
-first:  /* a join point here: the original reloads lo0 and hi2 instead of
+    lower = 5;
+    upper = 50;
+first:  /* a join point here: the original reloads lower and upper instead of
          * using the constants just stored, as it does for Mk 2 PDBs */
-    item_add(g_costwin, 24, row++, "Industry", 0x4100, g_costs[0], lo0, hi2);
+    item_add(g_costwin, 24, row++, "Industry", 0x4100, g_costs[0], lower, upper);
     item_add(g_costwin, 24, row++, "Social Env", 0x4100, g_costs[29], 3, 10);
     item_add(g_costwin, 24, row++, "Planet Env", 0x4100, g_costs[30], 6, 25);
     if (!g_advanced)
         item_add(g_costwin, 24, row++, "Scouts", 0x4100, g_costs[24], 2, 10);
     if (g_advanced) {
-        lo0 = 15;
-        hi2 = 40;
+        lower = 15;
+        upper = 40;
     } else {
-        lo0 = 2;
-        hi2 = 15;
+        lower = 2;
+        upper = 15;
     }
-    item_add(g_costwin, 24, row++, "Transports", 0x4100, g_costs[1], lo0, hi2);
+    item_add(g_costwin, 24, row++, "Transports", 0x4100, g_costs[1], lower, upper);
     if (g_advanced) {
-        lo0 = 20;
-        hi2 = 70;
+        lower = 20;
+        upper = 70;
     } else {
-        lo0 = 10;
-        hi2 = 20;
+        lower = 10;
+        upper = 20;
     }
-    item_add(g_costwin, 24, row++, "Mark 1s", 0x4100, g_costs[25], lo0, hi2);
+    item_add(g_costwin, 24, row++, "Mark 1s", 0x4100, g_costs[25], lower, upper);
     if (g_advanced) {
-        lo0 = 50;
-        hi2 = 140;
+        lower = 50;
+        upper = 140;
     } else {
-        lo0 = 10;
-        hi2 = 50;
+        lower = 10;
+        upper = 50;
     }
-    item_add(g_costwin, 24, row++, "Mark 2s", 0x4100, g_costs[26], lo0, hi2);
+    item_add(g_costwin, 24, row++, "Mark 2s", 0x4100, g_costs[26], lower, upper);
     if (g_advanced) {
-        lo0 = 120;
-        hi2 = 350;
+        lower = 120;
+        upper = 350;
     } else {
-        lo0 = 30;
-        hi2 = 100;
+        lower = 30;
+        upper = 100;
     }
-    item_add(g_costwin, 24, row++, "Mark 3s", 0x4100, g_costs[27], lo0, hi2);
+    item_add(g_costwin, 24, row++, "Mark 3s", 0x4100, g_costs[27], lower, upper);
     if (g_advanced) {
-        lo0 = 300;
-        hi2 = 900;
+        lower = 300;
+        upper = 900;
     } else {
-        lo0 = 50;
-        hi2 = 200;
+        lower = 50;
+        upper = 200;
     }
-    item_add(g_costwin, 24, row++, "Mark 4s", 0x4100, g_costs[28], lo0, hi2);
+    item_add(g_costwin, 24, row++, "Mark 4s", 0x4100, g_costs[28], lower, upper);
     if (g_advanced) {
-        lo0 = 30;
-        hi2 = 120;
+        lower = 30;
+        upper = 120;
     } else {
-        lo0 = 1;
-        hi2 = 10;
+        lower = 1;
+        upper = 10;
     }
-    item_add(g_costwin, 24, row++, "Mk 1 PDBs", 0x4100, g_costs[18], lo0, hi2);
+    item_add(g_costwin, 24, row++, "Mk 1 PDBs", 0x4100, g_costs[18], lower, upper);
     if (!g_advanced) {
-        lo0 = 4;
-        hi2 = 16;
-        item_add(g_costwin, 24, row++, "Mk 2 PDBs", 0x4100, g_costs[19], lo0, hi2);
-        lo0 = 10;
-        hi2 = 20;
-        item_add(g_costwin, 24, row++, "Mk 3 PDBs", 0x4100, g_costs[20], lo0, hi2);
+        lower = 4;
+        upper = 16;
+        item_add(g_costwin, 24, row++, "Mk 2 PDBs", 0x4100, g_costs[19], lower, upper);
+        lower = 10;
+        upper = 20;
+        item_add(g_costwin, 24, row++, "Mk 3 PDBs", 0x4100, g_costs[20], lower, upper);
     }
     if (g_advanced)
         item_add(g_costwin, 24, row++, "Army", 0x4100, g_costs[23], 8, 20);
@@ -860,12 +860,12 @@ first:  /* a join point here: the original reloads lo0 and hi2 instead of
 /* 0720:1EBA -- the Production Costs dialog */
 void costs_edit()
 {
-    register int row, res0;
+    register int row, button;
 
     if (!g_costwin_open)
         row = costs_window(1);
-    res0 = win_dialog(g_costwin, ng_nothing, 0);
-    if (row - 1 == res0)
+    button = win_dialog(g_costwin, ng_nothing, 0);
+    if (row - 1 == button)
         costs_read();
     win_free(g_costwin);
 }
@@ -944,29 +944,29 @@ void costs_read()
 int moves_window(buttons)
 int buttons;
 {
-    int hi2, h;
+    int upper, height;
     register int row;
-    int ws, lo0;
+    int ws, lower;
 
-    h = 8;
+    height = 8;
     if (g_advanced)
-        h--;
+        height--;
     if (!buttons)
-        h -= 2;
+        height -= 2;
     ws = 30;
-    g_movewin = win_create(&g_movewin_s, 0, 0, 0, 0, ws, h, ws, h, 0x1f, 0x1f, 1,
+    g_movewin = win_create(&g_movewin_s, 0, 0, 0, 0, ws, height, ws, height, 0x1f, 0x1f, 1,
         "Movement Points", 0, -1);
     win_select(g_movewin);
     row = 0;
-    lo0 = 1;
-    hi2 = 30;
+    lower = 1;
+    upper = 30;
     if (!g_advanced)
-        item_add(g_movewin, 24, row++, "Scouts", 0x4100, g_speed[0], lo0, hi2);
-    item_add(g_movewin, 24, row++, "Transports", 0x4100, g_speed[1], lo0, hi2);
-    item_add(g_movewin, 24, row++, "Mark 1s", 0x4100, g_speed[2], lo0, hi2);
-    item_add(g_movewin, 24, row++, "Mark 2s", 0x4100, g_speed[3], lo0, hi2);
-    item_add(g_movewin, 24, row++, "Mark 3s", 0x4100, g_speed[4], lo0, hi2);
-    item_add(g_movewin, 24, row++, "Mark 4s", 0x4100, g_speed[5], lo0, hi2);
+        item_add(g_movewin, 24, row++, "Scouts", 0x4100, g_speed[0], lower, upper);
+    item_add(g_movewin, 24, row++, "Transports", 0x4100, g_speed[1], lower, upper);
+    item_add(g_movewin, 24, row++, "Mark 1s", 0x4100, g_speed[2], lower, upper);
+    item_add(g_movewin, 24, row++, "Mark 2s", 0x4100, g_speed[3], lower, upper);
+    item_add(g_movewin, 24, row++, "Mark 3s", 0x4100, g_speed[4], lower, upper);
+    item_add(g_movewin, 24, row++, "Mark 4s", 0x4100, g_speed[5], lower, upper);
     if (buttons) {
         item_add(g_movewin, 1, ++row, "Done", 0x2100);
         item_add(g_movewin, 6, row, "Cancel", 0x2100);
@@ -979,12 +979,12 @@ void moves_edit()
 {
     register ITEM *it;
     register int row;
-    int res0;
+    int button;
 
     if (!g_movewin_open)
         row = moves_window(1);
-    res0 = win_dialog(g_movewin, ng_nothing, 0);
-    if (res0 == row - 1) {
+    button = win_dialog(g_movewin, ng_nothing, 0);
+    if (button == row - 1) {
         it = g_movewin->items;
         if (!g_advanced) {
             g_speed[0] = it->value;
@@ -1032,18 +1032,18 @@ void vp_select()
 void vp_callback(w)
 WINDOW *w;
 {
-    int sum0;
+    int total;
     ITEM *it;
 
     it = w->items;
-    sum0 = it->value;
+    total = it->value;
     it = it->next;
-    sum0 += it->value;
+    total += it->value;
     it = it->next;
-    sum0 += it->value;
+    total += it->value;
     it = it->next;
-    sum0 += it->value;
-    item_setflags(g_vpmwin, 4, sum0 == 8 ? 0x2100 : 0x2000);
+    total += it->value;
+    item_setflags(g_vpmwin, 4, total == 8 ? 0x2100 : 0x2000);
 }
 
 /* 0720:2408 -- Victory Point Multipliers of player p */
@@ -1093,32 +1093,32 @@ int p;
  * cleared and a fleet of 4 scouts, 40 transports and 2 Mark 1s set up */
 void homes_random()
 {
-    int k, qs, s, pp, oks, nf;
+    int planet, prev, s, p, valid, fleet;
 
-    for (pp = 1; pp < 5; pp++) {
-        oks = 0;
-        while (!oks) {
-            oks = 1;
+    for (p = 1; p < 5; p++) {
+        valid = 0;
+        while (!valid) {
+            valid = 1;
             s = rnd(54) - 1;
-            for (qs = 1; qs < pp; qs++)
-                if (star_dist(&g_stars[s], &g_stars[g_players[qs].home]) < 6)
-                    oks = 0;
+            for (prev = 1; prev < p; prev++)
+                if (star_dist(&g_stars[s], &g_stars[g_players[prev].home]) < 6)
+                    valid = 0;
         }
         if (g_stars[s].nplanets > 0) {
-            for (k = g_stars[s].first_planet;
-                 k < g_stars[s].first_planet + g_stars[s].nplanets; k++) {
-                g_planets[k].pop_max = 0;
-                g_planets[k].ind_max = 0;
-                g_planets[k].planet_env = 0;
+            for (planet = g_stars[s].first_planet;
+                 planet < g_stars[s].first_planet + g_stars[s].nplanets; planet++) {
+                g_planets[planet].pop_max = 0;
+                g_planets[planet].ind_max = 0;
+                g_planets[planet].planet_env = 0;
             }
             g_stars[s].nplanets = 0;
         }
-        g_players[pp].home = s;
-        g_stars[s].seen[pp] = 1;
-        nf = fleet_new(s, pp, 4, 40, 2, 0, 0, 0);
-        g_starfleet[s][pp] = nf;
-        if (g_players[pp].rps == 200)
-            g_players[pp].rps = 400;
+        g_players[p].home = s;
+        g_stars[s].seen[p] = 1;
+        fleet = fleet_new(s, p, 4, 40, 2, 0, 0, 0);
+        g_starfleet[s][p] = fleet;
+        if (g_players[p].rps == 200)
+            g_players[p].rps = 400;
     }
 }
 
@@ -1126,7 +1126,7 @@ void homes_random()
  * picture (g_pcx by card); a missing picture falls back to the title */
 void pcx_show()
 {
-    int r, n, j0;
+    int err, total, j;
 
     g_card_saved = g_card;
     g_card = g_pcx_mode[g_card_saved];
@@ -1140,18 +1140,18 @@ void pcx_show()
     g_flags_0F5C |= 1;
     scr_init();
     video_mode(g_card);
-    r = 0;
+    err = 0;
     if ((!(g_flags_0F5C & 2) || g_card != 1)
-        && (r = pcx_load(g_card, g_pcx[g_card_saved])) == -1)
+        && (err = pcx_load(g_card, g_pcx[g_card_saved])) == -1)
         title_wait();
     else {
-        if (r == -2)
+        if (err == -2)
             title_wait();
         g_flags_0F5C--;
-        n = g_mapwin->cols * g_mapwin->rows * 2;
-        for (j0 = 0; j0 < n; ) {
-            g_mapwin->buf[j0++] = ' ';
-            g_mapwin->buf[j0++] = 7;
+        total = g_mapwin->cols * g_mapwin->rows * 2;
+        for (j = 0; j < total; ) {
+            g_mapwin->buf[j++] = ' ';
+            g_mapwin->buf[j++] = 7;
         }
     }
     if (g_card == 1) {

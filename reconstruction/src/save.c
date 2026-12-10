@@ -13,48 +13,48 @@ int g_have_savename = 0;
 /* 1BFD:0007 -- write the game to g_savename */
 void game_save()
 {
-    int lenv, fd0, u, i, ver;
+    int lenv, fh, u, i, ver;
 
     busy_show(1);
-    fd0 = open(g_savename, 0x8102, 0x180);
-    if (fd0 == -1) {
+    fh = open(g_savename, 0x8102, 0x180);
+    if (fh == -1) {
         err_box("Error when opening file", 0);
         return;
     }
     ver = 8;
-    if (write(fd0, &ver, 2) != -1
-        && write(fd0, g_stars, 0x654) != -1
-        && write(fd0, g_planets, 0xaf8) != -1
-        && write(fd0, g_plans, 0x11b8) != -1
-        && write(fd0, g_players, 0x6e) != -1
-        && write(fd0, g_ai, 0x82) != -1
-        && write(fd0, g_fleets, 0x948) != -1
-        && write(fd0, g_xeno, 0xc) != -1
-        && write(fd0, g_options, 0x18) != -1
-        && write(fd0, g_costs, 0x3e) != -1
-        && write(fd0, g_speed, 0xc) != -1
-        && write(fd0, &g_turn, 2) != -1
-        && write(fd0, &g_init_rps, 2) != -1
-        && write(fd0, &g_game_len, 2) != -1
-        && write(fd0, &g_prod_turn, 2) != -1
-        && write(fd0, &g_cur_player, 2) != -1
-        && write(fd0, &g_ovw_check, 2) != -1) {
+    if (write(fh, &ver, 2) != -1
+        && write(fh, g_stars, 0x654) != -1
+        && write(fh, g_planets, 0xaf8) != -1
+        && write(fh, g_plans, 0x11b8) != -1
+        && write(fh, g_players, 0x6e) != -1
+        && write(fh, g_ai, 0x82) != -1
+        && write(fh, g_fleets, 0x948) != -1
+        && write(fh, g_xeno, 0xc) != -1
+        && write(fh, g_options, 0x18) != -1
+        && write(fh, g_costs, 0x3e) != -1
+        && write(fh, g_speed, 0xc) != -1
+        && write(fh, &g_turn, 2) != -1
+        && write(fh, &g_init_rps, 2) != -1
+        && write(fh, &g_game_len, 2) != -1
+        && write(fh, &g_prod_turn, 2) != -1
+        && write(fh, &g_cur_player, 2) != -1
+        && write(fh, &g_ovw_check, 2) != -1) {
         i = 1;
         do {
             lenv = str_len2(g_names[i]) + 1;
-            if (write(fd0, &lenv, 2) == -1)
+            if (write(fh, &lenv, 2) == -1)
                 break;
-            if (write(fd0, g_names[i], lenv) == -1)
+            if (write(fh, g_names[i], lenv) == -1)
                 break;
         } while (++i < 5);
         if (i == 5) {
-            close(fd0);
+            close(fh);
             win_close(&g_busywin);
             return;
         }
     }
     err_box("Error while writing file", 0);
-    close(fd0);
+    close(fh);
 }
 
 /* 1BFD:0284 -- error box: two centred lines, a buzz, wait for a key.
@@ -62,9 +62,9 @@ void game_save()
 void err_box(msg, detail)
 char *msg, *detail;
 {
-    int wpw, l12, evx, width0, i;
+    int wptr, mlen, key, wd, i;
     WINDOW win;
-    int l2;
+    int dlen;
 
     if (g_winlist == &g_busywin)
         win_close(&g_busywin);
@@ -75,33 +75,33 @@ char *msg, *detail;
             ;
         detail[i] = 0;
     }
-    l2 = str_len2(detail);
-    l12 = str_len2(msg);
-    width0 = l12 > l2 ? l12 : l2;
-    width0 += 3;
-    wpw = win_create(&win, 0, 0, 0, 0, width0, 2, width0, 2, 0, 31, 1, "",
+    dlen = str_len2(detail);
+    mlen = str_len2(msg);
+    wd = mlen > dlen ? mlen : dlen;
+    wd += 3;
+    wptr = win_create(&win, 0, 0, 0, 0, wd, 2, wd, 2, 0, 31, 1, "",
                      g_page ? 1 : 0, (WINDOW *)-1);
-    gotoxy((width0 - l12) / 2, 0);
+    gotoxy((wd - mlen) / 2, 0);
     win_puts(msg);
-    gotoxy((width0 - l2) / 2, 1);
+    gotoxy((wd - dlen) / 2, 1);
     win_puts(detail);
-    win_raise(wpw);
+    win_raise(wptr);
     buzz(5);
-    while (!poll_event(&evx))
+    while (!poll_event(&key))
         ;
-    win_close(wpw);
+    win_close(wptr);
 }
 
 /* 1BFD:03C7 -- "Save Game As.." */
 void game_save_as()
 {
-    int r2;
+    int err;
     char *name;
 
     disk_prompt(0);
     name = g_savebase;
-    if ((r2 = file_choose(&name, "*.RFS")) >= 0) {
-        if (r2) {
+    if ((err = file_choose(&name, "*.RFS")) >= 0) {
+        if (err) {
             free(name);
             g_have_savename = 0;
             err_box("Error accessing directory", "");
@@ -127,19 +127,19 @@ void game_save_quick()
 /* 1BFD:0477 -- "Restore Game.." */
 void game_restore()
 {
-    int r0, adv;
-    char *names;
+    int err, adv;
+    char *fname;
 
     disk_prompt(0);
-    names = g_savebase;
-    if ((r0 = file_choose(&names, "*.RFS")) >= 0) {
-        if (r0) {
-            free(names);
+    fname = g_savebase;
+    if ((err = file_choose(&fname, "*.RFS")) >= 0) {
+        if (err) {
+            free(fname);
             g_have_savename = 0;
             err_box("Error accessing directory", "");
         } else {
             free(g_savebase);
-            g_savebase = names;
+            g_savebase = fname;
             g_have_savename = 1;
             save_name_set();
             game_load();
@@ -185,45 +185,45 @@ void save_name_set()
 /* 1BFD:05F7 -- read the game from g_savename */
 void game_load()
 {
-    int lenv, fd0, u, i, ver;
+    int lenv, fh, u, i, ver;
 
     busy_show(0);
-    fd0 = open(g_savename, 0x8002, 0x100);
-    if (fd0 == -1) {
+    fh = open(g_savename, 0x8002, 0x100);
+    if (fh == -1) {
         err_box("Error when opening file", 0);
         return;
     }
-    if (read(fd0, &ver, 2) != -1) {
+    if (read(fh, &ver, 2) != -1) {
         if (ver <= 7 || ver > 8) {
             err_box("Unable to read file", "File created by incompatible version of RFTS");
             return;
         }
-        if (read(fd0, g_stars, 0x654) != -1
-            && read(fd0, g_planets, 0xaf8) != -1
-            && read(fd0, g_plans, 0x11b8) != -1
-            && read(fd0, g_players, 0x6e) != -1
-            && read(fd0, g_ai, 0x82) != -1
-            && read(fd0, g_fleets, 0x948) != -1
-            && read(fd0, g_xeno, 0xc) != -1
-            && read(fd0, g_options, 0x18) != -1
-            && read(fd0, g_costs, 0x3e) != -1
-            && read(fd0, g_speed, 0xc) != -1
-            && read(fd0, &g_turn, 2) != -1
-            && read(fd0, &g_init_rps, 2) != -1
-            && read(fd0, &g_game_len, 2) != -1
-            && read(fd0, &g_prod_turn, 2) != -1
-            && read(fd0, &g_resume_player, 2) != -1
-            && read(fd0, &g_ovw_check, 2) != -1) {
+        if (read(fh, g_stars, 0x654) != -1
+            && read(fh, g_planets, 0xaf8) != -1
+            && read(fh, g_plans, 0x11b8) != -1
+            && read(fh, g_players, 0x6e) != -1
+            && read(fh, g_ai, 0x82) != -1
+            && read(fh, g_fleets, 0x948) != -1
+            && read(fh, g_xeno, 0xc) != -1
+            && read(fh, g_options, 0x18) != -1
+            && read(fh, g_costs, 0x3e) != -1
+            && read(fh, g_speed, 0xc) != -1
+            && read(fh, &g_turn, 2) != -1
+            && read(fh, &g_init_rps, 2) != -1
+            && read(fh, &g_game_len, 2) != -1
+            && read(fh, &g_prod_turn, 2) != -1
+            && read(fh, &g_resume_player, 2) != -1
+            && read(fh, &g_ovw_check, 2) != -1) {
             i = 1;
             do {
-                if (read(fd0, &lenv, 2) == -1)
+                if (read(fh, &lenv, 2) == -1)
                     break;
                 g_names[i] = malloc(lenv);
-                if (read(fd0, g_names[i], lenv) == -1)
+                if (read(fh, g_names[i], lenv) == -1)
                     break;
             } while (++i < 5);
             if (i == 5) {
-                close(fd0);
+                close(fh);
                 if (ver < 8)
                     g_have_savename = 0;
                 grid_init();
@@ -236,18 +236,18 @@ void game_load()
         }
     }
     err_box("Error while reading file");
-    close(fd0);
+    close(fh);
 }
 
 /* 1BFD:08A4 -- "Saving game..." / "Loading saved game..." */
 void busy_show(saving)
 int saving;
 {
-    int cw, a, bx, w;
+    int pgno, xpos, top_y, width;
 
-    w = saving ? 14 : 21;
-    win_center(&a, &bx, &cw, w, 2);
-    win_create(&g_busywin, 0, 0, 0, 0, w, 1, w, 1, 0, 31, 1, (char *)0, cw, (WINDOW *)-1);
+    width = saving ? 14 : 21;
+    win_center(&xpos, &top_y, &pgno, width, 2);
+    win_create(&g_busywin, 0, 0, 0, 0, width, 1, width, 1, 0, 31, 1, (char *)0, pgno, (WINDOW *)-1);
     win_select(&g_busywin);
     gotoxy(0, 0);
     win_puts(saving ? "Saving game..." : "Loading saved game...");
@@ -259,39 +259,39 @@ int saving;
 void disk_prompt(after)
 int after;
 {
-    int cw, a, bx, ok;
-    WINDOW *wpw;
-    int fds, ev2, width;
+    int vidpage, left, top, ok;
+    WINDOW *dialog;
+    int fh, evt, width;
     WINDOW win;
 
     if (g_floppy) {
         width = after ? 26 : 29;
-        win_center(&a, &bx, &cw, width, 2);
-        win_select(wpw = win_create(&win, 0, 0, 0, 0, width, 2, width, 2, 0, 31, 1,
-                                    (char *)0, cw, (WINDOW *)-1));
+        win_center(&left, &top, &vidpage, width, 2);
+        win_select(dialog = win_create(&win, 0, 0, 0, 0, width, 2, width, 2, 0, 31, 1,
+                                    (char *)0, vidpage, (WINDOW *)-1));
         gotoxy(0, 0);
         win_puts("Please insert ");
         win_puts(after ? "program" : "saved game");
         win_puts(" disk");
         gotoxy((width - 23) / 2, 1);
         win_puts("Press RETURN when ready");
-        win_show(wpw);
+        win_show(dialog);
         do {
-            while (!poll_event(&ev2) || ev2 != 13)
+            while (!poll_event(&evt) || evt != 13)
                 ;
             if (after) {
                 set_drive(g_curdir[1]);
-                if (chdir(g_curdir) < 0 || (fds = open("RFTS.EXE", 0x8002, 0x100), fds == -1)) {
+                if (chdir(g_curdir) < 0 || (fh = open("RFTS.EXE", 0x8002, 0x100), fh == -1)) {
                     ok = 0;
                     buzz(1);
                 } else {
-                    close(fds);
+                    close(fh);
                     ok = 1;
                 }
             } else
                 ok = 1;
         } while (!ok);
-        win_close(wpw);
+        win_close(dialog);
     }
     set_drive(*(after ? g_curdir : g_savedir));
     if (chdir(after ? g_curdir : g_savedir) < 0)
@@ -301,7 +301,7 @@ int after;
 /* 1BFD:0B0E -- read RFTS.INI (written by SETUP) */
 void config_load()
 {
-    int len0, fd, ver;
+    int length, fd, ver;
 
     g_curdir = getcwd((char *)0, 50);
     fd = open("RFTS.INI", 0x8002, 0x100);
@@ -317,8 +317,8 @@ void config_load()
              && read(fd, &g_video_flags, 1) != -1
              && read(fd, &g_sound_on, 2) != -1
              && read(fd, &g_twinkle_on, 2) != -1
-             && read(fd, &len0, 2) != -1
-             && (g_savedir = malloc(len0), read(fd, g_savedir, len0) != -1)) {
+             && read(fd, &length, 2) != -1
+             && (g_savedir = malloc(length), read(fd, g_savedir, length) != -1)) {
         close(fd);
         g_floppy = *g_savedir == *g_curdir && (*g_savedir == 'B' || *g_savedir == 'A');
         return;

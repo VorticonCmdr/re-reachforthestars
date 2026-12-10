@@ -32,7 +32,7 @@ void colon_header()
  * transports not yet assigned elsewhere */
 int colon_update()
 {
-    int total, n2, i, pls;
+    int total, avail, i, planet;
     ITEM *it;
 
     it = g_colwin->items->next->next;
@@ -43,26 +43,26 @@ int colon_update()
     }
     it = g_colwin->items->next->next;
     for (i = 0; i < g_stars[g_cur_star].nplanets; i++) {
-        pls = g_stars[g_cur_star].first_planet + i;
-        n2 = it->value - total + g_col_ships;
+        planet = g_stars[g_cur_star].first_planet + i;
+        avail = it->value - total + g_col_ships;
         if (g_phase == 0) {
-            if (g_cur_player == g_planets[pls].owner || g_planets[pls].owner == 0) {
-                if (g_planets[pls].owner == g_planets[pls].orig_owner
-                    && n2 > g_planets[pls].pop_max - g_planets[pls].pop_cur) {
-                    n2 = g_planets[pls].pop_max - g_planets[pls].pop_cur;
-                    if (n2 < 0)
-                        n2 = 0;
+            if (g_cur_player == g_planets[planet].owner || g_planets[planet].owner == 0) {
+                if (g_planets[planet].owner == g_planets[planet].orig_owner
+                    && avail > g_planets[planet].pop_max - g_planets[planet].pop_cur) {
+                    avail = g_planets[planet].pop_max - g_planets[planet].pop_cur;
+                    if (avail < 0)
+                        avail = 0;
                 }
             } else
-                n2 = 0;
-        } else if (g_planets[pls].owner == g_cur_player || g_planets[pls].owner == 0
-                   || g_planets[pls].pdbs > 0)
-            n2 = 0;
-        if (n2 > 50 && !g_advanced)
-            n2 = 50;
-        it->max = n2;
+                avail = 0;
+        } else if (g_planets[planet].owner == g_cur_player || g_planets[planet].owner == 0
+                   || g_planets[planet].pdbs > 0)
+            avail = 0;
+        if (avail > 50 && !g_advanced)
+            avail = 50;
+        it->max = avail;
         gotoxy(i * 5 + 17, 1);
-        sprintf(g_tmp, "(%2d)", n2);
+        sprintf(g_tmp, "(%2d)", avail);
         win_puts(g_tmp);
         win_pad(i * 5 + 22);
         it = it->next;
@@ -72,12 +72,12 @@ int colon_update()
 /* 03C5:0261 -- the dialog */
 void colonise()
 {
-    int arr[3], nf;
+    int ordered[3], fl;
     register int n;
     int pl;
     ITEM *itx;
     char *title0;
-    int totalp;
+    int landed;
 
     if ((g_card == 1 || g_card == 3) && !g_hires && g_syswin_open)
         win_raise2(g_syswin);
@@ -97,23 +97,23 @@ void colonise()
     item_add(g_colwin, 1, 3, "Done", 0x2100);
     item_add(g_colwin, 6, 3, "Cancel", 0x2100);
     g_col_ships = 0;
-    arr[0] = 0;
-    arr[1] = 0;
-    arr[2] = 0;
+    ordered[0] = 0;
+    ordered[1] = 0;
+    ordered[2] = 0;
     for (n = 1; n < 108; n++)
         if (g_fleets[n].owner == g_cur_player && g_fleets[n].star == g_cur_star) {
             if (g_fleets[n].state == 0)
                 g_col_ships += g_fleets[n].ships[1];
             else if (g_fleets[n].dest == -1)
-                arr[0] += g_fleets[n].ships[1];
+                ordered[0] += g_fleets[n].ships[1];
             else if (g_fleets[n].dest == -2)
-                arr[1] += g_fleets[n].ships[1];
+                ordered[1] += g_fleets[n].ships[1];
             else if (g_fleets[n].dest == -3)
-                arr[2] += g_fleets[n].ships[1];
+                ordered[2] += g_fleets[n].ships[1];
         }
-    g_col_ships += arr[0] + arr[1] + arr[2];
+    g_col_ships += ordered[0] + ordered[1] + ordered[2];
     for (n = 0; n < g_stars[g_cur_star].nplanets; n++)
-        item_add(g_colwin, n * 5 + 17, 2, "", 0x4180, arr[n], 0, 0);
+        item_add(g_colwin, n * 5 + 17, 2, "", 0x4180, ordered[n], 0, 0);
     colon_header();
     colon_update();
     if (!win_dialog(g_colwin, colon_update, 0)) {
@@ -128,14 +128,14 @@ void colonise()
                     g_fleets[n].ships[4], g_fleets[n].ships[5], 0);
             }
         itx = g_colwin->items->next->next;
-        totalp = 0;
+        landed = 0;
         for (n = 0; n < g_stars[g_cur_star].nplanets; n++) {
             if (itx->value > 0) {
                 if (g_phase) {
                     pl = g_stars[g_cur_star].first_planet + n;
                     if (g_advanced) {
-                        nf = fleet_new(g_cur_star, g_cur_player, 0, itx->value, 0, 0, 0, 0);
-                        invade(nf, pl);
+                        fl = fleet_new(g_cur_star, g_cur_player, 0, itx->value, 0, 0, 0, 0);
+                        invade(fl, pl);
                     } else {
                         ai_hit(g_cur_player, g_planets[pl].owner, pl);
                         g_planets[pl].pdbs = itx->value;
@@ -144,20 +144,20 @@ void colonise()
                         g_players[g_cur_player].home = g_cur_star;
                     }
                 } else {
-                    nf = fleet_new(g_cur_star, g_cur_player, 0, itx->value, 0, 0, 0, 0);
-                    g_fleets[nf].dest = -n - 1;
-                    g_fleets[nf].state = 1;
+                    fl = fleet_new(g_cur_star, g_cur_player, 0, itx->value, 0, 0, 0, 0);
+                    g_fleets[fl].dest = -n - 1;
+                    g_fleets[fl].state = 1;
                 }
             }
-            totalp += itx->value;
+            landed += itx->value;
             itx = itx->next;
         }
         /* take the landed transports out of the idle fleets */
-        for (n = 1; n < 108 && totalp; n++)
+        for (n = 1; n < 108 && landed; n++)
             if (g_fleets[n].owner == g_cur_player && g_fleets[n].star == g_cur_star
                 && g_fleets[n].state == 0) {
-                if (g_fleets[n].ships[1] <= totalp) {
-                    totalp -= g_fleets[n].ships[1];
+                if (g_fleets[n].ships[1] <= landed) {
+                    landed -= g_fleets[n].ships[1];
                     g_fleets[n].ships[1] = 0;
                     if (g_fleets[n].ships[0] == 0 && g_fleets[n].ships[2] == 0
                         && g_fleets[n].ships[3] == 0 && g_fleets[n].ships[4] == 0
@@ -167,8 +167,8 @@ void colonise()
                             g_starfleet[g_cur_star][g_cur_player] = 0;
                     }
                 } else {
-                    g_fleets[n].ships[1] -= totalp;
-                    totalp = 0;
+                    g_fleets[n].ships[1] -= landed;
+                    landed = 0;
                 }
             }
     }

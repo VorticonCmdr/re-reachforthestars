@@ -67,7 +67,7 @@ int hx, hy;
 void star_draw(hx, hy, star, mask, ch)
 int hx, hy, star, mask, ch;
 {
-    int attrs[4], charss[4], i, attr;
+    int attrs[4], cell_chars[4], i, attr;
 
     hy += odd_col(hx) + hy;
     hx *= 2;
@@ -78,20 +78,20 @@ int hx, hy, star, mask, ch;
     attr = g_starattr[g_starclass[star]];
     for (i = 0; i < 2; i++) {
         if (mask & 1) {
-            charss[i] = i + 0xc4;
+            cell_chars[i] = i + 0xc4;
             attrs[i] = 15;
         } else {
-            charss[i] = ch + i;
+            cell_chars[i] = ch + i;
             attrs[i] = attr;
         }
         mask >>= 1;
     }
     while (i < 4) {
         if (mask & 2) {
-            charss[i] = 0xc9 - i;
+            cell_chars[i] = 0xc9 - i;
             attrs[i] = 15;
         } else {
-            charss[i] = ch + i;
+            cell_chars[i] = ch + i;
             attrs[i] = attr;
         }
         mask <<= 1;
@@ -101,13 +101,13 @@ int hx, hy, star, mask, ch;
         && hx + 1 < g_mapwin->view.right && hy < g_map_lines) {
         if (g_mapwin->view.top <= hy) {
             gotoxy(hx, hy);
-            win_putca(charss[0], attrs[0]);
-            win_putca(charss[1], attrs[1]);
+            win_putca(cell_chars[0], attrs[0]);
+            win_putca(cell_chars[1], attrs[1]);
         }
         if (++hy < g_map_lines) {
             gotoxy(hx, hy);
-            win_putca(charss[2], attrs[2]);
-            win_putca(charss[3], attrs[3]);
+            win_putca(cell_chars[2], attrs[2]);
+            win_putca(cell_chars[3], attrs[3]);
         }
     }
 }
@@ -118,53 +118,53 @@ int hx, hy, star, mask, ch;
 void map_cell(hx, hy, flag, kind)
 int hx, hy, flag, kind;
 {
-    int dyv, dxv, v;
+    int sy, sx, code;
 
-    if ((dxv = hx - g_map_x0) < 0)
-        dxv += 34;
-    if ((dyv = hy - g_map_y0) < 0)
-        dyv += 23;
-    v = g_grid[hx][hy];
-    if (v < 54 && v > -1) {
+    if ((sx = hx - g_map_x0) < 0)
+        sx += 34;
+    if ((sy = hy - g_map_y0) < 0)
+        sy += 23;
+    code = g_grid[hx][hy];
+    if (code < 54 && code > -1) {
         if (flag)
             flag = 0xda;
-        star_draw(dxv, dyv, v, 0, flag);
+        star_draw(sx, sy, code, 0, flag);
         return;
     }
     if (flag)
         flag = 0xda;
-    else if ((flag = v) >= 55)
+    else if ((flag = code) >= 55)
         flag = 0xe2;
-    dyv += odd_col(dxv) + dyv;
-    dxv *= 2;
+    sy += odd_col(sx) + sy;
+    sx *= 2;
     if (flag == -1) {
-        if (g_mapwin->view.left <= dxv && dyv + 1 >= g_mapwin->view.top
-            && dxv + 1 < g_mapwin->view.right && dyv < g_map_lines) {
-            if (g_mapwin->view.top <= dyv) {
-                gotoxy(dxv, dyv);
+        if (g_mapwin->view.left <= sx && sy + 1 >= g_mapwin->view.top
+            && sx + 1 < g_mapwin->view.right && sy < g_map_lines) {
+            if (g_mapwin->view.top <= sy) {
+                gotoxy(sx, sy);
                 win_putca(g_cellch[kind], g_cellattr[kind]);
-                gotoxy(dxv + 1, dyv);
+                gotoxy(sx + 1, sy);
                 win_putca(g_cellch[kind + 1], g_cellattr[kind + 1]);
             }
-            if (++dyv < g_map_lines) {
-                gotoxy(dxv, dyv);
+            if (++sy < g_map_lines) {
+                gotoxy(sx, sy);
                 win_putca(g_cellch[kind + 2], g_cellattr[kind + 2]);
-                gotoxy(dxv + 1, dyv);
+                gotoxy(sx + 1, sy);
                 win_putca(g_cellch[kind + 3], g_cellattr[kind + 3]);
             }
         }
-    } else if (g_mapwin->view.left <= dxv && dyv + 1 >= g_mapwin->view.top
-               && dxv + 1 < g_mapwin->view.right && dyv < g_map_lines) {
-        if (g_mapwin->view.top <= dyv) {
-            gotoxy(dxv, dyv);
+    } else if (g_mapwin->view.left <= sx && sy + 1 >= g_mapwin->view.top
+               && sx + 1 < g_mapwin->view.right && sy < g_map_lines) {
+        if (g_mapwin->view.top <= sy) {
+            gotoxy(sx, sy);
             win_getcell(&g_cellch[kind], &g_cellattr[kind]);
             win_putca(flag++, 7);
             win_getcell(&g_cellch[kind + 1], &g_cellattr[kind + 1]);
             win_putca(flag++, 7);
         } else
             flag += 2;
-        if (++dyv < g_map_lines) {
-            gotoxy(dxv, dyv);
+        if (++sy < g_map_lines) {
+            gotoxy(sx, sy);
             win_getcell(&g_cellch[kind + 2], &g_cellattr[kind + 2]);
             win_putca(flag++, 7);
             win_getcell(&g_cellch[kind + 3], &g_cellattr[kind + 3]);
@@ -246,22 +246,22 @@ void idle_hook()
 void star_label(x, y, star)
 int x, y, star;
 {
-    int hide2, ip, lenv, j, ch;
+    int skip, start, lenv, j, ch;
 
-    hide2 = 0;
+    skip = 0;
     lenv = str_len2(g_starnames[star]);
     ch = 0;
-    for (ip = x; ip >= 0; ip--) {
-        gotoxy(ip, y);
+    for (start = x; start >= 0; start--) {
+        gotoxy(start, y);
         win_getch(&ch);
         if (ch == ' ')
             continue;
         break;
     }
-    ip++;
+    start++;
     if (ch >= 'A' && ch <= 'Z' || ch >= 'a' && ch <= 'z')
-        ip++;
-    if (ip + lenv - 1 > x) {
+        start++;
+    if (start + lenv - 1 > x) {
         for (j = x; j < g_map_cols * 2; j++) {
             gotoxy(j, y);
             win_getch(&ch);
@@ -269,12 +269,12 @@ int x, y, star;
                 continue;
             break;
         }
-        if (j - ip <= lenv)
-            hide2 = 1;
+        if (j - start <= lenv)
+            skip = 1;
     } else
-        ip = x - lenv + 1;
-    gotoxy(ip, y);
-    if (!hide2)
+        start = x - lenv + 1;
+    gotoxy(start, y);
+    if (!skip)
         win_puts(g_starnames[star]);
 }
 
@@ -283,9 +283,9 @@ int x, y, star;
 void map_draw_adv(player, show)
 int player, show;
 {
-    int gyi, gx_c, i0, gy2, gx2, row2, u, ch, col2, kv;
+    int gyi, gx_c, i0, name_gy, name_gx, scr_row, u, ch, column, who;
     WINDOW *saved;
-    int as, mask0, v2, b0;
+    int ships_in, marks, star, colony;
 
     win_current(&saved);
     win_select(g_mapwin);
@@ -293,54 +293,54 @@ int player, show;
     gx_c = g_map_x0;
     if ((gyi = g_map_y0 - 1) < 0)
         gyi += 23;
-    gx2 = gx_c;
-    if ((gy2 = gyi - 2) < 0)
-        gy2 += 23;
-    for (row2 = -1; row2 <= g_map_rows; row2++) {
-        for (col2 = 0; col2 < g_map_cols; col2++) {
-            v2 = g_grid[gx_c][gyi];
-            if (v2 == -1)
-                hex_blank(col2, row2);
-            else if (v2 >= 55)
-                hex_putc(v2 * 4 + 6, col2, row2, 7);
-            else if (v2 > -1) {
+    name_gx = gx_c;
+    if ((name_gy = gyi - 2) < 0)
+        name_gy += 23;
+    for (scr_row = -1; scr_row <= g_map_rows; scr_row++) {
+        for (column = 0; column < g_map_cols; column++) {
+            star = g_grid[gx_c][gyi];
+            if (star == -1)
+                hex_blank(column, scr_row);
+            else if (star >= 55)
+                hex_putc(star * 4 + 6, column, scr_row, 7);
+            else if (star > -1) {
                 ch = 0;
-                mask0 = 0;
+                marks = 0;
                 if (show) {
-                    player_at2(&as, &b0, player, v2);
-                    if (as || b0) {
-                        for (kv = 4; kv > 0; kv--)
-                            mask0 = (g_starfleet[v2][kv] > 0) + mask0 * 2;
-                        mask0 |= as << (player - 1);
+                    player_at2(&ships_in, &colony, player, star);
+                    if (ships_in || colony) {
+                        for (who = 4; who > 0; who--)
+                            marks = (g_starfleet[star][who] > 0) + marks * 2;
+                        marks |= ships_in << (player - 1);
                     }
-                    if (b0)
+                    if (colony)
                         ch = 0xce;
                 }
-                if (g_stars[v2].nova >= 2)
+                if (g_stars[star].nova >= 2)
                     ch = 0xde;
-                star_draw(col2, row2, v2, mask0, ch);
+                star_draw(column, scr_row, star, marks, ch);
             }
-            if (col2 >= 0 && row2 > 0) {
-                v2 = g_grid[gx_c][gy2];
-                if (v2 > -1 && v2 < 55) {
-                    if (show && g_advanced && !in_range(v2, player))
+            if (column >= 0 && scr_row > 0) {
+                star = g_grid[gx_c][name_gy];
+                if (star > -1 && star < 55) {
+                    if (show && g_advanced && !in_range(star, player))
                         g_mapwin->attr = g_attr_dim;
                     else
                         g_mapwin->attr = 7;
-                    star_label(col2 * 2 + 1, row2 * 2 + odd_col(col2) - 2, v2);
+                    star_label(column * 2 + 1, scr_row * 2 + odd_col(column) - 2, star);
                 }
             }
             if (++gx_c >= 34)
                 gx_c = 0;
-            if (++gx2 >= 34)
-                gx2 = 0;
+            if (++name_gx >= 34)
+                name_gx = 0;
         }
         gx_c = g_map_x0;
         if (++gyi >= 23)
             gyi = 0;
-        gx2 = g_map_x0;
-        if (++gy2 >= 23)
-            gy2 = 0;
+        name_gx = g_map_x0;
+        if (++name_gy >= 23)
+            name_gy = 0;
     }
     for (i0 = 0; i0 < 2; i0++)
         if (g_xeno[i0].on)
@@ -355,9 +355,9 @@ int player, show;
 void map_draw(player, show)
 int player, show;
 {
-    int gy, gx, iv, row, k2, chw, col0;
+    int gy, gx, iv, row, k2, glyphs, col0;
     WINDOW *saved;
-    int as, v2, mask0, b0, u2, u1;
+    int ships_in, v2, marks, has_col, u2, u1;
 
     g_map_drawn = 1;
     if (g_advanced) {
@@ -373,21 +373,21 @@ int player, show;
         for (col0 = 0; col0 < g_map_cols; col0++) {
             v2 = g_grid[gx][gy];
             if (v2 > -1 && v2 < 55) {
-                chw = 0;
-                mask0 = 0;
+                glyphs = 0;
+                marks = 0;
                 if (show) {
-                    player_at2(&as, &b0, player, v2);
-                    if (as || b0) {
+                    player_at2(&ships_in, &has_col, player, v2);
+                    if (ships_in || has_col) {
                         for (k2 = 4; k2 > 0; k2--)
-                            mask0 = (g_starfleet[v2][k2] > 0) + mask0 * 2;
-                        mask0 |= as << (player - 1);
+                            marks = (g_starfleet[v2][k2] > 0) + marks * 2;
+                        marks |= ships_in << (player - 1);
                     }
-                    if (b0)
-                        chw = 0xce;
+                    if (has_col)
+                        glyphs = 0xce;
                 }
                 if (g_stars[v2].nova >= 2)
-                    chw = 0xde;
-                star_draw(col0, row, v2, mask0, chw);
+                    glyphs = 0xde;
+                star_draw(col0, row, v2, marks, glyphs);
             }
             if (++gx >= 34)
                 gx = 0;
@@ -411,9 +411,9 @@ void star_mark(star, player)
 int star, player;
 {
     int dy, dx;
-    WINDOW *savedv;
+    WINDOW *old_win;
 
-    win_current(&savedv);
+    win_current(&old_win);
     win_select(g_mapwin);
     player--;
     if ((dx = g_stars[star].y - g_map_x0) < 0)
@@ -429,22 +429,22 @@ int star, player;
         gotoxy(dx, dy);
         win_putca(player + 0xc4, 15);
     }
-    win_select(savedv);
+    win_select(old_win);
 }
 
 /* 12DD:0EDD -- redraw every star on screen, without fleet markers */
 void stars_redraw()
 {
-    int gy, gx, iv, row, col0, vs, u2, u1;
+    int gy, gx, iv, row, col0, star, u2, u1;
 
     gx = g_map_x0;
     if ((gy = g_map_y0 - 1) < 0)
         gy += 23;
     for (row = -1; row <= g_map_rows; row++) {
         for (col0 = 0; col0 < g_map_cols; col0++) {
-            vs = g_grid[gx][gy];
-            if (vs > -1 && vs < 55 && g_stars[vs].nova != 2)
-                star_redraw(vs, 1);
+            star = g_grid[gx][gy];
+            if (star > -1 && star < 55 && g_stars[star].nova != 2)
+                star_redraw(star, 1);
             if (++gx >= 34)
                 gx = 0;
         }
@@ -454,8 +454,8 @@ void stars_redraw()
     }
     for (iv = 0; iv < 2; iv++)
         if (g_xeno[iv].on) {
-            vs = g_grid[g_xeno[iv].x][g_xeno[iv].y];
-            if (vs < 54 && vs > -1)
+            star = g_grid[g_xeno[iv].x][g_xeno[iv].y];
+            if (star < 54 && star > -1)
                 map_cell(g_xeno[iv].x, g_xeno[iv].y, 1, iv * 4);
         }
 }
@@ -466,7 +466,7 @@ int star, plain;
 {
     int dyv, k, dxv;
     WINDOW *saved;
-    int mask0;
+    int marks;
 
     win_current(&saved);
     win_select(g_mapwin);
@@ -475,11 +475,11 @@ int star, plain;
     dyv = g_stars[star].x - g_map_y0;
     if (dyv < -1)
         dyv += 23;
-    mask0 = 0;
+    marks = 0;
     if (!plain)
         for (k = 4; k > 0; k--)
-            mask0 = (g_starfleet[star][k] != 0) + mask0 * 2;
-    star_draw(dxv, dyv, star, mask0, 0);
+            marks = (g_starfleet[star][k] != 0) + marks * 2;
+    star_draw(dxv, dyv, star, marks, 0);
     win_select(saved);
 }
 
@@ -487,46 +487,46 @@ int star, plain;
 void cursor_show(y, x)
 int y, x;
 {
-    int at0, ch, visv, dy0, dxs;
+    int attr0, ch, visv, sy, sx;
     WINDOW *saved;
     register int attr;
 
     attr = g_hires == 1 ? 0x80 : 0x70;
     win_current(&saved);
     win_select(g_mapwin);
-    if ((dxs = x - g_map_x0) < 0)
-        dxs += 34;
-    if ((dy0 = y - g_map_y0) < 0)
-        dy0 += 23;
-    visv = dxs >= 0 && dxs < g_map_cols && dy0 >= 1 && dy0 < g_map_rows - 1;
-    dy0 = dy0 * 2 + odd_col(dxs);
-    dxs *= 2;
+    if ((sx = x - g_map_x0) < 0)
+        sx += 34;
+    if ((sy = y - g_map_y0) < 0)
+        sy += 23;
+    visv = sx >= 0 && sx < g_map_cols && sy >= 1 && sy < g_map_rows - 1;
+    sy = sy * 2 + odd_col(sx);
+    sx *= 2;
     if (visv) {
-        gotoxy(dxs, dy0);
-        win_getcell(&ch, &at0);
-        if (at0 < 16)
-            g_curattr[0] = at0;
+        gotoxy(sx, sy);
+        win_getcell(&ch, &attr0);
+        if (attr0 < 16)
+            g_curattr[0] = attr0;
         win_putca(ch, attr);
-        win_getcell(&ch, &at0);
-        if (at0 < 16)
-            g_curattr[1] = at0;
+        win_getcell(&ch, &attr0);
+        if (attr0 < 16)
+            g_curattr[1] = attr0;
         win_putca(ch, attr);
-        gotoxy(dxs, dy0 + 1);
-        win_getcell(&ch, &at0);
-        if (at0 < 16)
-            g_curattr[2] = at0;
+        gotoxy(sx, sy + 1);
+        win_getcell(&ch, &attr0);
+        if (attr0 < 16)
+            g_curattr[2] = attr0;
         win_putca(ch, attr);
-        win_getcell(&ch, &at0);
-        if (at0 < 16)
-            g_curattr[3] = at0;
+        win_getcell(&ch, &attr0);
+        if (attr0 < 16)
+            g_curattr[3] = attr0;
         win_putca(ch, attr);
     }
     if (g_fullmap_open) {
         win_select(g_fullmap);
         gotoxy(x * 2, y);
-        win_getcell(&ch, &at0);
-        if (at0 < 16)
-            g_fullcuratt = at0;
+        win_getcell(&ch, &attr0);
+        if (attr0 < 16)
+            g_fullcuratt = attr0;
         win_putca(ch, attr);
     }
     win_select(saved);
@@ -536,35 +536,35 @@ int y, x;
 void cursor_hide(y, x)
 int y, x;
 {
-    int ats, ch0, vis, dy, dx;
-    WINDOW *savedv;
+    int cell_attr, ch, visible, dy, dx;
+    WINDOW *old_win;
 
-    win_current(&savedv);
+    win_current(&old_win);
     win_select(g_mapwin);
     if ((dx = x - g_map_x0) < 0)
         dx += 34;
     if ((dy = y - g_map_y0) < 0)
         dy += 23;
-    vis = dx >= 0 && dx < g_map_cols && dy >= 1 && dy < g_map_rows - 1;
+    visible = dx >= 0 && dx < g_map_cols && dy >= 1 && dy < g_map_rows - 1;
     dy = dy * 2 + odd_col(dx);
     dx *= 2;
     gotoxy(dx, dy);
-    if (vis) {
-        win_getcell(&ch0, &ats);
-        win_putca(ch0, ats > 15 && g_curattr[0] ? g_curattr[0] : ats);
-        win_getcell(&ch0, &ats);
-        win_putca(ch0, ats > 15 && g_curattr[1] ? g_curattr[1] : ats);
+    if (visible) {
+        win_getcell(&ch, &cell_attr);
+        win_putca(ch, cell_attr > 15 && g_curattr[0] ? g_curattr[0] : cell_attr);
+        win_getcell(&ch, &cell_attr);
+        win_putca(ch, cell_attr > 15 && g_curattr[1] ? g_curattr[1] : cell_attr);
         gotoxy(dx, dy + 1);
-        win_getcell(&ch0, &ats);
-        win_putca(ch0, ats > 15 && g_curattr[2] ? g_curattr[2] : ats);
-        win_getcell(&ch0, &ats);
-        win_putca(ch0, ats > 15 && g_curattr[3] ? g_curattr[3] : ats);
+        win_getcell(&ch, &cell_attr);
+        win_putca(ch, cell_attr > 15 && g_curattr[2] ? g_curattr[2] : cell_attr);
+        win_getcell(&ch, &cell_attr);
+        win_putca(ch, cell_attr > 15 && g_curattr[3] ? g_curattr[3] : cell_attr);
     }
     if (g_fullmap_open) {
         win_select(g_fullmap);
         gotoxy(x * 2, y);
-        win_getcell(&ch0, &ats);
-        win_putca(ch0, ats > 15 && g_fullcuratt ? g_fullcuratt : ats);
+        win_getcell(&ch, &cell_attr);
+        win_putca(ch, cell_attr > 15 && g_fullcuratt ? g_fullcuratt : cell_attr);
     }
-    win_select(savedv);
+    win_select(old_win);
 }

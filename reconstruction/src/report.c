@@ -26,7 +26,7 @@ int *px, *py, *ppage, w, h;
 /* 1A7C:007D -- on two-page displays, switch to page 1 and show the turn */
 void status_turn()
 {
-    int a;
+    int attr;
 
     if ((g_card == 1 || g_card == 3) && (!g_hires || g_fullmap_1page)) {
         if (!g_plan_shown && g_planwin->shown) {
@@ -39,11 +39,11 @@ void status_turn()
         g_page1_on = 1;
         win_select(g_cmdbar);
         gotoxy(0x42, g_scr_rows - 1);
-        a = g_cmdbar->attr;
+        attr = g_cmdbar->attr;
         g_cmdbar->attr = 15;
         sprintf(g_tmp, "Turn %3d", g_turn);
         win_puts(g_tmp);
-        g_cmdbar->attr = a;
+        g_cmdbar->attr = attr;
     }
 }
 
@@ -93,17 +93,17 @@ void movewin_close()
 /* 1A7C:0273 -- open (or raise) the Victory Points window */
 void vp_open()
 {
-    int pg, pxs, py0, h, ws;
+    int pgno, xpos, top_y, h, width;
 
     if (g_vp_open)
         win_raise2(g_vpwin);
     else {
         h = 15;
-        ws = str_len(" 9999999 9999999 9999999 9999999 9999999") + str_len(g_names[1]);
+        width = str_len(" 9999999 9999999 9999999 9999999 9999999") + str_len(g_names[1]);
         status_turn();
-        win_center(&pxs, &py0, &pg, ws, h);
-        g_vpwin = win_create(&g_vpwin_s, pxs, py0 + 2, 0, 0, ws, h, ws, h, 0, 0x1f, 1,
-                             "Victory Points", pg, -1);
+        win_center(&xpos, &top_y, &pgno, width, h);
+        g_vpwin = win_create(&g_vpwin_s, xpos, top_y + 2, 0, 0, width, h, width, h, 0, 0x1f, 1,
+                             "Victory Points", pgno, -1);
         g_vp_open = 1;
     }
     win_select(g_vpwin);
@@ -114,113 +114,113 @@ void vp_open()
  * only for the current player unless g_game_over */
 void vp_draw()
 {
-    int wscore[5], yx, wsum, xx, scorev[5], ip, colw, p2, x0s, k, order[5], sum, ts;
+    int wscore[5], row_y, wsum, xcol, points[5], pos, colw, pnum, x_first, k, order[5], sum, ts;
 
-    x0s = str_len(g_names[1]) + 1;
+    x_first = str_len(g_names[1]) + 1;
     colw = str_len("9999999 ");
-    for (ip = 1; ip < 5; ip++) {
-        order[ip] = 0;
-        scorev[ip] = 0;
-        wscore[ip] = 0;
+    for (pos = 1; pos < 5; pos++) {
+        order[pos] = 0;
+        points[pos] = 0;
+        wscore[pos] = 0;
     }
-    for (p2 = 4; p2 > 0; p2--) {
-        sum = g_players[p2].develop + g_players[p2].battles
-            + g_players[p2].conquest + g_players[p2].destruct;
-        wsum = (int)g_players[p2].w_dev * g_players[p2].develop / 2
-             + (int)g_players[p2].w_bat * g_players[p2].battles / 2
-             + (int)g_players[p2].w_con * g_players[p2].conquest / 2
-             + (int)g_players[p2].w_des * g_players[p2].destruct / 2;
-        for (ip = 1; ip < 5 && sum > -1; ip++)
-            if (scorev[ip] <= sum && !g_game_over || wscore[ip] <= wsum && g_game_over) {
-                for (k = 4; k > ip; k--) {
+    for (pnum = 4; pnum > 0; pnum--) {
+        sum = g_players[pnum].develop + g_players[pnum].battles
+            + g_players[pnum].conquest + g_players[pnum].destruct;
+        wsum = (int)g_players[pnum].w_dev * g_players[pnum].develop / 2
+             + (int)g_players[pnum].w_bat * g_players[pnum].battles / 2
+             + (int)g_players[pnum].w_con * g_players[pnum].conquest / 2
+             + (int)g_players[pnum].w_des * g_players[pnum].destruct / 2;
+        for (pos = 1; pos < 5 && sum > -1; pos++)
+            if (points[pos] <= sum && !g_game_over || wscore[pos] <= wsum && g_game_over) {
+                for (k = 4; k > pos; k--) {
                     order[k] = order[k - 1];
-                    scorev[k] = scorev[k - 1];
+                    points[k] = points[k - 1];
                     wscore[k] = wscore[k - 1];
                 }
-                order[ip] = p2;
-                scorev[ip] = sum;
-                wscore[ip] = wsum;
+                order[pos] = pnum;
+                points[pos] = sum;
+                wscore[pos] = wsum;
                 sum = -1;
             }
     }
     hook_bold(1);
-    yx = 0;
-    xx = 3;
-    gotoxy(xx, yx);
+    row_y = 0;
+    xcol = 3;
+    gotoxy(xcol, row_y);
     win_puts("Player");
-    xx = x0s;
-    gotoxy(xx, yx);
+    xcol = x_first;
+    gotoxy(xcol, row_y);
     win_puts("Develop");
-    xx += colw;
-    gotoxy(xx, yx);
+    xcol += colw;
+    gotoxy(xcol, row_y);
     win_puts("Battles");
-    xx += colw;
-    gotoxy(xx, yx);
+    xcol += colw;
+    gotoxy(xcol, row_y);
     win_puts("Conq'st");
-    xx += colw;
-    gotoxy(xx, yx);
+    xcol += colw;
+    gotoxy(xcol, row_y);
     win_puts("Destr'n");
-    xx += colw;
-    gotoxy(xx, yx);
+    xcol += colw;
+    gotoxy(xcol, row_y);
     win_puts("Total");
-    for (ip = 1; ip < 5; ip++) {
-        p2 = order[ip];
-        yx = ip * 3 - 1;
-        xx = 1;
-        gotoxy(xx, yx);
-        sprintf(g_tmp, "%s", g_names[p2]);
+    for (pos = 1; pos < 5; pos++) {
+        pnum = order[pos];
+        row_y = pos * 3 - 1;
+        xcol = 1;
+        gotoxy(xcol, row_y);
+        sprintf(g_tmp, "%s", g_names[pnum]);
         win_puts(g_tmp);
-        xx = x0s;
-        gotoxy(xx, yx);
-        sprintf(g_tmp, "%6d", g_players[p2].develop);
+        xcol = x_first;
+        gotoxy(xcol, row_y);
+        sprintf(g_tmp, "%6d", g_players[pnum].develop);
         win_puts(g_tmp);
-        xx += colw;
-        gotoxy(xx, yx);
-        sprintf(g_tmp, "%6d", g_players[p2].battles);
+        xcol += colw;
+        gotoxy(xcol, row_y);
+        sprintf(g_tmp, "%6d", g_players[pnum].battles);
         win_puts(g_tmp);
-        xx += colw;
-        gotoxy(xx, yx);
-        sprintf(g_tmp, "%6d", g_players[p2].conquest);
+        xcol += colw;
+        gotoxy(xcol, row_y);
+        sprintf(g_tmp, "%6d", g_players[pnum].conquest);
         win_puts(g_tmp);
-        xx += colw;
-        gotoxy(xx, yx);
-        sprintf(g_tmp, "%6d", g_players[p2].destruct);
+        xcol += colw;
+        gotoxy(xcol, row_y);
+        sprintf(g_tmp, "%6d", g_players[pnum].destruct);
         win_puts(g_tmp);
-        xx += colw;
-        gotoxy(xx, yx);
+        xcol += colw;
+        gotoxy(xcol, row_y);
         if (g_game_over)
             win_puts("      ");
         else {
-            sprintf(g_tmp, "%6d", scorev[ip]);
+            sprintf(g_tmp, "%6d", points[pos]);
             win_puts(g_tmp);
         }
-        if (p2 == g_cur_player || g_game_over) {
-            xx = x0s;
-            yx++;
+        if (pnum == g_cur_player || g_game_over) {
+            xcol = x_first;
+            row_y++;
             g_vpwin->attr = 0x17;
-            gotoxy(xx, yx);
-            ts = g_players[p2].w_dev;
+            gotoxy(xcol, row_y);
+            ts = g_players[pnum].w_dev;
             sprintf(g_tmp, "(%1d)", ts);
             win_puts(g_tmp);
-            xx += colw;
-            gotoxy(xx, yx);
-            ts = g_players[p2].w_bat;
+            xcol += colw;
+            gotoxy(xcol, row_y);
+            ts = g_players[pnum].w_bat;
             sprintf(g_tmp, "(%1d)", ts);
             win_puts(g_tmp);
-            xx += colw;
-            gotoxy(xx, yx);
-            ts = g_players[p2].w_con;
+            xcol += colw;
+            gotoxy(xcol, row_y);
+            ts = g_players[pnum].w_con;
             sprintf(g_tmp, "(%1d)", ts);
             win_puts(g_tmp);
-            xx += colw;
-            gotoxy(xx, yx);
-            ts = g_players[p2].w_des;
+            xcol += colw;
+            gotoxy(xcol, row_y);
+            ts = g_players[pnum].w_des;
             sprintf(g_tmp, "(%1d)", ts);
             win_puts(g_tmp);
             g_vpwin->attr = 0x1f;
-            xx += colw;
-            gotoxy(xx, yx);
-            sprintf(g_tmp, "%6d", wscore[ip]);
+            xcol += colw;
+            gotoxy(xcol, row_y);
+            sprintf(g_tmp, "%6d", wscore[pos]);
             win_puts(g_tmp);
         }
     }
@@ -240,26 +240,26 @@ void vp_close()
 /* 1A7C:08C0 -- open the Exploration Report */
 void exp_open()
 {
-    int pg, pxs, py0, h, s, ws, lasts, n;
+    int pgno, xpos, top_y, h, s, width, last_star, lines;
 
     h = 19;
-    ws = str_len("Rastaban Second'y (9) 999 999 999 ") + 3;
+    width = str_len("Rastaban Second'y (9) 999 999 999 ") + 3;
     status_turn();
-    win_center(&pxs, &py0, &pg, ws, h);
-    g_expwin = win_create(&g_expwin_s, pxs, py0, 0, 0, ws, h, ws, h, 11, 0x1f, 1,
-                          "Exploration Report", pg + 8, -1);
+    win_center(&xpos, &top_y, &pgno, width, h);
+    g_expwin = win_create(&g_expwin_s, xpos, top_y, 0, 0, width, h, width, h, 11, 0x1f, 1,
+                          "Exploration Report", pgno + 8, -1);
     g_exp_open = 1;
     win_select(g_expwin);
-    n = 16;
-    for (s = 53; s >= 0 && n > 0; s--) {
+    lines = 16;
+    for (s = 53; s >= 0 && lines > 0; s--) {
         if (!g_stars[s].seen[g_cur_player] || !g_stars[s].nplanets)
-            n--;
+            lines--;
         else
-            n -= g_stars[s].nplanets;
-        if (n > 0)
-            lasts = s;
+            lines -= g_stars[s].nplanets;
+        if (lines > 0)
+            last_star = s;
     }
-    g_exp_last = lasts;
+    g_exp_last = last_star;
     g_exp_top = 0;
     exp_draw();
     win_raise(g_expwin);
@@ -278,90 +278,90 @@ void exp_close()
 /* 1A7C:0A0A -- one page of the Exploration Report, from g_exp_top */
 void exp_draw()
 {
-    int up, xx, c4, c1p, c5w;
-    register int row0;
-    int cnt, c3x, pl2, wcols0, c6_c;
-    register int st2;
-    int av, c2, bs;
+    int up, left, ind_column, class_column, soc_column;
+    register int line;
+    int height, pop_column, planet, xmax, header_w;
+    register int system;
+    int own_fleet, owner_column, own_colony;
     RECT r;
 
-    c1p = str_len("Rastaban ") + 3;
-    c2 = str_len("Second'y ") + c1p;
-    c3x = str_len("(9) ") + c2;
-    c4 = str_len("999 ") + c3x;
-    c5w = str_len("999 ") + c4;
-    c6_c = str_len("999 ") + c5w;
-    wcols0 = g_expwin->view.right;
+    class_column = str_len("Rastaban ") + 3;
+    owner_column = str_len("Second'y ") + class_column;
+    pop_column = str_len("(9) ") + owner_column;
+    ind_column = str_len("999 ") + pop_column;
+    soc_column = str_len("999 ") + ind_column;
+    header_w = str_len("999 ") + soc_column;
+    xmax = g_expwin->view.right;
     hook_bold(1);
-    row0 = 1;
-    gotoxy(3, row0);
+    line = 1;
+    gotoxy(3, line);
     win_puts(" Star");
-    gotoxy(c1p, row0);
+    gotoxy(class_column, line);
     win_puts("Planet");
-    gotoxy(c3x, row0);
+    gotoxy(pop_column, line);
     win_puts("Pop");
-    gotoxy(c4, row0);
+    gotoxy(ind_column, line);
     win_puts("Ind");
-    gotoxy(c5w, row0);
+    gotoxy(soc_column, line);
     win_puts("Soc");
     hook_bold(0);
-    gotoxy(0, row0);
-    hook_hline(c6_c, row0);
-    row0++;
-    st2 = g_exp_top;
+    gotoxy(0, line);
+    hook_hline(header_w, line);
+    line++;
+    system = g_exp_top;
     do {
-        gotoxy(0, row0);
-        sprintf(g_tmp, "%02d ", st2);
+        gotoxy(0, line);
+        sprintf(g_tmp, "%02d ", system);
         win_puts(g_tmp);
-        sprintf(g_tmp, "%s", g_starnames[st2]);
+        sprintf(g_tmp, "%s", g_starnames[system]);
         win_puts(g_tmp);
-        win_pad(c1p);
-        if (!g_stars[st2].seen[g_cur_player]) {
+        win_pad(class_column);
+        if (!g_stars[system].seen[g_cur_player]) {
             win_puts("Unexplored");
-            win_pad(wcols0);
-            row0++;
-        } else if (g_stars[st2].nplanets < 1) {
+            win_pad(xmax);
+            line++;
+        } else if (g_stars[system].nplanets < 1) {
             win_puts("No Habitable Planets");
-            win_pad(wcols0);
-            row0++;
+            win_pad(xmax);
+            line++;
         } else {
-            xx = c1p;
-            player_at(&av, &bs, g_cur_player, st2);
-            for (pl2 = g_stars[st2].first_planet;
-                 pl2 < g_stars[st2].first_planet + g_stars[st2].nplanets;
-                 xx = 0, ++row0, pl2++) {
-                gotoxy(xx, row0);
-                win_pad(c1p);
-                sprintf(g_tmp, "%s", g_planet_class[g_planets[pl2].klass]);
+            left = class_column;
+            player_at(&own_fleet, &own_colony, g_cur_player, system);
+            for (planet = g_stars[system].first_planet;
+                 planet < g_stars[system].first_planet + g_stars[system].nplanets;
+                 left = 0, ++line, planet++) {
+                gotoxy(left, line);
+                win_pad(class_column);
+                sprintf(g_tmp, "%s", g_planet_class[g_planets[planet].klass]);
                 win_puts(g_tmp);
-                win_pad(c2);
-                if (av || bs) {
-                    if (g_planets[pl2].owner > 0) {
-                        sprintf(g_tmp, "(%1d)", g_planets[pl2].owner);
+                win_pad(owner_column);
+                if (own_fleet || own_colony) {
+                    if (g_planets[planet].owner > 0) {
+                        sprintf(g_tmp, "(%1d)", g_planets[planet].owner);
                         win_puts(g_tmp);
                     } else
                         win_puts("(*)");
                 }
-                win_pad(c3x);
-                sprintf(g_tmp, "%3d ", g_planets[pl2].pop_max);
+                win_pad(pop_column);
+                sprintf(g_tmp, "%3d ", g_planets[planet].pop_max);
                 win_puts(g_tmp);
-                win_pad(c4);
-                sprintf(g_tmp, "%3d ", g_planets[pl2].ind_max);
+                win_pad(ind_column);
+                sprintf(g_tmp, "%3d ", g_planets[planet].ind_max);
                 win_puts(g_tmp);
-                win_pad(c5w);
-                sprintf(g_tmp, "%3d ", g_planets[pl2].planet_env / 5 * 5);
+                win_pad(soc_column);
+                sprintf(g_tmp, "%3d ", g_planets[planet].planet_env / 5 * 5);
                 win_puts(g_tmp);
-                win_pad(wcols0);
+                win_pad(xmax);
             }
         }
-        st2++;
-        if (!g_stars[st2].seen[g_cur_player] || g_stars[st2].nplanets < 1)
-            cnt = 1;
+        system++;
+        if (!g_stars[system].seen[g_cur_player] || g_stars[system].nplanets < 1)
+            height = 1;
         else
-            cnt = g_stars[st2].nplanets;
-    } while (cnt + row0 <= 19 && st2 < 54);
-    g_exp_next = st2;
-    rect_set(&r, 0, row0, g_expwin->view.right, g_expwin->view.bottom);
+            height = g_stars[system].nplanets;
+    } while (height + line <= 19 && system < 54);
+    g_exp_next = system;
+    rect_set(&r, 0, line, g_expwin->view.right, g_expwin->view.bottom);
     rect_clear(&r);
 }
 
@@ -369,9 +369,9 @@ void exp_draw()
 void exp_key(key)
 int key;
 {
-    register int n;
+    register int rows;
     int old;
-    register int s2;
+    register int st;
 
     old = g_exp_top;
     switch (key) {
@@ -385,15 +385,15 @@ int key;
         break;
     case 8:
     case 0x149:
-        n = 16;
-        s2 = g_exp_top;
-        while (--s2 >= 0 && n > 0) {
-            if (!g_stars[s2].seen[g_cur_player] || g_stars[s2].nplanets < 1)
-                n--;
+        rows = 16;
+        st = g_exp_top;
+        while (--st >= 0 && rows > 0) {
+            if (!g_stars[st].seen[g_cur_player] || g_stars[st].nplanets < 1)
+                rows--;
             else
-                n -= g_stars[s2].nplanets;
-            if (n < 1 || s2 == 0)
-                g_exp_top = s2;
+                rows -= g_stars[st].nplanets;
+            if (rows < 1 || st == 0)
+                g_exp_top = st;
         }
         break;
     case 2:
@@ -414,13 +414,13 @@ int key;
 /* 1A7C:0EDB -- open the Task Report */
 void task_open()
 {
-    int pg, pxs, py0, h;
+    int pgno, xpos, top_y, h;
 
     h = 14;
     status_turn();
-    win_center(&pxs, &py0, &pg, 0x34, h);
-    g_taskwin = win_create(&g_taskwin_s, pxs, py0 - 2, 0, 0, 0x34, h, 0x34, h, 11, 0x1f, 1,
-                           "Task Report", pg + 8, -1);
+    win_center(&xpos, &top_y, &pgno, 0x34, h);
+    g_taskwin = win_create(&g_taskwin_s, xpos, top_y - 2, 0, 0, 0x34, h, 0x34, h, 11, 0x1f, 1,
+                           "Task Report", pgno + 8, -1);
     g_task_open = 1;
     win_select(g_taskwin);
     gotoxy(0, 0);
@@ -447,50 +447,50 @@ void task_key(key)
 int key;
 {
     register int f;
-    register int n;
-    int sel2, dir;
+    register int count;
+    int new_sel, dir;
 
     if (g_tasksel >= 0) {
         switch (key) {
         case 0x148:
-            n = -1;
+            count = -1;
             break;
         case 0x150:
-            n = 1;
+            count = 1;
             break;
         case 8:
         case 0x149:
-            n = -13;
+            count = -13;
             break;
         case 2:
         case 0x151:
-            n = 13;
+            count = 13;
             break;
         case 0x147:
-            n = -108;
+            count = -108;
             break;
         case 0x14f:
-            n = 108;
+            count = 108;
             break;
         }
-        if (n < 0) {
+        if (count < 0) {
             dir = -1;
-            n = -n;
+            count = -count;
         } else
             dir = 1;
-        f = sel2 = g_tasksel;
-        while (f += dir, n) {
+        f = new_sel = g_tasksel;
+        while (f += dir, count) {
             if (f >= 108 || f < 0)
                 break;
             if (g_fleets[f].owner == g_cur_player
                 && (g_fleets[f].ships[0] || g_fleets[f].ships[1] || g_fleets[f].ships[2]
                     || g_fleets[f].ships[3] || g_fleets[f].ships[4] || g_fleets[f].ships[5])) {
-                sel2 = f;
-                n--;
+                new_sel = f;
+                count--;
             }
         }
-        if (sel2 != g_tasksel && (f != 108 || !n || key == 0x14f)) {
-            g_tasksel = sel2;
+        if (new_sel != g_tasksel && (f != 108 || !count || key == 0x14f)) {
+            g_tasksel = new_sel;
             task_draw();
         }
     }
@@ -504,7 +504,7 @@ void task_draw()
     register int f;
     WINDOW *saved;
     register int row;
-    RECT rx;
+    RECT blank;
 
     if (g_task_open && ((g_taskwin->flags & 7) == 1) == g_page) {
         win_current(&saved);
@@ -545,8 +545,8 @@ void task_draw()
             break;
         }
         if (row <= 13) {
-            rect_set(&rx, 0, row, g_taskwin->view.right, g_taskwin->view.bottom);
-            rect_clear(&rx);
+            rect_set(&blank, 0, row, g_taskwin->view.right, g_taskwin->view.bottom);
+            rect_clear(&blank);
             if (row == 1) {
                 g_tasksel = -1;
                 gotoxy((g_taskwin->view.right - 8) / 2, 7);
@@ -573,10 +573,10 @@ void fullmap_open()
 {
     int u3;
     WINDOW *p;
-    int u2, u1, h2, wp;
+    int u2, u1, ht, wp;
 
     if (!g_fullmap_open) {
-        h2 = 23;
+        ht = 23;
         wp = 68;
         if ((g_card == 1 || g_card == 3) && !g_hires) {
             page_lists(0);
@@ -590,7 +590,7 @@ void fullmap_open()
             scr_init();
             win_drawitems(g_mapwin);
         }
-        g_fullmap = win_create(&g_fullmap_s, 1, 0, 0, 0, wp, h2, wp, h2, 0, 7, 1, "Full Map", 8, -1);
+        g_fullmap = win_create(&g_fullmap_s, 1, 0, 0, 0, wp, ht, wp, ht, 0, 7, 1, "Full Map", 8, -1);
         g_fullmap_open = 1;
         fullmap_draw(g_cur_player);
         win_show(g_fullmap);
@@ -606,30 +606,30 @@ void fullmap_open()
 void fullmap_draw(player)
 int player;
 {
-    int yx, x, u;
+    int row_y, x, u;
 
-    for (yx = 0; yx < 23; yx++)
+    for (row_y = 0; row_y < 23; row_y++)
         for (x = 0; x < 34; x++)
-            if (g_grid[x][yx] > -1)
-                fullmap_cell(x, yx, player, 1);
-    for (yx = 0; yx < 23; yx++)
+            if (g_grid[x][row_y] > -1)
+                fullmap_cell(x, row_y, player, 1);
+    for (row_y = 0; row_y < 23; row_y++)
         for (x = 0; x < 34; x++)
-            if (g_grid[x][yx] > -1)
-                fullmap_cell(x, yx, player, 0);
+            if (g_grid[x][row_y] > -1)
+                fullmap_cell(x, row_y, player, 0);
     cursor_show(g_cursor_row, g_cursor_col);
 }
 
 /* 1A7C:14FF */
 void fullmap_close()
 {
-    WINDOW *p2;
-    int v;
+    WINDOW *w;
+    int system;
 
     if (g_fullmap_open && !g_page) {
         g_fullmap_open = 0;
-        v = g_grid[g_cursor_col][g_cursor_row];
-        if (v > -1 && v < 55)
-            map_goto(v, 1);
+        system = g_grid[g_cursor_col][g_cursor_row];
+        if (system > -1 && system < 55)
+            map_goto(system, 1);
         if (g_fullmap_1page) {
             cursor_hide(g_cursor_row, g_cursor_col);
             g_fullmap_1page = 0;
@@ -642,8 +642,8 @@ void fullmap_close()
             win_drawitems(g_mapwin);
             g_fullmap->shown = 0;
             win_close(g_fullmap);
-            for (p2 = g_winlist; p2; p2 = p2->next)
-                win_show(p2);
+            for (w = g_winlist; w; w = w->next)
+                win_show(w);
             if (g_fleetwin_open)
                 win_drawitems(g_fleetwin);
             cursor_show(g_cursor_row, g_cursor_col);
@@ -701,31 +701,31 @@ int key;
 void fullmap_cell(x, y, player, pass)
 int x, y, player, pass;
 {
-    int k, v, a2;
-    register int masks;
-    int bs;
+    int k, system, has_fleet;
+    register int marker;
+    int has_colony;
 
     if (g_grid[x][y] >= 55) {
         if (pass)
             gotoxy(x * 2, y);
     } else {
-        v = g_grid[x][y];
-        player_at2(&a2, &bs, player, v);
+        system = g_grid[x][y];
+        player_at2(&has_fleet, &has_colony, player, system);
         if (pass) {
-            masks = 0;
-            if (a2 || bs) {
+            marker = 0;
+            if (has_fleet || has_colony) {
                 for (k = 4; k > 0; k--)
-                    masks = (g_starfleet[v][k] > 0) + masks * 2;
-                masks |= a2 << (player - 1);
+                    marker = (g_starfleet[system][k] > 0) + marker * 2;
+                marker |= has_fleet << (player - 1);
             }
-            if (!masks && bs)
-                masks = 16;
-            masks += 0xe6;
+            if (!marker && has_colony)
+                marker = 16;
+            marker += 0xe6;
             gotoxy(x * 2, y);
-            win_putc(masks);
+            win_putc(marker);
         } else {
-            g_fullmap->attr = !g_advanced || in_range(v, player) ? 7 : g_attr_dim;
-            star_label(x * 2 + 1, y + 1, v);
+            g_fullmap->attr = !g_advanced || in_range(system, player) ? 7 : g_attr_dim;
+            star_label(x * 2 + 1, y + 1, system);
             g_fullmap->attr = 7;
         }
     }

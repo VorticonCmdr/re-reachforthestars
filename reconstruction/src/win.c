@@ -63,7 +63,7 @@ WINDOW *after;
     register int i, cnt;
     WINDOW **head;
     WINDOW *prev;
-    int xf, yf;
+    int xscale, yscale;
 
     cnt = rows * cols * 2;
     if (w->buf = malloc(cnt)) {
@@ -94,8 +94,8 @@ WINDOW *after;
         }
         if ((flags & 7) == 1)
             ;
-        xf = 1;
-        yf = 1;
+        xscale = 1;
+        yscale = 1;
         w->border = border;
         w->flags = flags;
         w->view.left = left;
@@ -104,8 +104,8 @@ WINDOW *after;
         w->view.bottom = bottom;
         w->frame.left = x;
         w->frame.top = y;
-        w->frame.right = (border * 2 + right - left) * xf + x;
-        w->frame.bottom = (border * 2 + bottom - top) * yf + y;
+        w->frame.right = (border * 2 + right - left) * xscale + x;
+        w->frame.bottom = (border * 2 + bottom - top) * yscale + y;
         w->cols = cols;
         w->rows = rows;
         w->_1c = a10;
@@ -144,12 +144,12 @@ char *s;
 int str_len(s)
 char *s;
 {
-    register int n;
+    register int len;
 
-    n = 0;
-    while (s[n++])
+    len = 0;
+    while (s[len++])
         ;
-    return n - 1;
+    return len - 1;
 }
 
 /* 0F96:03C7 -- make w the current window */
@@ -203,12 +203,12 @@ WINDOW *w;
 void win_free(w)
 WINDOW *w;
 {
-    ITEM *p, *q;
+    ITEM *it, *next;
 
     free(w->buf);
-    for (p = w->items; p; p = q) {
-        q = p->next;
-        free(p);
+    for (it = w->items; it; it = next) {
+        next = it->next;
+        free(it);
     }
 }
 
@@ -244,11 +244,11 @@ WINDOW *w;
 }
 
 /* 0F96:0589 -- set the title and redraw */
-void win_settitle(w, v)
+void win_settitle(w, title)
 WINDOW *w;
-char *v;
+char *title;
 {
-    w->title = v;
+    w->title = title;
     if (w->shown && w->border)
         win_redraw(w);
 }
@@ -334,16 +334,16 @@ int n, flags;
 {
     ITEM *p;
     WINDOW *oldwin;
-    int a;
+    int old_attr;
 
     for (p = w->items; --n >= 0; p = p->next)
         ;
     p->flags = flags;
     win_current(&oldwin);
     win_select(w);
-    a = w->attr;
+    old_attr = w->attr;
     item_draw(p);
-    w->attr = a;
+    w->attr = old_attr;
     win_select(oldwin);
 }
 
@@ -351,27 +351,27 @@ int n, flags;
 void item_mark(it)
 ITEM *it;
 {
-    register int a;
+    register int attr;
 
-    a = g_curwin->attr;
+    attr = g_curwin->attr;
     gotoxy(it->x - 2, it->y);
     if (it->flags & 0x200)
-        win_putca(0xfb, a);
+        win_putca(0xfb, attr);
     else if (it->flags & 0x1000)
-        win_putca(0xfa, a);
+        win_putca(0xfa, attr);
     else if (it->flags & 0x800)
-        win_putca(9, a);
+        win_putca(9, attr);
     if (it->flags & 0x1a00)
-        win_putca(' ', a);
+        win_putca(' ', attr);
 }
 
 /* 0F96:0865 -- draw one item in the current window */
 void item_draw(it)
 ITEM *it;
 {
-    register int a;
+    register int attr;
 
-    a = g_curwin->attr;
+    attr = g_curwin->attr;
     if (it->flags & ITEM_BUTTON) {
         if (g_page)
             g_curwin->attr = (it->flags & ITEM_BRIGHT) ? 0xf : 7;
@@ -401,7 +401,7 @@ ITEM *it;
         win_puts(it->label);
     }
     item_mark(it);
-    g_curwin->attr = a;
+    g_curwin->attr = attr;
 }
 
 /* 0F96:0A15 -- draw all items of w */
@@ -530,13 +530,13 @@ void win_nop()
 }
 
 /* 0F96:0CE5 -- read input in w without a callback; strips bit 0x2000 */
-int win_getkey(w, a)
+int win_getkey(w, key)
 WINDOW *w;
-int a;
+int key;
 {
     register int k;
 
-    k = win_input(w, a, win_nop);
+    k = win_input(w, key, win_nop);
     return k == -1 ? k : k & ~0x2000;
 }
 
@@ -745,30 +745,30 @@ ITEM **pit;
 WINDOW *w;
 int dir;
 {
-    ITEM *p, *q;
+    ITEM *it, *target;
 
     if (dir) {
-        q = w->cur;
+        target = w->cur;
         do {
-            if (q == 0)
-                q = w->items;
+            if (target == 0)
+                target = w->items;
             else
-                q = q->next;
-            if (q && (q->flags & ITEM_BRIGHT)
-                && ((q->flags & ITEM_BUTTON) != 0) == w->btnmode)
+                target = target->next;
+            if (target && (target->flags & ITEM_BRIGHT)
+                && ((target->flags & ITEM_BUTTON) != 0) == w->btnmode)
                 break;
-        } while (w->cur != q);
+        } while (w->cur != target);
     } else {
-        p = w->cur;
+        it = w->cur;
         do {
-            if ((p->flags & ITEM_BRIGHT)
-                && ((p->flags & ITEM_BUTTON) != 0) == w->btnmode)
-                q = p;
-            if ((p = p->next) == 0)
-                p = w->items;
-        } while (w->cur != p);
+            if ((it->flags & ITEM_BRIGHT)
+                && ((it->flags & ITEM_BUTTON) != 0) == w->btnmode)
+                target = it;
+            if ((it = it->next) == 0)
+                it = w->items;
+        } while (w->cur != it);
     }
-    *pit = q;
+    *pit = target;
 }
 
 /* 0F96:1308 -- draw an item highlighted (on) or normal */
@@ -829,8 +829,8 @@ int x, y;
 }
 
 /* 0F96:1477 -- append an event to the queue */
-void ev_push(type, key, a2)
-int type, key, a2;
+void ev_push(type, key, arg)
+int type, key, arg;
 {
     EVENT *p, *last;
 
@@ -847,7 +847,7 @@ int type, key, a2;
         last->next = p;
     p->type = type;
     p->key = key;
-    p->_02 = a2;
+    p->_02 = arg;
     p->next = 0;
 }
 
@@ -855,12 +855,12 @@ int type, key, a2;
 int ev_get(ev)
 EVENT *ev;
 {
-    int k;
+    int key;
 
     if (g_evq == 0) {
-        if (poll_event(&k)) {
+        if (poll_event(&key)) {
             ev->type = 1;
-            ev->key = k;
+            ev->key = key;
         } else {
             ev->type = 0;
             return 0;
@@ -891,7 +891,7 @@ char *pattern;
     RECT r;
     char fnames[40][9];
     int redraw;
-    int index, kc, pos;
+    int index, kc, top_row;
     register int v, k;
     ITEM *ip;
     int total;
@@ -933,7 +933,7 @@ char *pattern;
         if (kc)
             index = v;
     }
-    pos = index / 8 * 8;
+    top_row = index / 8 * 8;
     g_filewin.items->value = (int)strdup(total ? fnames[index] : "        ");
     g_filewin.items->flags &= 0x7f80;
     g_filewin.btnmode = 0;
@@ -989,32 +989,32 @@ char *pattern;
                 switch (kc) {
                 case 8:
                 case 0x149:             /* PgUp */
-                    if ((pos -= 8) < 0)
-                        pos = 0;
+                    if ((top_row -= 8) < 0)
+                        top_row = 0;
                     redraw = 0;
                     break;
                 case 0x147:             /* Home */
-                    pos = 0;
+                    top_row = 0;
                     redraw = 0;
                     break;
                 case 2:
                 case 0x151:             /* PgDn */
-                    if ((pos += 8) < total)
+                    if ((top_row += 8) < total)
                         redraw = 0;
                     else
-                        pos -= 8;
+                        top_row -= 8;
                     break;
                 case 0x14f:             /* End */
-                    if ((pos = total - 8) < 0)
-                        pos = 0;
+                    if ((top_row = total - 8) < 0)
+                        top_row = 0;
                     if ((index = total - 1) < 0)
                         index = 0;
                     redraw = 1;
                     break;
                 case 0x148:             /* Up */
                     if (index > 0) {
-                        if (--index < pos) {
-                            pos--;
+                        if (--index < top_row) {
+                            top_row--;
                             redraw = 1;
                         } else
                             redraw = 2;
@@ -1023,8 +1023,8 @@ char *pattern;
                 case 0x150:             /* Down */
                     if (index < total - 1) {
                         index++;
-                        if (index >= pos + 8) {
-                            pos++;
+                        if (index >= top_row + 8) {
+                            top_row++;
                             redraw = 1;
                         } else
                             redraw = 3;
@@ -1033,9 +1033,9 @@ char *pattern;
                 }
             switch (redraw) {
             case 0:                     /* new page: select its first entry */
-                index = pos;
+                index = top_row;
             case 1:                     /* redraw the list */
-                for (v = pos, k = 0; k < 8 && v < total; v++, k++) {
+                for (v = top_row, k = 0; k < 8 && v < total; v++, k++) {
                     gotoxy(4, k + 5);
                     win_puts("  ");
                     win_puts(fnames[v]);
@@ -1043,19 +1043,19 @@ char *pattern;
                 }
                 rect_set(&r, 4, k + 5, 15, 13);
                 rect_clear(&r);
-                gotoxy(4, index - pos + 5);
+                gotoxy(4, index - top_row + 5);
                 win_puts(total > 0 ? "->" : "  No Files");
                 break;
             case 2:                     /* moved up one line */
-                gotoxy(4, index - pos + 5);
+                gotoxy(4, index - top_row + 5);
                 win_puts("->");
-                gotoxy(4, index - pos + 6);
+                gotoxy(4, index - top_row + 6);
                 win_puts("  ");
                 break;
             case 3:                     /* moved down one line */
-                gotoxy(4, index - pos + 4);
+                gotoxy(4, index - top_row + 4);
                 win_puts("  ");
-                gotoxy(4, index - pos + 5);
+                gotoxy(4, index - top_row + 5);
                 win_puts("->");
                 break;
             }
