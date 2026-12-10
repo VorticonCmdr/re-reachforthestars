@@ -1,0 +1,15 @@
+{
+  "name": "reachfor-research",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Asset viewer and research notes for Reach for the Stars (SSG, MS-DOS v3.01, 1988)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
