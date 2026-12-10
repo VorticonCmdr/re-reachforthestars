@@ -45,6 +45,8 @@ The MSC 4.0 distribution (8 × 360K disks, files dated 1986-06-27; LINK 3.51, EX
 - They match the **medium-model** libraries (`MLIBC.LIB`, `MLIBFP.LIB`, `EM.LIB`), not large. The code also passes data pointers as 16-bit near pointers. RFTS.EXE was built with `/AM` and the floating-point emulator (`/FPi`, the default).
 - The runtime uses `srand`/`rand`, `sprintf`, `open`/`read`/`write`, `getcwd`/`chdir`, `malloc`, and `atof`, which pulls in floating point.
 
+- **Compiler flags confirmed by recompiling.** MSC 4.0 run under emu2 with `CL /AM /c` (default optimisation, no other switches) reproduces segment 12A1 and `delay`/`tone` byte for byte. See `reconstruction/`.
+
 ## Open questions / next steps
 
 - [ ] Confirm in Ghidra by matching the startup code (`_astart`, `_cinit`) and library routines against MSC 4.0.

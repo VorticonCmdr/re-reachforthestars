@@ -1,0 +1,5 @@
+# module  image-offset  description
+# Each src/<module>.c is compiled with MSC 4.0 (CL /AM /c) and compared
+# byte for byte at the given offset of the unpacked RFTS.EXE image.
+sfx       12A10   segment 12A1: PC speaker sound effects (complete segment)
+timer     1151D   segment 0F96: delay() and tone() (2 of 42 functions)

@@ -4,10 +4,9 @@
  * Reconstructed from RFTS.EXE v3.01, code segment 12A1
  * (unpacked image 0x12A10-0x12DCF, 0x3C0 bytes).
  *
- * Status: FUNCTIONAL. Every statement was transcribed from the
- * disassembly, and the local-variable sizes match the __chkstk
- * arguments. NOT byte-verified: no MSC 4.0 compiler is available to
- * prove that this source compiles to the identical bytes.
+ * Status: EXACT. With MSC 4.0, "CL /AM /c" (no other flags), this file
+ * compiles to the original 960 bytes of segment 12A1 (verified with
+ * tools/omf.py verify; only linker-filled bytes are masked).
  *
  * Style: K&R C, as MSC 4.0 accepted it. Names are ours; the original
  * symbols were not shipped. Every function carries its address.
@@ -118,9 +117,14 @@ void sfx_zap()
         tone((int)(1305480L / (long)(i * i * 50 + 371)), 0L);
 }
 
-/* 12A1:02AD -- "ping" */
+/* 12A1:02AD -- "ping"
+ * The original reserves 2 bytes of locals (mov ax,2 / __chkstk) that
+ * are never used: an unused int, probably a leftover from copying a loop
+ * function. It is required for a byte-identical match. */
 void sfx_ping()
 {
+    int i;                  /* [bp-2], unused in the original too */
+
     tone(879, 4L);
 }
 

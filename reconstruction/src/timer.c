@@ -5,7 +5,8 @@
  * delay  0F96:1BBD  (image 0x1151D)
  * tone   0F96:1C08  (image 0x11568)
  *
- * Status: FUNCTIONAL, not byte-verified.
+ * Status: EXACT. Compiles with MSC 4.0 /AM to the original 131 bytes
+ * at image 0x1151D (verified with tools/omf.py verify).
  */
 
 #include "rfts.h"
@@ -16,11 +17,14 @@
 void delay(n)
 long n;
 {
-    long dur;               /* [bp-8]: the code copies n into a local first */
     long end;               /* [bp-4] */
+    long t;                 /* [bp-8]: the code copies n into a local first */
 
-    dur = n;
-    end = bios_ticks() + dur;
+    /* MSC 4.0 assigns stack slots in symbol-table hash order, not in
+     * declaration order: "t", "a" or "start" put this variable at [bp-8]
+     * as in the original; "dur", "ticks" or "count" do not. */
+    t = n;
+    end = bios_ticks() + t;
     while (bios_ticks() < end) {
         if (g_idle_hook_on)
             idle_hook();

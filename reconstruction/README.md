@@ -1,6 +1,8 @@
 # RFTS.EXE Source Reconstruction
 
-The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from the shipped executable. This folder has a pilot: the sound-effects module, complete, plus the timing and speaker routines it calls.
+The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from the shipped executable, so that the original compiler turns it back into **byte-identical** code.
+
+**Progress:** 27 of ~294 game C functions byte-exact: segment 12A1 (complete) and `delay`/`tone` from 0F96. Run `tools/verify.sh` to recheck.
 
 ## Microsoft C 4.0 in a nutshell
 
@@ -27,18 +29,38 @@ Microsoft C 4.0 (1986) is a DOS command-line compiler (`CL.EXE` driving the pass
 
 `compiler/msc40/` (git-ignored) holds the MSC 4.0 distribution, unpacked from the eight floppy images: `CL`/`MSC`/`C1`/`C2`/`C3`, `LINK` 3.51, `EXEPACK` 4.03, headers and libraries. It has been verified as the toolchain RFTS.EXE was built with: 55 runtime library modules match the game's runtime byte for byte (see `maps/runtime.txt` and `docs/compiler.md`).
 
-Build target: **medium model** (`CL /AM /c`), floating-point emulator. The optimisation flags are still to be determined: compile the pilot with a few settings and keep whichever produces identical bytes.
+Build target: **medium model, default optimisation: `CL /AM /c`** and nothing else. This was confirmed by byte-identical output.
+
+### Setup (one-time)
+
+```sh
+# 1. toolchain: unpack the MSC 4.0 disk images into compiler/msc40 (already done)
+# 2. DOS emulator: emu2 (https://github.com/dmsc/emu2), built into compiler/bin
+git clone --depth 1 https://github.com/dmsc/emu2.git /tmp/emu2 && make -C /tmp/emu2 && cp /tmp/emu2/emu2 compiler/bin/
+# 3. original image: the viewer's RFTS.EXE page → "Unpacked .bin", saved as compiler/rfts.unpacked.bin
+```
 
 ## Matching workflow
 
-1. Write or refine `src/<module>.c`.
-2. Compile it with MSC 4.0 under a DOS emulator: `CL /AM /c /Ox? src\sfx.c`.
-3. Compare the result: `python3 tools/omf.py verify rfts.unpacked.bin SFX.OBJ 12A10 -v`. Linker-filled bytes are masked; every other byte must match. The tool reports per function which ones are `ok` and which are `BAD`.
-4. Adjust the source (statement order, expression shape, types, register variables) until everything is `ok`.
+```sh
+cd reconstruction
+tools/verify.sh            # compile every module in manifest.txt and compare
+tools/verify.sh sfx        # one module, with per-function diff output
+tools/mscc.sh sfx          # just compile → build/sfx.obj (~0.1 s)
+```
+
+1. Write or refine `src/<module>.c` and add it to `manifest.txt` with its image offset.
+2. Run `tools/verify.sh <module>`. Linker-filled bytes are masked; every other byte must match. The output lists each function as `ok` or `BAD`, with the first differing bytes.
+3. Adjust the source until everything is `ok`.
 
 `tools/omf.py match` finds any module's code in the image without a known address. It is how the runtime map was made, and it works on reconstructed modules too.
 
-**Status: blocked on a DOS emulator.** Compiling needs DOS. The shared DOSBox instance belongs to another project, and building `emu2` from GitHub was blocked by the sandbox. Once one of them is available, step 2 is just running a command.
+### MSC 4.0 quirks learned so far
+
+- **Unused locals still take stack space.** The `mov ax,N` before `__chkstk` counts every declared local, used or not (`sfx_ping` declares an unused `int`).
+- **Stack slots follow the symbol-table hash, not declaration order.** Renaming a local can swap its slot with another, and that is the only difference in the code. If two locals are swapped, try other names (`t`, `a`, `start`…). A side effect: the layout reveals a little about the original names.
+- Constants passed to `long` parameters are written `1L` (the compiler emits `mov ax,1 / cwd`).
+
 
 ## Code segment map
 
@@ -65,7 +87,7 @@ Segments are found as far-call targets; "C functions" counts `__chkstk` prologue
 | 0AB8 | 0x0AB80–0x0F74F | 19,408 | 20 | 1 | largest module |
 | 0F75 | 0x0F750–0x0F95F | 528 | 2 | 1 | |
 | 0F96 | 0x0F960–0x12A0F | 12,464 | 42 | 1442 | shared library: windows, input, timer, speaker (C + asm) |
-| **12A1** | 0x12A10–0x12DCF | 960 | 25 | 59 | **sound effects: reconstructed (`src/sfx.c`)** |
+| **12A1** | 0x12A10–0x12DCF | 960 | 25 | 59 | **sound effects: byte-exact (`src/sfx.c`)** |
 | 12DD | 0x12DD0–0x141FF | 5,168 | 15 | 82 | |
 | 1420 | 0x14200–0x16B7F | 10,624 | 15 | 77 | |
 | 16B8 | 0x16B80–0x1827F | 5,888 | 11 | 1 | |
@@ -80,9 +102,9 @@ The notes in the right-hand column are first impressions from string references,
 
 | File | Original | Status |
 |---|---|---|
-| `src/sfx.c` | segment 12A1, all 25 functions | Functional; local sizes match `__chkstk` |
-| `src/timer.c` | `delay` 0F96:1BBD, `tone` 0F96:1C08 | Functional |
-| `src/speaker.asm` | 0F96:29BA–29E0 | Same instructions as the original |
+| `src/sfx.c` | segment 12A1, all 25 functions | **Exact**: 960/960 bytes |
+| `src/timer.c` | `delay` 0F96:1BBD, `tone` 0F96:1C08 | **Exact**: 131/131 bytes |
+| `src/speaker.asm` | 0F96:29BA–29E0 | Same instructions as the original, by inspection. Not assembled: MASM is not part of MSC 4.0 |
 | `include/rfts.h` | shared declarations | Names are ours |
 
 Things the pilot established:
@@ -96,14 +118,14 @@ Things the pilot established:
 
 - Each function has a header comment `SSSS:OOOO` (segment:offset as called) and the image offset where useful.
 - Local variables carry their stack slot (`/* [bp-4] */`), so they can be checked against the disassembly.
-- Status per file: **exact** (instruction-identical), **functional** (same behaviour, not byte-verified) or **sketch**.
+- Status per file: **exact** (byte-identical after compiling, checked by `tools/verify.sh`), **functional** (same behaviour, not yet matching) or **sketch**.
 - The original source is not known: no symbols, no debug info. All names are invented and should read like reasonable 1988 C.
 
 ## Suggested next steps
 
 1. Import `rfts.unpacked.bin` (download it from the viewer's RFTS.EXE page) into Ghidra as raw x86 real mode at base 0000:0000. Apply the 2,860 EXEPACK relocations and FLIRT/FID signatures for the MSC 4.0 runtime, so library functions get named automatically.
 2. Reconstruct segment 0F96 next, since everything calls it: the window/dialog/input library. Then work through the game modules, from leaf modules to callers.
-3. If an MSC 4.0 copy turns up: add a `Makefile` that compiles each `.c` with the original flags (probably `/AL /Od` or the defaults) and a script that diffs each function's bytes against the original image.
+3. ~~Set up byte-matching~~: done (`tools/verify.sh`, default `CL /AM`).
 
 ## A note on rights
 
