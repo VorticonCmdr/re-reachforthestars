@@ -14,7 +14,7 @@ char g_plan_col[2][17] = {
 };
 
 
-/* 1420:0001 -- carry lost_vp a planet's orders at the end of the turn */
+/* 1420:0001 -- carry out a planet's orders at the end of the turn */
 void plan_produce(pl)
 int pl;
 {
@@ -876,7 +876,7 @@ int ev;
     return r;
 }
 
-/* 1420:2207 -- end of a player's production: carry lost_vp every planet's
+/* 1420:2207 -- end of a player's production: carry out every planet's
  * orders, then raise tech levels whose RP thresholds are reached */
 void plan_endturn(player)
 int player;
@@ -1119,7 +1119,7 @@ cse:
     }
 }
 
-/* 1420:2E46 -- work lost_vp how much of each order planet pl can afford
+/* 1420:2E46 -- work out how much of each order planet pl can afford
  * (g_pmNN) and which fields apply (g_ponNN) */
 void plan_calc(pl)
 int pl;
@@ -1350,7 +1350,7 @@ void plan_buttons()
     item_setflags(g_57FA, 1, fl2);
 }
 
-/* 1420:387E -- a colony dies lost_vp */
+/* 1420:387E -- a colony dies out */
 void planet_kill(pl)
 int pl;
 {

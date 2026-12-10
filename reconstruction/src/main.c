@@ -7,13 +7,13 @@
 
 #include "rfts.h"
 
-/* Globals defined by this module. page_toggle and map_goto only come lost_vp right
+/* Globals defined by this module. page_toggle and map_goto only come out right
  * when the module has defined 16 to 22 global names before them (see
  * "Module context" in the README).
  * Which globals the original module defined is not known; these are
  * ones its own code does not use (defining a global the code uses does
  * not have the same effect). */
-int     g_early_attacker;         /* DGROUP:1FA0 */
+int     g_early_attacker; /* DGROUP:1FA0 */
 int     g_2956;         /* DGROUP:2956 */
 int     g_pm05;         /* DGROUP:2958 */
 int     g_edit_orig;    /* DGROUP:295A */
@@ -21,9 +21,9 @@ int     g_pm06;         /* DGROUP:295E */
 int     g_sound_on;     /* DGROUP:2998 */
 int     g_pm09;         /* DGROUP:2A06 */
 int     g_pm01;         /* DGROUP:2AB2 */
-int     g_edit_val;         /* DGROUP:2CF2 */
+int     g_edit_val;     /* DGROUP:2CF2 */
 int     g_pon02;        /* DGROUP:2CF6 */
-int     g_speed_transports;         /* DGROUP:2D6A */
+int     g_speed_transports; /* DGROUP:2D6A */
 int     g_pon03;        /* DGROUP:2D76 */
 int     g_2D78;         /* DGROUP:2D78 */
 int     g_plan_item;    /* DGROUP:2D7C */
@@ -31,9 +31,9 @@ int     g_col_ships;    /* DGROUP:2D8E */
 int     g_pm03;         /* DGROUP:2D90 */
 
 extern int    g_quit;           /* DGROUP:5802 (newgame.c) */
-extern WINDOW *g_pmenu;           /* DGROUP:58D6 Change Param menu (newgame.c) */
+extern WINDOW *g_pmenu;         /* DGROUP:58D6 Change Param menu (newgame.c) */
 
-static int g_nova_timer;              /* DGROUP:1EE4 (_BSS) turns until an unstable star calms down */
+static int g_nova_timer; /* DGROUP:1EE4 (_BSS) turns until an unstable star calms down */
 
 char *g_names[5] = {                    /* DGROUP:0350 player names [1..4] */
     "", "Player One          ", "Player Two          ",
@@ -57,7 +57,7 @@ char *g_starnames[54] = {               /* DGROUP:038C */
     "Capella", "Thuban", "Caph", "Rigel", "Gienah", "Deneb", "Almak",
     "Alhena", "Zosma", "Acrux", "Ross", "Tarazed"
 };
-int g_game_len = 40;                        /* DGROUP:03F8 game length */
+int g_game_len = 40;    /* DGROUP:03F8 game length */
 char *g_optnames[12] = {                /* DGROUP:03FA */
     "Tutorial Game", "Novas", "Natural Disasters", "Xenophobes",
     "Solar Debris effects", "Random star map", "Task Force set up",
@@ -136,7 +136,7 @@ WINDOW *w;
     win_select(w);
 }
 
-/* 0000:01ED -- runs a pull-down menu and carries lost_vp the choice */
+/* 0000:01ED -- runs a pull-down menu and carries out the choice */
 void menu_run(m)
 WINDOW *m;
 {
@@ -1340,7 +1340,7 @@ void novas()
                 }
             g_nova_timer = 0;
         } else for (;;) {          /* a loop only to leave with break: C2 then
-                                     * moves "g_nova_timer--" lost_vp of line and keeps
+                                     * moves "g_nova_timer--" out of line and keeps
                                      * this branch's "g_nova_timer = 0", as the
                                      * original has it */
             if (rnd(100) < (6 - g_nova_timer) * 5 + 10) {
@@ -1356,7 +1356,7 @@ void novas()
         s = rnd(54) - 1;
     while (g_stars[s].nova == 2);
     chance = g_turn / 10;
-    plx = g_stars[s].first_planet;  /* the for loop, written lost_vp: after the
+    plx = g_stars[s].first_planet;  /* the for loop, written out: after the
                                      * for (;;) above C2 no longer inverts it */
     goto test;
     do {

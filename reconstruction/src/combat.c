@@ -515,7 +515,7 @@ int star;
 }
 
 /* 1828:1107 -- copy the survivors back; a side with nothing left drops
- * lost_vp (a planet falls back to its original owner) */
+ * out (a planet falls back to its original owner) */
 void combat_apply()
 {
     int fls, p;
@@ -936,8 +936,8 @@ int combat_more()
     return 0;
 }
 
-/* 1828:2071 -- withdraw a computer player's fleet: its ships leave as a
- * new fleet */
+/* 1828:2071 -- Withdraw in a planet attack or invasion: side p's whole
+ * fleet leaves the battle as a new idle task force at the star */
 void combat_retreat(p)
 int p;
 {

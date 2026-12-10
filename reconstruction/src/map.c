@@ -113,10 +113,10 @@ int hx, hy, star, mask, ch;
 }
 
 /* 12DD:0330 -- draw map hex hx, hy (absolute) with mark kind: a star is
- * drawn framed (0xDA) when planned is set; elsewhere planned -1 restores the
- * saved cells, any other planned draws the mark glyphs over them */
-void map_cell(hx, hy, planned, kind)
-int hx, hy, planned, kind;
+ * drawn framed (0xDA) when flag is set; elsewhere flag -1 restores the
+ * saved cells, any other flag draws the mark glyphs over them */
+void map_cell(hx, hy, flag, kind)
+int hx, hy, flag, kind;
 {
     int dyv, dxv, v;
 
@@ -126,18 +126,18 @@ int hx, hy, planned, kind;
         dyv += 23;
     v = g_grid[hx][hy];
     if (v < 54 && v > -1) {
-        if (planned)
-            planned = 0xda;
-        star_draw(dxv, dyv, v, 0, planned);
+        if (flag)
+            flag = 0xda;
+        star_draw(dxv, dyv, v, 0, flag);
         return;
     }
-    if (planned)
-        planned = 0xda;
-    else if ((planned = v) >= 55)
-        planned = 0xe2;
+    if (flag)
+        flag = 0xda;
+    else if ((flag = v) >= 55)
+        flag = 0xe2;
     dyv += odd_col(dxv) + dyv;
     dxv *= 2;
-    if (planned == -1) {
+    if (flag == -1) {
         if (g_mapwin->view.left <= dxv && dyv + 1 >= g_mapwin->view.top
             && dxv + 1 < g_mapwin->view.right && dyv < g_map_lines) {
             if (g_mapwin->view.top <= dyv) {
@@ -158,17 +158,17 @@ int hx, hy, planned, kind;
         if (g_mapwin->view.top <= dyv) {
             gotoxy(dxv, dyv);
             win_getcell(&g_cellch[kind], &g_cellattr[kind]);
-            win_putca(planned++, 7);
+            win_putca(flag++, 7);
             win_getcell(&g_cellch[kind + 1], &g_cellattr[kind + 1]);
-            win_putca(planned++, 7);
+            win_putca(flag++, 7);
         } else
-            planned += 2;
+            flag += 2;
         if (++dyv < g_map_lines) {
             gotoxy(dxv, dyv);
             win_getcell(&g_cellch[kind + 2], &g_cellattr[kind + 2]);
-            win_putca(planned++, 7);
+            win_putca(flag++, 7);
             win_getcell(&g_cellch[kind + 3], &g_cellattr[kind + 3]);
-            win_putca(planned, 7);
+            win_putca(flag, 7);
         }
     }
 }
@@ -279,7 +279,7 @@ int x, y, star;
 }
 
 /* 12DD:0955 -- draw the whole map, advanced game: star names, and stars
- * lost_vp of the player's range dimmed */
+ * out of the player's range dimmed */
 void map_draw_adv(player, show)
 int player, show;
 {

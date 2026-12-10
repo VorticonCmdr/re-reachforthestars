@@ -1266,31 +1266,31 @@ int arg;
 
 void fleet_buttons()
 {
-    register int i, planned;
+    register int i, flag;
     int any;
 
     if (g_phase == 0) {
-        any = planned = 0;
+        any = flag = 0;
         i = 1;
-        while ((!planned || !any) && i < 108) {
+        while ((!flag || !any) && i < 108) {
             if (g_fleets[i].owner == g_cur_player && g_fleets[i].state != 2) {
                 if (g_fleets[i].star != g_cur_star)
-                    planned = 0x100;
+                    flag = 0x100;
                 else if (g_fleets[i].ships[1] > 0)
                     any = 1;
             }
             i++;
         }
-        item_setflags(g_fleetwin, 1, planned + ITEM_BUTTON);
-        item_setflags(g_fleetwin, 2, planned + ITEM_BUTTON);
-        planned = 0;
+        item_setflags(g_fleetwin, 1, flag + ITEM_BUTTON);
+        item_setflags(g_fleetwin, 2, flag + ITEM_BUTTON);
+        flag = 0;
         if (any)
             for (i = g_stars[g_cur_star].first_planet;
                  i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets; i++)
                 if ((g_planets[i].owner == 0 || g_planets[i].owner == g_cur_player)
                     && g_planets[i].pop_max)
-                    planned = 0x100;
-        item_setflags(g_fleetwin, 4, planned + ITEM_BUTTON);
+                    flag = 0x100;
+        item_setflags(g_fleetwin, 4, flag + ITEM_BUTTON);
     } else if (g_phase == 5) {
         i = g_cur_planet;
         do {
@@ -1298,8 +1298,8 @@ void fleet_buttons()
             if (g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets < i)
                 i = g_stars[g_cur_star].first_planet;
         } while (g_planets[i].owner == 0 || g_planets[i].owner == g_cur_player);
-        planned = g_cur_planet == i ? 0 : 0x100;
-        item_setflags(g_fleetwin, 2, planned + ITEM_BUTTON);
+        flag = g_cur_planet == i ? 0 : 0x100;
+        item_setflags(g_fleetwin, 2, flag + ITEM_BUTTON);
     }
 }
 

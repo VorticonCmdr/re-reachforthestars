@@ -4,7 +4,7 @@
  * Reconstructed from RFTS.EXE v3.01, image 0x03C51-0x043D9.
  * The dialog lists the planets of the current star with a number field
  * per planet: how many transports to land there. Transports at the star
- * are pooled and then handed lost_vp (colonise) or sent as invasion fleets.
+ * are pooled and then handed out (colonise) or sent as invasion fleets.
  */
 
 #include "rfts.h"
@@ -152,7 +152,7 @@ void colonise()
             totalp += itx->value;
             itx = itx->next;
         }
-        /* take the landed transports lost_vp of the idle fleets */
+        /* take the landed transports out of the idle fleets */
         for (n = 1; n < 108 && totalp; n++)
             if (g_fleets[n].owner == g_cur_player && g_fleets[n].star == g_cur_star
                 && g_fleets[n].state == 0) {
@@ -177,24 +177,25 @@ void colonise()
         win_raise2(g_fleetwin);
 }
 
-/* 03C5:06E9 -- open the invade dialog when the star has an undefended
- * enemy planet and no idle transports are waiting */
+/* 03C5:06E9 -- open the invade dialog when the star has an enemy planet
+ * without PDBs and the current player has an idle fleet with transports
+ * there */
 void colonise_check()
 {
-    register int i, planned;
+    register int i, flag;
 
-    planned = 0;
+    flag = 0;
     for (i = g_stars[g_cur_star].first_planet;
          i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets; i++)
         if (g_planets[i].owner > 0 && g_planets[i].owner != g_cur_player
             && g_planets[i].pdbs < 1)
-            planned = 1;
-    if (planned) {
+            flag = 1;
+    if (flag) {
         for (i = 1; i < 108; i++)
             if (g_fleets[i].owner == g_cur_player && g_fleets[i].star == g_cur_star
                 && g_fleets[i].state == 0 && g_fleets[i].ships[1] > 0)
-                planned = 0;
-        if (!planned)
+                flag = 0;
+        if (!flag)
             colonise();
     }
 }

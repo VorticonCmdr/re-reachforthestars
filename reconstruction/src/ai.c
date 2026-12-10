@@ -7,12 +7,12 @@
 
 #include "rfts.h"
 
-/* what ai_assess / ai_home_score found lost_vp about the galaxy */
+/* what ai_assess / ai_home_score found out about the galaxy */
 typedef struct sit {
     int weak;                   /* +00 own planets with little industry */
     int growing;                /* +02 own planets that can still grow */
     int grown;                  /* +04 own planets fully built */
-    int conquered;                  /* +06 planets taken from other players */
+    int conquered;              /* +06 planets taken from other players */
     int atk_pl;                 /* +08 best planet to attack */
     int atk_v;                  /* +0A its score */
     int atk_def;                /* +0C its defence strength */
@@ -26,7 +26,7 @@ typedef struct sit {
 typedef struct want {
     int industry;               /* -20 */
     int colonists;              /* -1E */
-    int explorers;                  /* -1C transports (option 10) or scouts */
+    int explorers;              /* -1C scouts, or Mark 1s with option 10 */
     int pdb;                    /* -1A */
     int army;                   /* -18 */
     int warships;               /* -16 warships to add, best type first */
@@ -1093,7 +1093,7 @@ int p;
     }
 }
 
-/* 0A4C:2CC2 -- side p sends its scouts away from the battle */
+/* 0A4C:2CC2 -- side p sends its transports away from the battle */
 void ai_transports_out(p)
 int p;
 {
@@ -1620,7 +1620,7 @@ int f;
 /* 0A4C:4616 -- turn of computer fleet f at its star: keeps warships
  * there when enemies are present, sends colonists to its own weak
  * planets and warships to guard them, and either stays to fight or
- * sends a single ship lost_vp as a feint */
+ * sends a single ship out as a feint */
 void ai_fleet_local(f)
 int f;
 {

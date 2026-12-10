@@ -1,13 +1,14 @@
-"""fieldren.py -- rename struct fields whose names several structs share.
+"""fieldren.py -- rename struct fields (all field renames go through here).
 
     python3 -I tools/fieldren.py MAP [--dry]
 
-MAP lines: STRUCT.old<TAB>new.  rename.py only renames a field whose name is
-declared once; here each use `base[...].old` or `base->old` is assigned to
+MAP lines: STRUCT.old<TAB>new.  Several structs may share a field name
+(_02, _08 ...), so each use `base[...].old` or `base->old` is assigned to
 a struct by its base: a global array (BASES below) or a local declared as
 `STRUCT name` / `STRUCT *name` in the same file.  Uses whose base is not
 known are listed and left alone.  The declaration inside the struct's
-typedef in include/rfts.h (or a .c file) is renamed too.  Afterwards run
+typedef in include/rfts.h (or a .c file) is renamed too, never a comment
+there; elsewhere comments change only where they say STRUCT.old.  Afterwards run
 tools/verify.sh: a wrong guess breaks the compile or the bytes.
 """
 import re, sys, glob, os

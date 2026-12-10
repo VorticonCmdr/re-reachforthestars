@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """rename.py MAP [--dry] -- rename identifiers across the reconstruction.
 
-MAP has lines "old new" (tab or space separated; # comments). An old name
-of the form STRUCT._xx renames a struct field: only if no other struct has
-a field of that name (otherwise it is reported and skipped). Everything
-else is renamed as a whole word in include/*.h, src/*.c, maps/symbols.txt,
+MAP has lines "old new" (tab or space separated; # comments). Globals,
+functions and macros are renamed as a whole word in include/*.h, src/*.c, maps/symbols.txt,
 and with the C underscore (_old -> _new) in src/*.asm.
+
+Struct fields (STRUCT.field) are refused here: a whole-word rename also
+hits comments and locals that happen to share the name (it once turned
+the word "out" into "lost_vp").  Use tools/fieldren.py, which renames only
+member accesses, the declaration and STRUCT.field mentions.
 
 Refuses a new name that already exists as a word anywhere. Afterwards run
 tools/commons.py (link names, globals.c), tools/verify.sh and tools/link.sh.
@@ -30,17 +33,12 @@ def main():
     text = {f: open(f).read() for f in files()}
     asms = {f: open(f, newline='').read() for f in glob.glob(os.path.join(R, 'src', '*.asm'))}
     alltext = '\n'.join(text.values()) + '\n'.join(asms.values())
-    header = text[os.path.join(R, 'include', 'rfts.h')]
     done = skipped = 0
     for old, new in pairs:
         if '.' in old:
-            old = old.split('.', 1)[1]
-            # field declared in more than one struct?
-            n = len(re.findall(r'^\s+[^;()]*\b%s\b[^;()]*;' % re.escape(old), header, re.M))
-            if n != 1:
-                print('skip field %s: declared %d times' % (old, n))
-                skipped += 1
-                continue
+            print('skip %s: struct field, use tools/fieldren.py' % old)
+            skipped += 1
+            continue
         if re.search(r'\b%s\b' % re.escape(new), alltext):
             print('skip %s -> %s: %s already exists' % (old, new, new))
             skipped += 1

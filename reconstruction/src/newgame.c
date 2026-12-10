@@ -17,7 +17,7 @@
 int     g_typed_len;    /* DGROUP:2D92 */
 int     g_2D96;         /* DGROUP:2D96 */
 int     g_plan_max;     /* DGROUP:2D98 */
-int     g_tasksel;         /* DGROUP:2DA8 */
+int     g_tasksel;      /* DGROUP:2DA8 */
 int     g_pon06;        /* DGROUP:2DAC */
 int     g_pm02;         /* DGROUP:2DE4 */
 int     g_pm10;         /* DGROUP:2E62 */
@@ -94,14 +94,14 @@ WINDOW  g_costwin_s;            /* DGROUP:1FD8 Production Costs window */
 WINDOW  g_movewin_s;            /* DGROUP:2962 Movement Points window */
 WINDOW  g_vpmwin_s;             /* DGROUP:299A Victory Point Multipliers window */
 WINDOW  g_selwin_s;             /* DGROUP:2CF8 Player Select window */
-int     g_vpm_ok;                 /* DGROUP:328E Victory Point Multipliers built */
-WINDOW *g_vpmwin;                 /* DGROUP:3292 Victory Point Multipliers */
+int     g_vpm_ok;       /* DGROUP:328E Victory Point Multipliers built */
+WINDOW *g_vpmwin;       /* DGROUP:3292 Victory Point Multipliers */
 WINDOW  g_paramwin_s;           /* DGROUP:4548 Change Param window */
-int     g_quit;                 /* DGROUP:5802 set: leave the set-up screen */
-int     g_sel_ok;                 /* DGROUP:58C2 Player Select built */
-WINDOW *g_pmenu;                 /* DGROUP:58D6 Change Param menu */
-int     g_nextpl;                 /* DGROUP:58DA next free planet slot */
-WINDOW *g_selwin;                 /* DGROUP:5B04 Player Select */
+int     g_quit;         /* DGROUP:5802 set: leave the set-up screen */
+int     g_sel_ok;       /* DGROUP:58C2 Player Select built */
+WINDOW *g_pmenu;        /* DGROUP:58D6 Change Param menu */
+int     g_nextpl;       /* DGROUP:58DA next free planet slot */
+WINDOW *g_selwin;       /* DGROUP:5B04 Player Select */
 int     g_5B08;                 /* DGROUP:5B08 set by the set-up screen */
 int     g_295C;                 /* DGROUP:295C CGA palette byte saved by pcx_show */
 int     g_5102;                 /* DGROUP:5102 screen columns saved by pcx_show */
