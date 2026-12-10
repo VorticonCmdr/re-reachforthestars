@@ -230,6 +230,31 @@ extern char   g_blank4[];               /* DGROUP:0768 "    " */
 extern char  *g_starnames[];            /* DGROUP:038C */
 extern WINDOW *g_fleetwin;              /* DGROUP:2D30 */
 extern WINDOW *g_colwin;                /* DGROUP:5078 colonise/invade dialog */
+extern WINDOW *g_filemenu;              /* DGROUP:5B74 */
+extern WINDOW g_filemenu_s;             /* DGROUP:57C0 */
+extern WINDOW *g_statmenu;              /* DGROUP:513A "Status Menu" */
+extern WINDOW g_statmenu_s;             /* DGROUP:1FA2 */
+extern WINDOW *g_quitmenu;              /* DGROUP:50FE */
+extern WINDOW g_quitmenu_s;             /* DGROUP:2F12 */
+extern WINDOW *g_cmdbar;                /* DGROUP:61D8 bottom command bar */
+extern WINDOW g_cmdbar_s;               /* DGROUP:5844 */
+extern WINDOW *g_mapwin;                /* DGROUP:44C4 the hex map */
+extern WINDOW g_mapwin_s;               /* DGROUP:2A3E */
+extern WINDOW *g_optwin;                /* DGROUP:61D6 Options dialog */
+extern WINDOW g_optwin_s;               /* DGROUP:448E */
+extern char  *g_optnames[];             /* DGROUP:03FA option labels */
+extern char  *g_opttitle;               /* DGROUP:041A */
+extern int    g_options[];              /* DGROUP:514E option flags ([10] is g_5162) */
+extern int    g_map_cols;               /* DGROUP:44CC hexes shown across */
+extern int    g_map_rows;               /* DGROUP:44CA hexes shown down */
+extern int    g_31EA;                   /* DGROUP:31EA */
+extern int    g_44D8[];                 /* DGROUP:44D8 per star: index % 3 */
+extern int    g_44D4;                   /* DGROUP:44D4 attribute */
+extern int    g_5140;                   /* DGROUP:5140 attribute */
+extern int    g_0368;                   /* DGROUP:0368 attribute */
+extern char  *g_31E2;                   /* DGROUP:31E2 */
+extern int    g_1662;                   /* DGROUP:1662 */
+extern int    g_31EC;                   /* DGROUP:31EC */
 extern WINDOW g_colwin_s;               /* DGROUP:2DE8 */
 extern int    g_col_ships;              /* DGROUP:2D8E transports available to land */
 extern int    g_syswin_open;            /* DGROUP:328A */
@@ -312,6 +337,15 @@ void f_1A7C_10E5();     /* 1A7C:10E5 */
 void rect_invert();     /* 0F96:2191 (RECT *) */
 void f_0F96_226D();     /* 0F96:226D */
 void f_0000_16A9();     /* 0000:16A9 */
+void colors_init();     /* 09B7:0007 */
+void game_setup();      /* 09B7:00F4 */
+void view_init();       /* 09B7:07F9 */
+void speeds_init();     /* 09B7:0925 */
+void f_1BFD_0B0E();     /* 1BFD:0B0E */
+void f_0720_17CC();     /* 0720:17CC */
+void f_0F96_2A1C();     /* 0F96:2A1C */
+void f_0F96_3095();     /* 0F96:3095 */
+void f_0F96_2524();     /* 0F96:2524 */
 void sys_open();        /* 030E:000C */
 void sys_refresh();     /* 030E:0137 */
 void sys_draw();        /* 030E:0199 */
