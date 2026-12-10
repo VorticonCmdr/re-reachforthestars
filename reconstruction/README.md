@@ -21,7 +21,24 @@ Microsoft C 4.0 (1986) is a DOS command-line compiler (`CL.EXE` driving the pass
 | **2. Functional source** (pilot uses this) | Readable K&R C per original module that behaves the same; compiles with OpenWatcom (or MSC) and could run in DOSBox | Comparing behaviour, side-by-side review | Large (~300 functions) |
 | **3. Matching source** | C that MSC 4.0 compiles to **identical bytes** | Automatic: compile each function, diff against the original | Very large; requires MSC 4.0 and LINK |
 
-Level 3 is the gold standard, and MSC 4.0's simple code generation makes it realistic. It does require a copy of Microsoft C 4.0 (compiler + linker) that you obtain yourself. There isn't one on this machine.
+**Chosen: level 3, matching source.**
+
+## Toolchain
+
+`compiler/msc40/` (git-ignored) holds the MSC 4.0 distribution, unpacked from the eight floppy images: `CL`/`MSC`/`C1`/`C2`/`C3`, `LINK` 3.51, `EXEPACK` 4.03, headers and libraries. It has been verified as the toolchain RFTS.EXE was built with: 55 runtime library modules match the game's runtime byte for byte (see `maps/runtime.txt` and `docs/compiler.md`).
+
+Build target: **medium model** (`CL /AM /c`), floating-point emulator. The optimisation flags are still to be determined: compile the pilot with a few settings and keep whichever produces identical bytes.
+
+## Matching workflow
+
+1. Write or refine `src/<module>.c`.
+2. Compile it with MSC 4.0 under a DOS emulator: `CL /AM /c /Ox? src\sfx.c`.
+3. Compare the result: `python3 tools/omf.py verify rfts.unpacked.bin SFX.OBJ 12A10 -v`. Linker-filled bytes are masked; every other byte must match. The tool reports per function which ones are `ok` and which are `BAD`.
+4. Adjust the source (statement order, expression shape, types, register variables) until everything is `ok`.
+
+`tools/omf.py match` finds any module's code in the image without a known address. It is how the runtime map was made, and it works on reconstructed modules too.
+
+**Status: blocked on a DOS emulator.** Compiling needs DOS. The shared DOSBox instance belongs to another project, and building `emu2` from GitHub was blocked by the sandbox. Once one of them is available, step 2 is just running a command.
 
 ## Code segment map
 

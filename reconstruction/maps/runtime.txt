@@ -1,0 +1,59 @@
+# MSC 4.0 medium-model runtime modules located in the RFTS.EXE load image
+# generated: tools/omf.py match rfts.unpacked.bin MLIBC.LIB MLIBFP.LIB EM.LIB
+# columns: image offset, module, code size, public=address
+1CCE5  emfcmp          35B  __fcmp=1CCE5
+1CD08  87ftol          26B  __ftol=1CD08
+1CD22  cfpsig         233B  __fpsignal=1CDCC
+1CE0B  cvt            923B  __cftof=1CFF3   _shift1ebd5690=1D180 __forcdecpt=1CE0B __cftog=1D0C7 __cropzeros=1CE44 __cfltcvt=1D12D __positive=1CE98 __fassign=1CEB8 __cftoe=1CEFF
+1D1A6  cfout           68B  __fltout=1D1A6
+1D1EA  emfout         393B  $i8_output=1D22E
+1D373  emtmul         441B  $i8_tpwr10=1D4EF
+1D52C  _fptostr       112B  __fptostr=1D52C
+1D59C  abs             23B  _abs=1D59C
+1D5B3  atof            69B  _atof=1D5B3
+1D5F8  chkstk          36B  __chkstk=1D5F8
+1D61C  close           20B  _close=1D61C
+1D630  crt0           188B  __amsg_exit=1D6DD __astart=1D630 __cintDIV=1D6DA
+1D6EC  crt0dat        288B  _exit=1D79B __cinit=1D6EC __ctermsub=1D7E0 __exit=1D7B2
+1D80C  dir             27B  _chdir=1D81A _mkdir=1D80C _rmdir=1D813
+1D827  fprintf         61B  _fprintf=1D827
+1D864  getcwd         139B  _getcwd=1D864
+1D8EF  memcpy          82B  _memcpy=1D8EF
+1D941  memset          49B  _memset=1D941
+1D972  nmalloc         84B  _free=1D972 _malloc=1D980 __nfree=1D972 __nmalloc=1D980
+1D9C6  open           337B  _open=1D9C6 __copensub=1D9CB
+1DB17  printf          60B  _printf=1DB17
+1DB53  rand            63B  _srand=1DB53 _rand=1DB64
+1DB92  read           198B  _read=1DB92
+1DC58  sprintf         85B  _sprintf=1DC58
+1DCAD  strcpy          37B  _strcpy=1DCAD
+1DCD2  strdup          42B  _strdup=1DCD2
+1DCFC  strerror       174B  _strerror=1DCFC
+1DDAA  strlen          27B  _strlen=1DDAA
+1DDC5  write          218B  _write=1DDC5
+1DE9F  _flsbuf        307B  __flsbuf=1DE9F
+1DFD2  _sftbuf        301B  __stbuf=1DFD2 __ftbuf=1E071
+1E0FF  amalloc        353B  __amalloc=1E102 __amallocbrk=1E23F __amexpand=1E1E3 __amlink=1E21D
+1E260  bdos            18B  _bdos=1E260
+1E272  chksum          30B  __nullcheck=1E272
+1E290  creat          134B  _creat=1E290 __csetmode=1E2AC __cXENIXtoDOSmode=1E303
+1E316  cwd             21B  __cwd=1E316
+1E32B  dosret          72B  __dosret0=1E32B __dosretax=1E333 __maperror=1E33F
+1E373  nmsghdr         91B  __NMSG_TEXT=1E373 __NMSG_WRITE=1E3A3
+1E3CE  output        2160B    getnum1ef73c52=1EBA7   putsign1ef73c52=1EB4B   putprefix1ef73c52=1EB6E   flagchar1ef73c52=1EC14   sprint1ef73c52=1E7B2   fprint1ef73c52=1E89E   iprint1ef73c52=1E675   _outc1ef73c52=1E94A   _out1ef73c52=1EA6F   putbuf1ef73c52=1EA00   putpad1ef73c52=1E997 __output=1E3CE
+1EC3E  setargv        233B  __setargv=1EC3E
+1ED27  stdenvp        102B  __setenvp=1ED27
+1ED8D  strcat          49B  _strcat=1ED8D
+1EDBE  brkctl         196B  _brkctl=1EDBE
+1EE82  fflush         106B  _fflush=1EE82
+1EEEC  isatty          34B  _isatty=1EEEC
+1EF0E  stdalloc        66B  __myalloc=1EF0E
+1EF50  ultoa           12B  _ultoa=1EF50
+1EF5C  closeall        51B  _fcloseall=1EF5C
+1EF5C  flushall        51B  _flushall=1EF5C
+1EF8F  xtoa            93B  __cltoasub=1EF8F __cxtoa=1EF9B
+1F0BD  cfin            88B  __fltin=1F0D0 __fltinf=1F0BD
+1F115  emfin          928B  $i8_input=1F115
+1F4C0  emulator      8649B  __fpemulator=1FBE3 __FPEXCEPTION87=1F6C0 __fpmath=1F4E4
+21690  emoem          322B  __FPINSTALL87=216C3 __FPTERMINATE87=2173F
+1EFEC  (unmatched)   long-arithmetic helper called as 1CCD:231C (_aFldiv, by usage)

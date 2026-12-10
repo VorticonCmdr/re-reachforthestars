@@ -37,6 +37,14 @@ Reasoning:
 - The 1996 file timestamps come from a later repackaging, not from the build.
 - `README.DOC` says the game runs in 256K, "but it is a tight fit".
 
+## Confirmed against the original toolchain (2026-12-10)
+
+The MSC 4.0 distribution (8 × 360K disks, files dated 1986-06-27; LINK 3.51, EXEPACK 4.03) was checked against RFTS.EXE:
+
+- `reconstruction/tools/omf.py` parsed the library objects and compared them to the unpacked image, masking only linker-filled bytes. **55 runtime modules match exactly**, in link order, from `__fcmp` (image +0x1CCE5) to the 8087 emulator (`EM.LIB`, ends near +0x217D0). The full list is in `reconstruction/maps/runtime.txt`.
+- They match the **medium-model** libraries (`MLIBC.LIB`, `MLIBFP.LIB`, `EM.LIB`), not large. The code also passes data pointers as 16-bit near pointers. RFTS.EXE was built with `/AM` and the floating-point emulator (`/FPi`, the default).
+- The runtime uses `srand`/`rand`, `sprintf`, `open`/`read`/`write`, `getcwd`/`chdir`, `malloc`, and `atof`, which pulls in floating point.
+
 ## Open questions / next steps
 
 - [ ] Confirm in Ghidra by matching the startup code (`_astart`, `_cinit`) and library routines against MSC 4.0.
