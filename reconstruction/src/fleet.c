@@ -1252,7 +1252,7 @@ int arg;
             f_0000_16A9(1);
             redraw = 0;
         } else if (ks == 4) {
-            f_03C5_0261();
+            colonise();
             view_refresh();
             redraw = 0;
         }

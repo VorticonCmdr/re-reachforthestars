@@ -106,6 +106,7 @@ WINDOW *win_create();   /* 0F96:0181 */
 void err_puts();        /* 0F96:0351 */
 void win_puts();        /* 0F96:036B */
 void item_add();        /* 0F96:06E3 */
+int  win_dialog();      /* 0F96:0AFF */
 
 /* ---- window assembly routines (segment 0F96) */
 void scr_init();        /* 0F96:22AF */
@@ -220,6 +221,11 @@ extern char   g_typed[];                /* DGROUP:075A star name typed so far */
 extern char   g_blank4[];               /* DGROUP:0768 "    " */
 extern char  *g_starnames[];            /* DGROUP:038C */
 extern WINDOW *g_fleetwin;              /* DGROUP:2D30 */
+extern WINDOW *g_colwin;                /* DGROUP:5078 colonise/invade dialog */
+extern WINDOW g_colwin_s;               /* DGROUP:2DE8 */
+extern int    g_col_ships;              /* DGROUP:2D8E transports available to land */
+extern int    g_328A;                   /* DGROUP:328A */
+extern WINDOW *g_32D2;                  /* DGROUP:32D2 */
 extern WINDOW g_fleetwin_s;             /* DGROUP:5B80 */
 extern char   g_fleettitle[];           /* DGROUP:2D7E "TFC:" + star name */
 extern ITEM  *g_fleetbtn_std;           /* DGROUP:2D9A buttons: normal turn */
@@ -292,6 +298,13 @@ void f_030E_0ACA();     /* 030E:0ACA (planet) */
 void rect_invert();     /* 0F96:2191 (RECT *) */
 void f_0F96_226D();     /* 0F96:226D */
 void f_0000_16A9();     /* 0000:16A9 */
-void f_03C5_0261();     /* 03C5:0261 */
+void colon_header();    /* 03C5:0001 */
+int  colon_update();    /* 03C5:00DD */
+void colonise();        /* 03C5:0261 */
+void colonise_check();  /* 03C5:06E9 */
+void f_0000_1099();     /* 0000:1099 (WINDOW *) */
+void f_1828_211F();     /* 1828:211F (fleet, planet) */
+void f_0A4C_166A();     /* 0A4C:166A (player, owner, planet) */
+void f_030E_0137();     /* 030E:0137 (star) */
 void f_1828_23CD();     /* 1828:23CD (fleet, planet) */
 void f_1828_1AF5();     /* 1828:1AF5 (fleet, planet) */
