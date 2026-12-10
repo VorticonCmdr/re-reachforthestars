@@ -2,10 +2,11 @@
 
 The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from the shipped executable, so that the original compiler turns it back into **byte-identical** code.
 
-**Progress:** 106 of ~294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole. Done so far:
+**Progress:** 112 of ~294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
 
 - all C code in segment 0F96 (window, menu and dialog library, file chooser, timer);
 - segment 12A1 (sound effects);
+- segment 030E (star-system report window);
 - segment 03C5 (colonise / invade dialog);
 - segment 043D (fleets, hex-map movement and the fleet window).
 
@@ -92,6 +93,7 @@ Other tools:
 - **Blocks that end in a jump move.** In `if (c) { x; continue; } y;`, the `x` block is placed after the loop's back jump and the branch is inverted. Write the source in the order the *unmoved* code would have.
 - **Lost common subexpressions.** Sometimes C2 recomputes `i*22` for the last of a run of `g_fleets[i].f += …` statements, though the same code compiled alone keeps it in SI. A label just before that statement reproduces the recompute. The real cause is not known yet (`fleet_list_draw`, `fleet_command`).
 - **Data order.** String literals go into `_DATA` as each function is compiled. An initialised global is placed after the strings of the function that *follows* its definition, so `int g_flags_0F5C = 0;` sits above `win_init` in the source but after its strings in memory.
+- **Dead tests come from empty statements.** A `test` with no jump after it is what `if (x) ;` compiles to (`sys_draw`).
 - **Floating point** uses the emulator. Each 8087 instruction is emitted as `FWAIT`+ESC with an `FIxRQQ` fixup, which LINK turns into `INT 34h`–`3Dh`. Double constants go in `CONST`.
 
 
@@ -106,8 +108,7 @@ Segments are found as far-call targets; "C functions" counts `__chkstk` prologue
 | 0016 | 0x00160–0x0019F | 64 | 0 | 1 | |
 | 001A | 0x001A0–0x001DF | 64 | 1 | 1 | |
 | 001E | 0x001E0–0x030DF | 12,032 | 30 | 1 | turn display, player setup |
-| 030E | 0x030E0–0x0376F | 1,680 | 3 | 18 | star-system report |
-| 0377 | 0x03770–0x03C4F | 1,248 | 3 | 4 | |
+| **030E** | 0x030EC–0x03C50 | 2,917 | 6 | 18 | **star-system report: byte-exact (`src/sysrep.c`)**. The earlier row "0377" was part of this module |
 | **03C5** | 0x03C51–0x043D9 | 1,929 | 4 | 5 | **colonise / invade dialog: byte-exact (`src/colony.c`)** |
 | **043D** | 0x043DA–0x07200 | 11,815 | 35 | 178 | **fleets, hex movement, fleet window: byte-exact (`src/fleet.c`)**. Earlier rows "0575"/"0576" were parts of this module |
 | 0720 | 0x07200–0x0773F | 1,344 | 2 | 31 | galaxy init (copies the star table) |
@@ -136,6 +137,7 @@ The notes in the right-hand column are first impressions from string references,
 | `src/sfx.c` | segment 12A1, all 25 functions | **Exact**: 960/960 bytes, 56/56 refs |
 | `src/win.c` | 0F96:0000–1BBC, 39 functions: windows, items, dialogs, events, file chooser | **Exact**: 7101/7101 bytes, 348/348 refs |
 | `src/timer.c` | 0F96:1BBD–1C62: `delay`, `tone`, `str_len2` | **Exact**: 166/166 bytes, 12/12 refs |
+| `src/sysrep.c` | segment 030E, all 6 functions: the star-system report window | **Exact**: 2917/2917 bytes, 283/283 refs, `_DATA` 416 bytes (pointer table relocated) |
 | `src/colony.c` | segment 03C5, all 4 functions: the colonise / invade dialog and the check that opens it | **Exact**: 1929/1929 bytes, 189/189 refs, `_DATA` 112 bytes |
 | `src/fleet.c` | segment 043D, all 35 functions: fleet table, movement on the 23×34 hex torus, ranges, fleet window and its keys | **Exact**: 11815/11815 bytes, 1090/1090 refs, `_DATA` 305 bytes, `CONST` 8 bytes |
 | `src/speaker.asm` | 0F96:29BA–29E0 | Same instructions as the original, by inspection. Not assembled: MASM is not part of MSC 4.0 |
@@ -148,6 +150,7 @@ Things the pilot established:
 - The title screen waits 108 ticks (~5.9 s) or until a key or mouse event, unless bit 1 of DGROUP:0F5C is set.
 - `bios_ticks()` corrects for midnight rollover.
 - **The map** is a 23 × 34 hex grid that wraps on both axes (`hex_step`, `star_dist`). Odd and even rows step differently, and `hex_dir` picks a direction with a 1.5 slope test.
+- **The star-system report** shows each planet's number, class (Primary, Sec, Tert'ry, Hostile), owner and original owner, population, industry, environment, defence and current event (riots, rebels, quakes, pollution, plague). Where the player has no presence, population, industry and environment are rounded down to multiples of 5 and owner and defence are hidden. Unstable stars and nova remnants get a warning line instead of the spectral class.
 - **Colonising** pools all transports at the star, lets the player spread them over its planets (at most 50 per planet unless DGROUP:5162 is set), and either sends them as fleets with destination −1…−3 (colonise) or lands them at once (invade). The "Invade" button label is computed but never used: the button always says "Done".
 - **Fleets** are 108 slots of 22 bytes at DGROUP:200E: star, a 3-bit owner and 5-bit state (idle/ordered/moving), position, destination (star, or −1…−3 for planets of the current star), and six ship counts. The fleet's speed is that of its slowest ship type (DGROUP:2D68). The range from a colony depends on a 2-bit tech level: 3, 4, 5 or 7 hexes (`g_range`).
 

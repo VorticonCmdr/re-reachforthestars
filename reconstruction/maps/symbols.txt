@@ -215,7 +215,6 @@ DDDD:18D6  _iob       ; C runtime FILE table (stderr = &_iob[2])
 1A7C:10E5  f_1A7C_10E5
 0F96:2191  rect_invert
 0F96:226D  f_0F96_226D
-030E:0ACA  f_030E_0ACA
 DDDD:1A94  _ctype
 043D:243C  fleet_command
 043D:2934  fleet_buttons
@@ -233,4 +232,11 @@ DDDD:1A94  _ctype
 0000:1099  f_0000_1099
 1828:211F  f_1828_211F
 0A4C:166A  f_0A4C_166A
-030E:0137  f_030E_0137
+030E:000C  sys_open
+030E:0137  sys_refresh
+030E:0199  sys_draw
+030E:0A1A  sys_close
+030E:0A4D  sys_mark
+030E:0ACA  sys_hilite
+0000:23C9  f_0000_23C9
+0F96:2186  f_0F96_2186

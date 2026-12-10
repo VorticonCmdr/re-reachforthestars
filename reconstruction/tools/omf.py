@@ -305,9 +305,25 @@ def check_fixups(image, m, seg, base, syms, code_seg):
                 probs.append(f'+{pos:04X} DGROUP: image has {w(pos):04X}')
     for td, b in dbase.items():
         ts = m.segs[td]
-        ours = bytes(ts.data[:ts.length])
+        ours = bytearray(ts.data[:ts.length])
         dg = DG_PARA * 16 + b
         theirs = image[dg:dg + len(ours)]
+        # relocate pointers stored in the data (initialised char *x[] etc.)
+        for f in ts.fixups:
+            pos, loc, add = f['pos'], f['loc'], f['addend'] + f['disp']
+            v = None
+            if f['tm'] == 0 and f['td'] in dbase and loc in (1, 5):
+                v = dbase[f['td']] + add
+            elif f['tm'] == 2 and loc in (1, 5):
+                t = lookup(syms, m.externs[f['td']])
+                if t and t[0] == 0xDDDD:
+                    v = t[1] + add
+            if v is None:
+                probs.append(f'{ts.name}+{pos:X}: cannot resolve data fixup')
+                ours[pos:pos + 2] = theirs[pos:pos + 2]
+            else:
+                struct.pack_into('<H', ours, pos, v & 0xFFFF)
+        ours = bytes(ours)
         if ours != theirs:
             k = next(i for i in range(len(ours)) if ours[i] != theirs[i])
             probs.append(f'{ts.name} at DGROUP:{b:04X} ({len(ours)} bytes) differs at +{k:X}: '

@@ -1,0 +1,287 @@
+/*
+ * sysrep.c -- star-system report window (code segment 030E)
+ *
+ * Reconstructed from RFTS.EXE v3.01, image 0x030EC-0x03C50.
+ * One column per planet: number, class, owner (and original owner),
+ * population, industry, environment, defence and current event. Planets
+ * of a star where the player has nobody show only rounded figures.
+ */
+
+#include "rfts.h"
+
+char *g_planet_class[] = { "Primary", "Sec", "Tert'ry", "Hostile" };
+
+/* 030E:000C -- open (or refresh) the report for star */
+void sys_open(star)
+int star;
+{
+    WINDOW *afterv;
+    int b, a, h;
+    WINDOW *saved;
+    int ws, yp, xp;
+
+    win_current(&saved);
+    if (!g_syswin_open) {
+        g_syscol[0] = str_len(" Planet ");
+        g_syscol[1] = str_len(" 999/999") + g_syscol[0];
+        g_syscol[2] = str_len(" 999/999") + g_syscol[1];
+        ws = g_syscol[3] = str_len(" 999/999") + g_syscol[2];
+        h = 10;
+        if (g_fleetwin_open)
+            afterv = g_fleetwin;
+        else
+            afterv = (WINDOW *)-1;
+        if ((g_card == 1 || g_card == 3) && !g_2AAC || g_583E) {
+            xp = 0;
+            yp = 11;
+        } else {
+            xp = 40;
+            yp = g_scr_rows - 13;
+        }
+        g_syswin = win_create(&g_syswin_s, xp, yp, 0, 0, ws, h, ws, h, 0, 31, 1,
+                              g_starnames[star], 0, afterv);
+        g_syswin_open = 1;
+        sys_refresh(star);
+        win_raise(g_syswin);
+    } else
+        sys_refresh(star);
+    win_select(saved);
+}
+
+/* 030E:0137 -- redraw the report window, if open */
+void sys_refresh(star)
+int star;
+{
+    int ncols0;
+    WINDOW *oldv;
+    int nrows;
+
+    if (g_syswin_open) {
+        win_current(&oldv);
+        win_select(g_syswin);
+        nrows = g_syswin->view.bottom - g_syswin->view.top;
+        ncols0 = g_syswin->view.right - g_syswin->view.left;
+        sys_draw(star, 0, 0, ncols0, nrows);
+        win_select(oldv);
+    }
+}
+
+/* 030E:0199 -- draw the report for star into the area x, y, w, h */
+void sys_draw(star, x, y, w, h)
+int star, x, y, w, h;
+{
+    int padxw, rowi, row2, cxx, plw, k, colxx, colw;
+    RECT r;
+    int right, nas, nb0, bottom;
+
+    right = x + w;
+    bottom = y + h;
+    gotoxy(x, rowi = y);
+    if (g_stars[star]._1c == 1) {
+        win_pad((padxw = (w - str_len("WARNING:    Unstable Star")) / 2) + x);
+        win_puts("WARNING:    Unstable Star");
+    } else if (g_stars[star]._1c == 2) {
+        win_pad((padxw = (w - str_len("Nova Remnant")) / 2) + x);
+        win_puts("Nova Remnant");
+    } else {
+        sprintf(g_tmp, "Spectral Class : %s", g_specnames[g_starclass[star]]);
+        win_puts(g_tmp);
+    }
+    win_pad(right);
+    rect_set(&r, x, y + 2, right, bottom);
+    if (g_stars[star].seen[g_cur_player] == 0) {
+        rect_clear(&r);
+        rowi = h / 2;
+        cxx = (w - str_len("UNEXPLORED")) / 2;
+        gotoxy(cxx + x, rowi + y);
+        win_puts("UNEXPLORED");
+    } else if (g_stars[star]._18 == 0) {
+        rect_clear(&r);
+        rowi = h / 2;
+        cxx = (w - str_len("NO USEFUL PLANETS")) / 2;
+        gotoxy(cxx + x, rowi + y);
+        win_puts("NO USEFUL PLANETS");
+    } else {
+        rowi += 2;
+        gotoxy(x + 1, rowi++);
+        win_puts("Planet");
+        gotoxy(x + 1, rowi++);
+        win_puts("Class");
+        gotoxy(x + 1, rowi++);
+        win_puts("Owner");
+        gotoxy(x + 1, rowi++);
+        win_puts("  Pop   ");
+        gotoxy(x + 1, rowi++);
+        win_puts("  Ind");
+        gotoxy(x + 1, rowi++);
+        win_puts("  Env");
+        gotoxy(x + 1, rowi++);
+        win_puts("  Def");
+        f_0000_23C9(&nas, &nb0, g_cur_player, star);
+        if (nas || nb0) {
+            /* the player has a presence here: full figures */
+            plw = g_stars[star].first_planet;
+            k = 0;
+            while (k < g_stars[star]._18) {
+                row2 = y + 2;
+                colxx = g_syscol[k] + x;
+                padxw = g_syscol[k + 1] + x;
+                colw = g_syscol[k + 1] - g_syscol[k];
+                if (g_planets[plw].event)
+                    ;
+                gotoxy(colxx, row2++);
+                sprintf(g_tmp, "# %1d", g_planets[plw]._02);
+                win_puts(g_tmp);
+                win_pad(padxw);
+                gotoxy(colxx, row2++);
+                sprintf(g_tmp, "%s", g_planet_class[g_planets[plw].klass]);
+                win_puts(g_tmp);
+                win_pad(padxw);
+                gotoxy(colxx, row2++);
+                if (g_planets[plw].owner == 0)
+                    win_puts("  */  *");
+                else {
+                    sprintf(g_tmp, "  %1d/", g_planets[plw].owner);
+                    win_puts(g_tmp);
+                    if (g_planets[plw]._08 == g_planets[plw].owner)
+                        win_puts("  *");
+                    else {
+                        sprintf(g_tmp, " (%1d)", g_planets[plw]._08);
+                        win_puts(g_tmp);
+                    }
+                }
+                win_pad(padxw);
+                gotoxy(colxx, row2++);
+                sprintf(g_tmp, "%3d/%3d", g_planets[plw]._0c, g_planets[plw]._0a);
+                win_puts(g_tmp);
+                win_pad(padxw);
+                gotoxy(colxx, row2++);
+                sprintf(g_tmp, "%3d/%3d", g_planets[plw]._10, g_planets[plw]._0e);
+                win_puts(g_tmp);
+                win_pad(padxw);
+                gotoxy(colxx, row2++);
+                sprintf(g_tmp, "%3d/%3d", g_planets[plw]._12, g_planets[plw]._14);
+                win_puts(g_tmp);
+                win_pad(padxw);
+                gotoxy(colxx, row2++);
+                if (g_5162)
+                    sprintf(g_tmp, "%3d/%3d", g_planets[plw]._16, g_planets[plw]._18);
+                else
+                    sprintf(g_tmp, "%3d", g_planets[plw]._16);
+                win_puts(g_tmp);
+                win_pad(padxw);
+                gotoxy(colxx, row2++);
+                if (g_planets[plw].event > 0)
+                    switch (g_planets[plw].event) {
+                    case 1:
+                        win_puts("Riots");
+                        break;
+                    case 2:
+                        win_puts("Rebels");
+                        break;
+                    case 3:
+                        win_puts("Quakes");
+                        break;
+                    case 4:
+                        win_puts("Pollut'n");
+                        break;
+                    case 5:
+                        win_puts("Plague");
+                        break;
+                    }
+                win_pad(padxw);
+                plw++;
+                k++;
+            }
+        } else {
+            /* only scouted: rounded figures */
+            plw = g_stars[star].first_planet;
+            for (k = 0; k < g_stars[star]._18; plw++, k++) {
+                colxx = g_syscol[k] + x;
+                padxw = g_syscol[k + 1] + x;
+                rowi = y + 2;
+                gotoxy(colxx, rowi++);
+                sprintf(g_tmp, "# %1d", g_planets[plw]._02);
+                win_puts(g_tmp);
+                win_pad(padxw);
+                gotoxy(colxx, rowi++);
+                sprintf(g_tmp, "%s", g_planet_class[g_planets[plw].klass]);
+                win_puts(g_tmp);
+                win_pad(padxw);
+                gotoxy(colxx, rowi++);
+                win_puts("......");
+                win_pad(padxw);
+                gotoxy(colxx, rowi++);
+                sprintf(g_tmp, "%3d", g_planets[plw]._0a / 5 * 5);
+                win_puts(g_tmp);
+                win_pad(padxw);
+                gotoxy(colxx, rowi++);
+                sprintf(g_tmp, "%3d", g_planets[plw]._0e / 5 * 5);
+                win_puts(g_tmp);
+                win_pad(padxw);
+                gotoxy(colxx, rowi++);
+                sprintf(g_tmp, "%3d", g_planets[plw]._14 / 5 * 5);
+                win_puts(g_tmp);
+                win_pad(padxw);
+                gotoxy(colxx, rowi++);
+                win_puts("......");
+                win_pad(padxw);
+            }
+        }
+        /* clear the area right of the last planet */
+        rect_set(&r, g_syscol[k] + x, y + 2, right, bottom);
+        rect_clear(&r);
+    }
+    if (g_2CF0 == 5)
+        sys_hilite(g_cur_planet);
+}
+
+/* 030E:0A1A -- close the report window */
+void sys_close()
+{
+    if (g_syswin_open) {
+        win_close(g_syswin);
+        g_syswin_open = 0;
+        win_select(g_winlist);
+    }
+}
+
+/* 030E:0A4D -- mark planet's column in a report drawn at x, y */
+void sys_mark(planet, x, y)
+int planet, x, y;
+{
+    int k;
+    RECT r;
+
+    for (k = 0; k < g_stars[g_cur_star]._18; k++)
+        if (g_stars[g_cur_star].first_planet + k == planet) {
+            r.left = g_syscol[k] + x;
+            r.top = y + 2;
+            r.right = g_syscol[k + 1] + x;
+            r.bottom = r.top + 8;
+            f_0F96_2186(&r, g_3192);
+        }
+}
+
+/* 030E:0ACA -- highlight planet's column in the report window */
+void sys_hilite(planet)
+int planet;
+{
+    int attr2, k;
+    WINDOW *olds;
+    RECT r;
+
+    if (g_syswin_open) {
+        win_current(&olds);
+        win_select(g_syswin);
+        for (k = 0; k < g_stars[g_cur_star]._18; k++) {
+            r.left = g_syscol[k];
+            r.top = 2;
+            r.right = g_syscol[k + 1];
+            r.bottom = r.top + 8;
+            f_0F96_2186(&r, attr2 = g_stars[g_cur_star].first_planet + k == planet
+                                    ? g_5AFA : 31);
+        }
+        win_select(olds);
+    }
+}

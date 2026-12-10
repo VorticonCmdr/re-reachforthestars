@@ -192,9 +192,17 @@ typedef struct fleet {          /* 22 bytes, g_fleets[108], [0] unused */
 
 typedef struct planet {         /* 26 bytes */
     int  star;                  /* +00 */
-    int  _02, _04;
+    int  _02;
+    unsigned klass : 2;         /* +04 index into g_planet_class */
+    unsigned : 1;
+    unsigned event : 3;         /*     1 riots, 2 rebels, 3 quakes, 4 pollution, 5 plague */
+    unsigned : 10;
     int  owner;                 /* +06 */
-    int  _08, _0a, _0c, _0e, _10, _12, _14, _16, _18;
+    int  _08;                   /* +08 original owner (shown as "(n)") */
+    int  _0a, _0c;              /* +0A population: maximum, current */
+    int  _0e, _10;              /* +0E industry: second, first figure */
+    int  _12, _14;              /* +12 environment */
+    int  _16, _18;              /* +16 defence (second figure only in DGROUP:5162 games) */
 } PLANET;
 
 typedef struct player {         /* 22 bytes */
@@ -224,8 +232,15 @@ extern WINDOW *g_fleetwin;              /* DGROUP:2D30 */
 extern WINDOW *g_colwin;                /* DGROUP:5078 colonise/invade dialog */
 extern WINDOW g_colwin_s;               /* DGROUP:2DE8 */
 extern int    g_col_ships;              /* DGROUP:2D8E transports available to land */
-extern int    g_328A;                   /* DGROUP:328A */
-extern WINDOW *g_32D2;                  /* DGROUP:32D2 */
+extern int    g_syswin_open;            /* DGROUP:328A */
+extern WINDOW *g_syswin;                /* DGROUP:32D2 star-system report */
+extern WINDOW g_syswin_s;               /* DGROUP:2DAE */
+extern int    g_syscol[];               /* DGROUP:31F2 column x of each planet */
+extern int    g_3192;                   /* DGROUP:3192 attribute */
+extern int    g_583E;                   /* DGROUP:583E */
+extern int    g_starclass[];            /* DGROUP:099C spectral class per star */
+extern char  *g_specnames[];            /* DGROUP:035A */
+extern char  *g_planet_class[];         /* DGROUP:058A */
 extern WINDOW g_fleetwin_s;             /* DGROUP:5B80 */
 extern char   g_fleettitle[];           /* DGROUP:2D7E "TFC:" + star name */
 extern ITEM  *g_fleetbtn_std;           /* DGROUP:2D9A buttons: normal turn */
@@ -294,10 +309,17 @@ void f_12DD_0E01();     /* 12DD:0E01 (star, player) */
 void f_12DD_0EDD();     /* 12DD:0EDD */
 void f_12DD_1261();     /* 12DD:1261 */
 void f_1A7C_10E5();     /* 1A7C:10E5 */
-void f_030E_0ACA();     /* 030E:0ACA (planet) */
 void rect_invert();     /* 0F96:2191 (RECT *) */
 void f_0F96_226D();     /* 0F96:226D */
 void f_0000_16A9();     /* 0000:16A9 */
+void sys_open();        /* 030E:000C */
+void sys_refresh();     /* 030E:0137 */
+void sys_draw();        /* 030E:0199 */
+void sys_close();       /* 030E:0A1A */
+void sys_mark();        /* 030E:0A4D */
+void sys_hilite();      /* 030E:0ACA */
+void f_0000_23C9();     /* 0000:23C9 (int *, int *, player, star) */
+void f_0F96_2186();     /* 0F96:2186 (RECT *, attr) */
 void colon_header();    /* 03C5:0001 */
 int  colon_update();    /* 03C5:00DD */
 void colonise();        /* 03C5:0261 */
@@ -305,6 +327,5 @@ void colonise_check();  /* 03C5:06E9 */
 void f_0000_1099();     /* 0000:1099 (WINDOW *) */
 void f_1828_211F();     /* 1828:211F (fleet, planet) */
 void f_0A4C_166A();     /* 0A4C:166A (player, owner, planet) */
-void f_030E_0137();     /* 030E:0137 (star) */
 void f_1828_23CD();     /* 1828:23CD (fleet, planet) */
 void f_1828_1AF5();     /* 1828:1AF5 (fleet, planet) */

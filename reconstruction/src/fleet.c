@@ -760,7 +760,7 @@ int key;
                     g_editing = 0;
                     rect_invert(&g_editrect);
                     count++;
-                    f_030E_0ACA(g_cur_planet = i);
+                    sys_hilite(g_cur_planet = i);
                 }
             if (!count)
                 buzz(1);
@@ -1197,7 +1197,7 @@ int arg;
         i = 0;
         while (i < 3) {
             if (plw[i]) {
-                f_030E_0ACA(g_cur_planet = g_stars[g_cur_star].first_planet + i);
+                sys_hilite(g_cur_planet = g_stars[g_cur_star].first_planet + i);
                 if (g_planets[g_cur_planet]._16 < 1)
                     f_1828_23CD(plw[i], g_cur_planet);
                 else

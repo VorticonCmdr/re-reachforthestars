@@ -3,6 +3,7 @@
 # byte for byte at the given offset of the unpacked RFTS.EXE image.
 win       0F960   segment 0F96 C part 1: window, menu and dialog library (39 functions)
 timer     1151D   segment 0F96 C part 2: delay, tone, str_len2 (3 functions)
+sysrep    030EC   segment 030E: star-system report window (6 functions)
 colony    03C51   segment 03C5: colonise / invade dialog (4 functions)
 fleet     043DA   segment 043D: fleets, hex-map movement, fleet window (35 functions)
 sfx       12A10   segment 12A1: PC speaker sound effects (complete segment)

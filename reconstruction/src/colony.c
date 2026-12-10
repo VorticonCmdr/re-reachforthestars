@@ -79,8 +79,8 @@ void colonise()
     char *title0;
     int totalp;
 
-    if ((g_card == 1 || g_card == 3) && !g_2AAC && g_328A)
-        f_0000_1099(g_32D2);
+    if ((g_card == 1 || g_card == 3) && !g_2AAC && g_syswin_open)
+        f_0000_1099(g_syswin);
     if (g_2CF0 == 0)
         title0 = "Colonise Planets";
     else
@@ -140,7 +140,7 @@ void colonise()
                         f_0A4C_166A(g_cur_player, g_planets[pl].owner, pl);
                         g_planets[pl]._16 = itx->value;
                         g_planets[pl].owner = g_cur_player;
-                        f_030E_0137(g_cur_star);
+                        sys_refresh(g_cur_star);
                         g_players[g_cur_player].home = g_cur_star;
                     }
                 } else {
