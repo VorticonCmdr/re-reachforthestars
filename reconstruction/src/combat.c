@@ -184,7 +184,7 @@ int star;
                     others = 1;
             if (others) {
                 g_fleets[g_starfleet[star][px]].ships[0] = 0;
-                if (g_players[px].tech_b < 3 && g_players[px].tech_b > 0 && f_0F96_2A06(4) == 1)
+                if (g_players[px].tech_b < 3 && g_players[px].tech_b > 0 && rnd(4) == 1)
                     g_stars[star].seen[px] = 1;
                 if (!g_fleets[g_starfleet[star][px]].ships[1]
                     && !g_fleets[g_starfleet[star][px]].ships[2]
@@ -309,7 +309,7 @@ void combat_round()
             if (n < 1 && hits0[p] > 0)
                 n = hits0[p];
             while (n > 0 && g_combat[p].ships[0] > 0) {
-                if (acc[p] < f_0F96_2A06(100)) {
+                if (acc[p] < rnd(100)) {
                     g_combat[p].ships[0]--;
                     g_combat[p].lost[0]++;
                     g_combat[p].out += 10;
@@ -323,7 +323,7 @@ void combat_round()
             }
             n += hits0[p] / 5;
             while (n > 0 && g_combat[p].ships[1] > 0) {
-                if (f_0F96_2A06(100) > 90) {
+                if (rnd(100) > 90) {
                     g_combat[p].ships[1]--;
                     g_combat[p].lost[1]++;
                     g_combat[p].out += 5;
@@ -337,7 +337,7 @@ void combat_round()
             }
             n += hits0[p] / 5;
             while (n > 0 && g_combat[p].ships[2] > 0) {
-                if (f_0F96_2A06(100) > 92) {
+                if (rnd(100) > 92) {
                     g_combat[p].ships[2]--;
                     g_combat[p].lost[2]++;
                     g_combat[p].out += 8;
@@ -351,7 +351,7 @@ void combat_round()
             }
             n += hits0[p] / 5;
             while (n > 0 && g_combat[p].ships[3] > 0) {
-                if (f_0F96_2A06(100) > 94) {
+                if (rnd(100) > 94) {
                     g_combat[p].ships[3]--;
                     g_combat[p].lost[3]++;
                     g_combat[p].out += 12;
@@ -365,7 +365,7 @@ void combat_round()
             }
             n += hits0[p] / 5;
             while (n > 0 && g_combat[p].ships[4] > 0) {
-                if (f_0F96_2A06(100) > 96) {
+                if (rnd(100) > 96) {
                     g_combat[p].ships[4]--;
                     g_combat[p].lost[4]++;
                     g_combat[p].out += 20;
@@ -378,7 +378,7 @@ void combat_round()
                     n--;
             }
             while (n > 0 && g_combat[p].ships[3] > 0) {
-                if (f_0F96_2A06(100) > 94) {
+                if (rnd(100) > 94) {
                     g_combat[p].ships[3]--;
                     g_combat[p].lost[3]++;
                     g_combat[p].out += 12;
@@ -391,7 +391,7 @@ void combat_round()
                     n--;
             }
             while (n > 0 && g_combat[p].ships[2] > 0) {
-                if (f_0F96_2A06(100) > 92) {
+                if (rnd(100) > 92) {
                     g_combat[p].ships[2]--;
                     g_combat[p].lost[2]++;
                     g_combat[p].out += 8;
@@ -404,7 +404,7 @@ void combat_round()
                     n--;
             }
             while (n > 0 && g_combat[p].ships[1] > 0) {
-                if (f_0F96_2A06(100) > 90) {
+                if (rnd(100) > 90) {
                     g_combat[p].ships[1]--;
                     g_combat[p].lost[1]++;
                     g_combat[p].out += 5;
@@ -417,7 +417,7 @@ void combat_round()
                     n--;
             }
             while (n > 0 && g_combat[p].ships[0] > 0) {
-                if (acc[p] < f_0F96_2A06(100)) {
+                if (acc[p] < rnd(100)) {
                     g_combat[p].ships[0]--;
                     g_combat[p].lost[0]++;
                     g_combat[p].out += 10;
@@ -803,14 +803,14 @@ int fl, pl;
                 np -= 5;
             else
                 np--;
-            if (f_0F96_2A06(100) > 90) {
+            if (rnd(100) > 90) {
                 g_players[g_fleets[fl].owner].destruct += 4;
                 if (g_5162) {
-                    k = f_0F96_2A06(10);
+                    k = rnd(10);
                     k = (k - 1) / 3 + 1;
                 }
                 else
-                    k = f_0F96_2A06(3);
+                    k = rnd(3);
                 switch (k) {
                 case 1:
                     g_planets[pl]._10--;

@@ -1,8 +1,31 @@
-; asm.asm -- the hand-written assembly of segment 0F96 (generated draft)
+; asm.asm -- the hand-written assembly of segment 0F96: screen output for
+; every display card, video modes and fonts, the keyboard, the speaker
+; and timer, PCX pictures, DOS helpers.
+;
+; Reconstructed from RFTS.EXE v3.01, image 0x115C3-0x12A0F (0F96:1C63-30AF),
+; its data at DGROUP:0FD2-10BD and two far data segments (the shadow
+; screen buffer and the fonts). Assembled with MASM 4.0, 5.0 or 5.1 (/MX)
+; it gives the original bytes; which assembler SSG used is not known.
+;
+; It is linked after win.c, which is compiled into the same code segment
+; (UTIL_TEXT), so its code begins at 0F96:1C63.
+;
+; Display cards (g_card, from RFTS.INI):
+;   0 EGA (text with its own font)   4 CGA type, written through the BIOS
+;   1 CGA                            5, 6 text with font (6: 350 lines)
+;   2 Hercules                       7 EGA mode 10h, title picture only
+;   3 Tandy
+;
+; Windows (struct window in rfts.h) are drawn cell by cell: every cell
+; goes through put_cell, which skips cells covered by windows in front.
+; +28h/+2Ah of a window are the screen row and column being written.
+;
+; Status: EXACT. tools/verify.sh asm: 5197 bytes, 219/219 references.
 
 UTIL_TEXT	segment byte public 'CODE'
 UTIL_TEXT	ends
 _DATA	segment word public 'DATA'
+
 	extrn	__psp:word
 	extrn	_g_2956:byte
 	extrn	_g_2AAC:byte
@@ -25,285 +48,350 @@ DGROUP	group	_DATA
 
 	extrn	_idle_hook:far
 	extrn	_rand:far
+
 	public	_gotoxy
 	public	_win_putc
 	public	_win_putca
 	public	_win_show
 	public	_win_redraw
 	public	_win_hide
-	public	_f_0F96_2186
+	public	_rect_attr
 	public	_rect_invert
 	public	_poll_event
-	public	_f_0F96_226D
-	public	_f_0F96_227A
+	public	_kbd_flush
+	public	_hgc_clear_bottom
 	public	_scr_init
-	public	_scr_23A1
-	public	_scr_23C2
-	public	_scr_2507
-	public	_f_0F96_2524
-	public	_f_0F96_253A
+	public	_video_off
+	public	_scr_page
+	public	_scr_swap
+	public	_scr_save
+	public	_shadow_clear
 	public	_dir_list
 	public	_spk_on
 	public	_spk_off
 	public	_spk_freq
 	public	_bios_ticks
-	public	_f_0F96_29F4
-	public	_f_0F96_2A06
-	public	_f_0F96_2A1C
-	public	_f_0F96_2A38
-	public	_f_0F96_2AE2
-	public	_f_0F96_2B45
-	public	_f_0F96_3081
-	public	_f_0F96_3095
+	public	_set_drive
+	public	_rnd
+	public	_int24_hook
+	public	_int24_unhook
+	public	_video_mode
+	public	_pcx_load
+	public	_buf_free
+	public	_mem_claim
 
 _DATA	segment
-D0FD2	label	byte
-	db	0, 0
-D0FD4	label	byte
-	db	0, 0
-D0FD6	label	byte
-	db	0, 0
-D0FD8	label	byte
-	db	0, 0
-D0FDA	label	byte
-	db	0, 0
-D0FDC	label	byte
-	db	0, 0
-D0FDE	label	byte
-	db	0, 0
-D0FE0	label	byte
-	db	0, 0
-D0FE2	label	byte
-	db	0, 0
-D0FE4	label	byte
-	db	0
-D0FE5	label	byte
-	db	0, 0
-D0FE7	label	byte
-	db	0, 0
-D0FE9	label	byte
-	db	0, 0
-D0FEB	dw	offset L276C
-	dw	offset L259A
-	dw	offset L2797
-	dw	offset L2818
-	dw	offset L2935
-	dw	offset L276C
-	dw	offset L276C
-	dw	offset L26F9
-	db	38h, 28h, 2Dh, 0Ah, 7Fh, 6, 64h, 70h
-	db	2, 1, 6, 7, 0, 0, 0, 0
-	db	38h, 28h, 2Ch, 8, 7Fh, 6, 64h, 70h
-	db	2, 1, 6, 7, 0, 0, 0, 0
-	db	71h, 50h, 5Ah, 0Ah, 1Fh, 6, 19h, 1Ch
-	db	2, 7, 20h, 20h, 0, 0, 0, 0
-	db	71h, 50h, 58h, 10h, 1Fh, 6, 19h, 1Ch
-	db	2, 7, 20h, 20h, 0, 0, 0, 0
-	db	35h, 2Dh, 2Eh, 7, 5Bh, 2, 57h, 57h
-	db	2, 3, 0, 0, 61h, 50h, 52h, 0Fh
-	db	19h, 6, 19h, 19h, 2, 0Dh, 20h, 20h
-	db	71h, 50h, 5Ah, 0Ah, 1Ch, 1, 19h, 1Ah
-	db	2, 8, 20h, 20h, 0, 0, 71h, 50h
-	db	5Ah, 0Ah, 3Fh, 6, 32h, 38h, 2, 3
-	db	6, 7, 0, 0, 71h, 50h, 58h, 10h
-	db	1Fh, 6, 19h, 1Ch, 2, 7, 20h, 20h
-	db	0, 0, 71h, 50h, 58h, 10h, 3Fh, 6
-	db	32h, 38h, 2, 3, 6, 7, 0, 0
-	db	0, 0FFh, 55h, 0AAh, 0, 0, 0AAh, 0FFh
-	db	0, 55h, 0, 0, 0AAh, 0, 0, 0AAh
-	db	0, 0FFh, 0FFh, 0, 0, 0, 0, 0FFh
-	db	0, 0FFh, 0, 0, 0, 0, 0, 0
-	db	0, 0FFh, 0, 0FFh, 0, 0, 0FFh, 0FFh
-	db	0, 0, 0, 0, 0FFh, 0, 0, 0FFh
-	db	0, 0, 0
+old_int24	dd	0		; critical-error handler before int24_hook
+shadow		dd	0		; the shadow text screen (ASM_BUF)
+screen		dd	0		; video memory of the text screen
+cell_ptr	dd	0		; video address of the cell being written
+buf_seg		dw	0		; DOS block: PCX file or graphics under windows
+rect_fill	db	0		; attribute for rect_attr (0: invert)
+font8		dd	0		; 8-line font for graphics modes (ASM_TAB)
+put_vec		dw	0		; cell writer for the display card
+put_tab		dw	offset put_text	; 0 EGA text
+		dw	offset put_cga	; 1 CGA
+		dw	offset put_hgc	; 2 Hercules
+		dw	offset put_tandy	; 3 Tandy
+		dw	offset put_bios	; 4 via the BIOS
+		dw	offset put_text	; 5 text
+		dw	offset put_text	; 6 text
+		dw	offset put_ega	; 7 EGA mode 10h
+
+; CRTC registers 0-15 for the CGA (6845), graphics and text page; the
+; c variants are for composite monitors (g_5804 bit 1)
+crtc_cga_g 	db	38h, 28h, 2Dh, 0Ah, 7Fh, 6, 64h, 70h, 2, 1, 6, 7, 0, 0, 0, 0
+crtc_cga_gc	db	38h, 28h, 2Ch, 8, 7Fh, 6, 64h, 70h, 2, 1, 6, 7, 0, 0, 0, 0
+crtc_cga_t 	db	71h, 50h, 5Ah, 0Ah, 1Fh, 6, 19h, 1Ch, 2, 7, 20h, 20h, 0, 0, 0, 0
+crtc_cga_tc	db	71h, 50h, 58h, 10h, 1Fh, 6, 19h, 1Ch, 2, 7, 20h, 20h, 0, 0, 0, 0
+; Hercules: 12 registers, graphics and text
+crtc_hgc_g 	db	35h, 2Dh, 2Eh, 7, 5Bh, 2, 57h, 57h, 2, 3, 0, 0
+crtc_hgc_t 	db	61h, 50h, 52h, 0Fh, 19h, 6, 19h, 19h, 2, 0Dh, 20h, 20h
+; Tandy: 14 registers, text and graphics, normal and composite
+crtc_tdy_t 	db	71h, 50h, 5Ah, 0Ah, 1Ch, 1, 19h, 1Ah, 2, 8, 20h, 20h, 0, 0
+crtc_tdy_g 	db	71h, 50h, 5Ah, 0Ah, 3Fh, 6, 32h, 38h, 2, 3, 6, 7, 0, 0
+crtc_tdy_tc	db	71h, 50h, 58h, 10h, 1Fh, 6, 19h, 1Ch, 2, 7, 20h, 20h, 0, 0
+crtc_tdy_gc	db	71h, 50h, 58h, 10h, 3Fh, 6, 32h, 38h, 2, 3, 6, 7, 0, 0
+; pixel patterns for the attribute colours: CGA (16), Tandy (35)
+pat_cga		db	0, 0FFh, 55h, 0AAh, 0, 0, 0AAh, 0FFh
+		db	0, 55h, 0, 0, 0AAh, 0, 0, 0AAh
+pat_tdy		db	0, 0FFh, 0FFh, 0, 0, 0, 0, 0FFh
+		db	0, 0FFh, 0, 0, 0, 0, 0, 0
+		db	0, 0FFh, 0, 0FFh, 0, 0, 0FFh, 0FFh
+		db	0, 0, 0, 0, 0FFh, 0, 0, 0FFh
+		db	0, 0, 0
 _DATA	ends
 
+; the shadow text screen: 80 x 25 cells
 ASM_BUF	segment para 'FAR_DATA'
 	db	1000h dup (0)
 ASM_BUF	ends
 
+; fonts for characters 80h and up: 14 lines (EGA/VGA text, loaded into
+; the character generator) and 8 lines (drawn in graphics modes)
 ASM_TAB	segment para 'FAR_DATA'
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 9, 3, 7, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 20h, 80h, 0C0h, 0F0h, 0Fh, 3, 1, 4
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0E0h, 0C0h, 90h, 80h, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 4, 1, 3, 0Fh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	80h, 90h, 0C0h, 0E0h, 0Eh, 3, 9, 1, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 70h, 0C0h, 80h, 20h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0Bh, 7, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 40h, 80h, 50h, 0E0h, 7, 0Bh, 1, 2
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0E0h, 0D0h, 80h, 40h, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 2, 0, 3, 16h, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40h
-	db	0, 0C0h, 0E8h, 0E0h, 7, 17h, 3, 0, 2, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0E0h, 0E8h, 0C0h, 0, 40h, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0Bh, 7, 7, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 20h, 0C0h, 60h, 0E8h, 26h, 7, 3, 4
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0E0h, 0E0h, 0D0h, 0, 80h, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 4, 3, 7, 17h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80h
-	db	0, 0D0h, 0E0h, 60h, 7, 7, 0Bh, 0, 1, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0E8h, 0E0h, 0C0h, 40h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 3, 7, 1Fh, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 80h, 80h, 0D0h, 0E0h, 0F0h, 0Fh, 6, 0Bh, 1
-	db	1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0F8h, 0E0h, 0C0h, 0A0h, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 2, 1, 3, 17h, 0Eh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40h
-	db	80h, 0C0h, 0E8h, 0B0h, 0Fh, 17h, 3, 1, 2, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0F0h, 0E8h, 0C0h, 80h, 40h, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0Bh, 7, 0Fh, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0A0h, 0C0h, 0E0h, 0F8h, 1Fh, 7, 3, 5
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0F0h, 0A0h, 0D0h, 80h, 80h, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	2, 10h, 3, 7, 2Fh, 0Fh, 0, 0, 0, 0, 0, 0, 0, 0, 40h, 8
-	db	0C0h, 0E0h, 0F4h, 70h, 0Fh, 2Dh, 7, 3, 10h, 2, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0B0h, 0F4h, 0E0h, 0C0h, 8, 40h, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 3, 27h, 0Fh, 0Fh, 0, 0
-	db	0, 0, 0, 0, 0, 0, 20h, 0, 0C4h, 0E0h, 0F0h, 0D4h, 2Fh, 0Fh, 7, 23h
-	db	0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0F0h, 0F0h, 64h, 0C0h, 0, 0A0h
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	4, 0, 23h, 7, 0Fh, 2Fh, 0, 0, 0, 0, 0, 0, 0, 0, 90h, 0
-	db	0C0h, 0E4h, 0F0h, 70h, 0Fh, 0Fh, 27h, 3, 0, 9, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0F4h, 0F0h, 0E0h, 0C4h, 0, 20h, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 2, 11h, 7, 1Eh, 7Fh, 3Bh, 0, 0
-	db	0, 0, 0, 0, 0, 0, 40h, 88h, 0E0h, 0F8h, 0FCh, 0DCh, 3Fh, 7Fh, 1Dh, 7
-	db	11h, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0FCh, 0FEh, 0F8h, 0E0h, 88h, 40h
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	9, 1, 7, 5Fh, 3Dh, 3Fh, 0, 0, 0, 0, 0, 0, 0, 0, 20h, 80h
-	db	0E4h, 0F8h, 0BCh, 0FCh, 7Fh, 3Eh, 1Fh, 27h, 1, 4, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0FCh, 0FCh, 0FAh, 0E0h, 80h, 90h, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36h, 36h, 36h, 36h
-	db	36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 0, 0, 0, 0, 0, 0FEh
-	db	6, 0F6h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 0F6h, 6, 0FEh
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0FFh, 0, 0FFh, 0, 0FFh, 0, 0FFh, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 4, 1, 27h, 1Fh, 3Fh, 7Fh, 0, 0
-	db	0, 0, 0, 0, 0, 0, 90h, 80h, 0E0h, 0FAh, 0BCh, 0ECh, 37h, 3Fh, 5Fh, 7
-	db	1, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0FEh, 0FCh, 0B8h, 0E4h, 80h, 20h
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 78h
-	db	10h, 1Dh, 1Dh, 10h, 78h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13h, 7Eh
-	db	78h, 0, 0, 0, 0, 0, 0, 0F7h, 24h, 78h, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0B0h, 88h, 0FEh, 88h, 0B0h, 0, 0, 0, 0, 0, 0, 0, 0
-	db	36h, 36h, 36h, 36h, 36h, 37h, 30h, 3Fh, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 3Fh, 30h, 37h, 36h, 36h, 36h, 36h, 36h, 36h, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0FFh, 0, 0FFh, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
-	db	4, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0C0h, 40h, 30h, 10h
-	db	8, 4, 2, 11h, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10h, 0A0h
-	db	40h, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 1, 2, 4, 8, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 10h, 80h, 48h, 20h, 10h, 8, 0Ch, 2, 3, 10h, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 50h, 20h, 40h, 80h, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
-	db	4, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20h, 88h, 40h, 20h, 30h
-	db	8, 4, 13h, 1, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10h, 20h
-	db	40h, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 2, 10h, 5, 0Ah, 25h, 0Bh, 0, 0, 0, 0, 0, 0
-	db	0, 0, 40h, 8, 0A0h, 50h, 0A4h, 0D0h, 0Bh, 25h, 0Ah, 5, 20h, 2, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0D0h, 0A4h, 50h, 0A0h, 8, 40h, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25h, 50h, 20h, 40h, 4Ah
-	db	0, 81h, 0, 0, 0, 0, 0, 0, 0, 20h, 0Ah, 94h, 2, 20h, 1, 4
-	db	21h, 0, 2Ch, 90h, 21h, 0, 29h, 2, 0, 0, 0, 0, 0, 0, 80h, 1
-	db	20h, 2, 8, 94h, 28h, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 40h, 1
-	db	10h, 80h, 0, 49h, 0, 0, 6, 10h, 1, 42h, 0, 0, 2, 8, 4, 20h
-	db	0, 2, 10h, 0C2h, 20h, 40h, 8, 60h, 9, 1, 4, 24h, 9, 2, 8, 50h
-	db	0Ah, 30h, 80h, 1, 0, 10h, 0, 48h, 80h, 10h, 40h, 0, 48h, 10h, 0, 0
-	db	20h, 4, 0, 0, 0, 0, 0, 0, 7Eh, 42h, 42h, 42h, 42h, 42h, 7Eh, 0
-	db	0, 0, 0, 0, 0, 62h, 60h, 60h, 0, 0, 0, 0, 0, 0, 42h, 0
-	db	0, 0, 0, 46h, 6, 6, 0, 0, 0, 0, 0, 0, 42h, 0, 0, 0
-	db	0, 66h, 66h, 66h, 0, 0, 0, 0, 0, 0, 42h, 0, 0, 0, 0, 42h
-	db	0, 0, 0, 0, 0, 0, 6, 6, 46h, 0, 0, 0, 0, 62h, 60h, 60h
-	db	0, 0, 0, 0, 6, 6, 46h, 0, 0, 0, 0, 46h, 6, 6, 0, 0
-	db	0, 0, 6, 6, 46h, 0, 0, 0, 0, 66h, 66h, 66h, 0, 0, 0, 0
-	db	6, 6, 46h, 0, 0, 0, 0, 42h, 0, 0, 0, 0, 0, 0, 60h, 60h
-	db	62h, 0, 0, 0, 0, 62h, 60h, 60h, 0, 0, 0, 0, 60h, 60h, 62h, 0
-	db	0, 0, 0, 46h, 6, 6, 0, 0, 0, 0, 60h, 60h, 62h, 0, 0, 0
-	db	0, 66h, 66h, 66h, 0, 0, 0, 0, 60h, 60h, 62h, 0, 0, 0, 0, 42h
-	db	0, 0, 0, 0, 0, 0, 66h, 66h, 66h, 0, 0, 0, 0, 62h, 60h, 60h
-	db	0, 0, 0, 0, 66h, 66h, 66h, 0, 0, 0, 0, 46h, 6, 6, 0, 0
-	db	0, 0, 66h, 66h, 66h, 0, 0, 0, 0, 66h, 66h, 66h, 0, 0, 0, 0
-	db	66h, 66h, 66h, 0, 0, 0, 0, 0, 7Eh, 7Eh, 7Eh, 7Eh, 7Eh, 7Eh, 7Eh, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 18h, 0, 0, 0, 0, 0, 0, 0, 0Fh, 0Ch, 0Ch, 0Ch, 0Ch
-	db	0Ch, 0ECh, 6Ch, 3Ch, 1Ch, 0, 0, 0, 0, 0, 0, 0, 1, 9, 3, 7
-	db	0, 0, 0, 0, 20h, 80h, 0C0h, 0F0h, 0Fh, 3, 1, 4, 0, 0, 0, 0
-	db	0E0h, 0C0h, 90h, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 4, 1, 3, 0Fh
-	db	0, 0, 0, 0, 80h, 90h, 0C0h, 0E0h, 0Eh, 3, 9, 1, 0, 0, 0, 0
-	db	70h, 0C0h, 80h, 20h, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0Bh, 7
-	db	0, 0, 0, 0, 40h, 80h, 50h, 0E0h, 7, 0Bh, 1, 2, 0, 0, 0, 0
-	db	0E0h, 0D0h, 80h, 40h, 0, 0, 0, 0, 0, 0, 0, 2, 0, 3, 16h, 7
-	db	0, 0, 0, 40h, 0, 0C0h, 0E8h, 0E0h, 7, 17h, 3, 0, 2, 0, 0, 0
-	db	0E0h, 0E8h, 0C0h, 0, 40h, 0, 0, 0, 0, 0, 0, 1, 0, 0Bh, 7, 7
-	db	0, 0, 0, 0, 20h, 0C0h, 60h, 0E8h, 26h, 7, 3, 4, 0, 0, 0, 0
-	db	0E0h, 0E0h, 0D0h, 0, 80h, 0, 0, 0, 0, 0, 0, 0, 4, 3, 7, 17h
-	db	0, 0, 0, 80h, 0, 0D0h, 0E0h, 60h, 7, 7, 0Bh, 0, 1, 0, 0, 0
-	db	0E8h, 0E0h, 0C0h, 40h, 0, 0, 0, 0, 0, 0, 0, 0, 5, 3, 7, 1Fh
-	db	0, 0, 0, 80h, 80h, 0D0h, 0E0h, 0F0h, 0Fh, 6, 0Bh, 1, 1, 0, 0, 0
-	db	0F8h, 0E0h, 0C0h, 0A0h, 0, 0, 0, 0, 0, 0, 0, 2, 1, 3, 17h, 0Eh
-	db	0, 0, 0, 40h, 80h, 0C0h, 0E8h, 0B0h, 0Fh, 17h, 3, 1, 2, 0, 0, 0
-	db	0F0h, 0E8h, 0C0h, 80h, 40h, 0, 0, 0, 0, 0, 0, 1, 1, 0Bh, 7, 0Fh
-	db	0, 0, 0, 0, 0A0h, 0C0h, 0E0h, 0F8h, 1Fh, 7, 3, 5, 0, 0, 0, 0
-	db	0F0h, 0A0h, 0D0h, 80h, 80h, 0, 0, 0, 0, 0, 2, 10h, 3, 7, 2Fh, 0Fh
-	db	0, 0, 40h, 8, 0C0h, 0E0h, 0F4h, 70h, 0Fh, 2Dh, 7, 3, 10h, 2, 0, 0
-	db	0B0h, 0F4h, 0E0h, 0C0h, 8, 40h, 0, 0, 0, 0, 9, 0, 3, 27h, 0Fh, 0Fh
-	db	0, 0, 20h, 0, 0C4h, 0E0h, 0F0h, 0D4h, 2Fh, 0Fh, 7, 23h, 0, 4, 0, 0
-	db	0F0h, 0F0h, 64h, 0C0h, 0, 0A0h, 0, 0, 0, 0, 4, 0, 23h, 7, 0Fh, 2Fh
-	db	0, 0, 90h, 0, 0C0h, 0E4h, 0F0h, 70h, 0Fh, 0Fh, 27h, 3, 0, 9, 0, 0
-	db	0F4h, 0F0h, 0E0h, 0C4h, 0, 20h, 0, 0, 0, 0, 2, 11h, 7, 1Eh, 7Fh, 3Bh
-	db	0, 0, 40h, 88h, 0E0h, 0F8h, 0FCh, 0DCh, 3Fh, 7Fh, 1Dh, 7, 11h, 2, 0, 0
-	db	0FCh, 0FEh, 0F8h, 0E0h, 88h, 40h, 0, 0, 0, 0, 9, 1, 7, 5Fh, 3Dh, 3Fh
-	db	0, 0, 20h, 80h, 0E4h, 0F8h, 0BCh, 0FCh, 7Fh, 3Eh, 1Fh, 27h, 1, 4, 0, 0
-	db	0FCh, 0FCh, 0FAh, 0E0h, 80h, 90h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 14h, 14h, 14h, 14h, 14h, 14h, 14h, 14h
-	db	0, 0, 0FCh, 4, 0F4h, 14h, 14h, 14h, 14h, 14h, 0F4h, 4, 0FCh, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0FFh, 0, 0FFh, 0, 0FFh, 0, 0FFh, 0, 0, 0, 4, 1, 27h, 1Fh, 3Fh, 7Fh
-	db	0, 0, 90h, 80h, 0E0h, 0FAh, 0BCh, 0ECh, 37h, 3Fh, 5Fh, 7, 1, 9, 0, 0
-	db	0FEh, 0FCh, 0B8h, 0E4h, 80h, 20h, 0, 0, 0, 78h, 10h, 1Dh, 1Dh, 10h, 78h, 0
-	db	0, 0, 13h, 7Eh, 78h, 0, 0, 0, 0, 0, 0, 0F7h, 24h, 78h, 0, 0
-	db	0, 0B0h, 88h, 0FEh, 88h, 0B0h, 0, 0, 14h, 14h, 17h, 10h, 1Fh, 0, 0, 0
-	db	0, 0, 1Fh, 10h, 17h, 14h, 14h, 14h, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0FFh, 0, 0FFh, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 8
-	db	0, 0, 0, 8, 0C0h, 40h, 30h, 10h, 8, 4, 2, 11h, 4, 0, 0, 0
-	db	10h, 0A0h, 40h, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 8
-	db	0, 0, 0, 10h, 80h, 48h, 20h, 10h, 8, 0Ch, 2, 3, 10h, 0, 0, 0
-	db	50h, 20h, 40h, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 8
-	db	0, 0, 0, 20h, 88h, 40h, 20h, 30h, 8, 4, 13h, 1, 8, 0, 0, 0
-	db	10h, 20h, 40h, 80h, 0, 0, 0, 0, 0, 0, 2, 10h, 5, 0Ah, 25h, 0Bh
-	db	0, 0, 40h, 8, 0A0h, 50h, 0A4h, 0D0h, 0Bh, 25h, 0Ah, 5, 20h, 2, 0, 0
-	db	0D0h, 0A4h, 50h, 0A0h, 8, 40h, 0, 0, 0, 25h, 50h, 20h, 40h, 4Ah, 0, 81h
-	db	0, 20h, 0Ah, 94h, 2, 20h, 1, 4, 21h, 0, 2Ch, 90h, 21h, 0, 29h, 2
-	db	80h, 1, 20h, 2, 8, 94h, 28h, 80h, 0, 8, 4, 1, 0, 54h, 2Ah, 43h
-	db	0, 2, 50h, 8, 2, 60h, 88h, 30h, 28h, 7, 18h, 2, 20h, 0C3h, 28h, 0
-	db	80h, 22h, 10h, 0C0h, 4, 0, 10h, 0, 0, 7Eh, 42h, 42h, 42h, 42h, 7Eh, 0
-	db	0, 62h, 60h, 60h, 0, 0, 0, 42h, 0, 46h, 6, 6, 0, 0, 0, 42h
-	db	0, 66h, 66h, 66h, 0, 0, 0, 42h, 0, 42h, 0, 0, 0, 6, 6, 46h
-	db	0, 62h, 60h, 60h, 0, 6, 6, 46h, 0, 46h, 6, 6, 0, 6, 6, 46h
-	db	0, 66h, 66h, 66h, 0, 6, 6, 46h, 0, 42h, 0, 0, 0, 60h, 60h, 62h
-	db	0, 62h, 60h, 60h, 0, 60h, 60h, 62h, 0, 46h, 6, 6, 0, 60h, 60h, 62h
-	db	0, 66h, 66h, 66h, 0, 60h, 60h, 62h, 0, 42h, 0, 0, 0, 66h, 66h, 66h
-	db	0, 62h, 60h, 60h, 0, 66h, 66h, 66h, 0, 46h, 6, 6, 0, 66h, 66h, 66h
-	db	0, 66h, 66h, 66h, 0, 66h, 66h, 66h, 0, 7Eh, 7Eh, 7Eh, 7Eh, 7Eh, 7Eh, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18h, 0, 0, 0
-	db	0Fh, 0Ch, 0Ch, 0Ch, 0ECh, 6Ch, 3Ch, 1Ch, 0, 0, 0, 0, 0, 0, 0, 0
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 9, 3, 7	; 80h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20h, 80h, 0C0h, 0F0h	; 81h
+	db	0Fh, 3, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 82h
+	db	0E0h, 0C0h, 90h, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 83h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 1, 3, 0Fh	; 84h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80h, 90h, 0C0h, 0E0h	; 85h
+	db	0Eh, 3, 9, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 86h
+	db	70h, 0C0h, 80h, 20h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 87h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0Bh, 7	; 88h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40h, 80h, 50h, 0E0h	; 89h
+	db	7, 0Bh, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 8Ah
+	db	0E0h, 0D0h, 80h, 40h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 8Bh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 3, 16h, 7	; 8Ch
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 40h, 0, 0C0h, 0E8h, 0E0h	; 8Dh
+	db	7, 17h, 3, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 8Eh
+	db	0E0h, 0E8h, 0C0h, 0, 40h, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 8Fh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0Bh, 7, 7	; 90h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20h, 0C0h, 60h, 0E8h	; 91h
+	db	26h, 7, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 92h
+	db	0E0h, 0E0h, 0D0h, 0, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 93h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 3, 7, 17h	; 94h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 80h, 0, 0D0h, 0E0h, 60h	; 95h
+	db	7, 7, 0Bh, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 96h
+	db	0E8h, 0E0h, 0C0h, 40h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 97h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 3, 7, 1Fh	; 98h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 80h, 80h, 0D0h, 0E0h, 0F0h	; 99h
+	db	0Fh, 6, 0Bh, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 9Ah
+	db	0F8h, 0E0h, 0C0h, 0A0h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 9Bh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 3, 17h, 0Eh	; 9Ch
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 40h, 80h, 0C0h, 0E8h, 0B0h	; 9Dh
+	db	0Fh, 17h, 3, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 9Eh
+	db	0F0h, 0E8h, 0C0h, 80h, 40h, 0, 0, 0, 0, 0, 0, 0, 0, 0	; 9Fh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0Bh, 7, 0Fh	; A0h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0A0h, 0C0h, 0E0h, 0F8h	; A1h
+	db	1Fh, 7, 3, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; A2h
+	db	0F0h, 0A0h, 0D0h, 80h, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 0	; A3h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 2, 10h, 3, 7, 2Fh, 0Fh	; A4h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 40h, 8, 0C0h, 0E0h, 0F4h, 70h	; A5h
+	db	0Fh, 2Dh, 7, 3, 10h, 2, 0, 0, 0, 0, 0, 0, 0, 0	; A6h
+	db	0B0h, 0F4h, 0E0h, 0C0h, 8, 40h, 0, 0, 0, 0, 0, 0, 0, 0	; A7h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 3, 27h, 0Fh, 0Fh	; A8h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 20h, 0, 0C4h, 0E0h, 0F0h, 0D4h	; A9h
+	db	2Fh, 0Fh, 7, 23h, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0	; AAh
+	db	0F0h, 0F0h, 64h, 0C0h, 0, 0A0h, 0, 0, 0, 0, 0, 0, 0, 0	; ABh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 23h, 7, 0Fh, 2Fh	; ACh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 90h, 0, 0C0h, 0E4h, 0F0h, 70h	; ADh
+	db	0Fh, 0Fh, 27h, 3, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0	; AEh
+	db	0F4h, 0F0h, 0E0h, 0C4h, 0, 20h, 0, 0, 0, 0, 0, 0, 0, 0	; AFh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 2, 11h, 7, 1Eh, 7Fh, 3Bh	; B0h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 40h, 88h, 0E0h, 0F8h, 0FCh, 0DCh	; B1h
+	db	3Fh, 7Fh, 1Dh, 7, 11h, 2, 0, 0, 0, 0, 0, 0, 0, 0	; B2h
+	db	0FCh, 0FEh, 0F8h, 0E0h, 88h, 40h, 0, 0, 0, 0, 0, 0, 0, 0	; B3h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 9, 1, 7, 5Fh, 3Dh, 3Fh	; B4h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 20h, 80h, 0E4h, 0F8h, 0BCh, 0FCh	; B5h
+	db	7Fh, 3Eh, 1Fh, 27h, 1, 4, 0, 0, 0, 0, 0, 0, 0, 0	; B6h
+	db	0FCh, 0FCh, 0FAh, 0E0h, 80h, 90h, 0, 0, 0, 0, 0, 0, 0, 0	; B7h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; B8h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; B9h
+	db	36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h, 36h	; BAh
+	db	0, 0, 0, 0, 0, 0FEh, 6, 0F6h, 36h, 36h, 36h, 36h, 36h, 36h	; BBh
+	db	36h, 36h, 36h, 36h, 36h, 0F6h, 6, 0FEh, 0, 0, 0, 0, 0, 0	; BCh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; BDh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; BEh
+	db	0, 0, 0, 0FFh, 0, 0FFh, 0, 0FFh, 0, 0FFh, 0, 0, 0, 0	; BFh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 4, 1, 27h, 1Fh, 3Fh, 7Fh	; C0h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 90h, 80h, 0E0h, 0FAh, 0BCh, 0ECh	; C1h
+	db	37h, 3Fh, 5Fh, 7, 1, 9, 0, 0, 0, 0, 0, 0, 0, 0	; C2h
+	db	0FEh, 0FCh, 0B8h, 0E4h, 80h, 20h, 0, 0, 0, 0, 0, 0, 0, 0	; C3h
+	db	0, 0, 0, 0, 0, 0, 0, 78h, 10h, 1Dh, 1Dh, 10h, 78h, 0	; C4h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 13h, 7Eh, 78h, 0, 0, 0	; C5h
+	db	0, 0, 0, 0F7h, 24h, 78h, 0, 0, 0, 0, 0, 0, 0, 0	; C6h
+	db	0, 0B0h, 88h, 0FEh, 88h, 0B0h, 0, 0, 0, 0, 0, 0, 0, 0	; C7h
+	db	36h, 36h, 36h, 36h, 36h, 37h, 30h, 3Fh, 0, 0, 0, 0, 0, 0	; C8h
+	db	0, 0, 0, 0, 0, 3Fh, 30h, 37h, 36h, 36h, 36h, 36h, 36h, 36h	; C9h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; CAh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; CBh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; CCh
+	db	0, 0, 0, 0, 0, 0FFh, 0, 0FFh, 0, 0, 0, 0, 0, 0	; CDh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 8	; CEh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0C0h, 40h, 30h, 10h	; CFh
+	db	8, 4, 2, 11h, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0	; D0h
+	db	10h, 0A0h, 40h, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; D1h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 8	; D2h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 10h, 80h, 48h, 20h, 10h	; D3h
+	db	8, 0Ch, 2, 3, 10h, 0, 0, 0, 0, 0, 0, 0, 0, 0	; D4h
+	db	50h, 20h, 40h, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; D5h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 8	; D6h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 20h, 88h, 40h, 20h, 30h	; D7h
+	db	8, 4, 13h, 1, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0	; D8h
+	db	10h, 20h, 40h, 80h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; D9h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 2, 10h, 5, 0Ah, 25h, 0Bh	; DAh
+	db	0, 0, 0, 0, 0, 0, 0, 0, 40h, 8, 0A0h, 50h, 0A4h, 0D0h	; DBh
+	db	0Bh, 25h, 0Ah, 5, 20h, 2, 0, 0, 0, 0, 0, 0, 0, 0	; DCh
+	db	0D0h, 0A4h, 50h, 0A0h, 8, 40h, 0, 0, 0, 0, 0, 0, 0, 0	; DDh
+	db	0, 0, 0, 0, 0, 0, 0, 25h, 50h, 20h, 40h, 4Ah, 0, 81h	; DEh
+	db	0, 0, 0, 0, 0, 0, 0, 20h, 0Ah, 94h, 2, 20h, 1, 4	; DFh
+	db	21h, 0, 2Ch, 90h, 21h, 0, 29h, 2, 0, 0, 0, 0, 0, 0	; E0h
+	db	80h, 1, 20h, 2, 8, 94h, 28h, 80h, 0, 0, 0, 0, 0, 0	; E1h
+	db	0, 0, 40h, 1, 10h, 80h, 0, 49h, 0, 0, 6, 10h, 1, 42h	; E2h
+	db	0, 0, 2, 8, 4, 20h, 0, 2, 10h, 0C2h, 20h, 40h, 8, 60h	; E3h
+	db	9, 1, 4, 24h, 9, 2, 8, 50h, 0Ah, 30h, 80h, 1, 0, 10h	; E4h
+	db	0, 48h, 80h, 10h, 40h, 0, 48h, 10h, 0, 0, 20h, 4, 0, 0	; E5h
+	db	0, 0, 0, 0, 7Eh, 42h, 42h, 42h, 42h, 42h, 7Eh, 0, 0, 0	; E6h
+	db	0, 0, 0, 62h, 60h, 60h, 0, 0, 0, 0, 0, 0, 42h, 0	; E7h
+	db	0, 0, 0, 46h, 6, 6, 0, 0, 0, 0, 0, 0, 42h, 0	; E8h
+	db	0, 0, 0, 66h, 66h, 66h, 0, 0, 0, 0, 0, 0, 42h, 0	; E9h
+	db	0, 0, 0, 42h, 0, 0, 0, 0, 0, 0, 6, 6, 46h, 0	; EAh
+	db	0, 0, 0, 62h, 60h, 60h, 0, 0, 0, 0, 6, 6, 46h, 0	; EBh
+	db	0, 0, 0, 46h, 6, 6, 0, 0, 0, 0, 6, 6, 46h, 0	; ECh
+	db	0, 0, 0, 66h, 66h, 66h, 0, 0, 0, 0, 6, 6, 46h, 0	; EDh
+	db	0, 0, 0, 42h, 0, 0, 0, 0, 0, 0, 60h, 60h, 62h, 0	; EEh
+	db	0, 0, 0, 62h, 60h, 60h, 0, 0, 0, 0, 60h, 60h, 62h, 0	; EFh
+	db	0, 0, 0, 46h, 6, 6, 0, 0, 0, 0, 60h, 60h, 62h, 0	; F0h
+	db	0, 0, 0, 66h, 66h, 66h, 0, 0, 0, 0, 60h, 60h, 62h, 0	; F1h
+	db	0, 0, 0, 42h, 0, 0, 0, 0, 0, 0, 66h, 66h, 66h, 0	; F2h
+	db	0, 0, 0, 62h, 60h, 60h, 0, 0, 0, 0, 66h, 66h, 66h, 0	; F3h
+	db	0, 0, 0, 46h, 6, 6, 0, 0, 0, 0, 66h, 66h, 66h, 0	; F4h
+	db	0, 0, 0, 66h, 66h, 66h, 0, 0, 0, 0, 66h, 66h, 66h, 0	; F5h
+	db	0, 0, 0, 0, 7Eh, 7Eh, 7Eh, 7Eh, 7Eh, 7Eh, 7Eh, 0, 0, 0	; F6h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; F7h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; F8h
+	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; F9h
+	db	0, 0, 0, 0, 0, 0, 0, 18h, 0, 0, 0, 0, 0, 0	; FAh
+	db	0, 0Fh, 0Ch, 0Ch, 0Ch, 0Ch, 0Ch, 0ECh, 6Ch, 3Ch, 1Ch, 0, 0, 0	; FBh
+font8_tab	label	byte
+	db	0, 0, 0, 0, 1, 9, 3, 7	; 80h
+	db	0, 0, 0, 0, 20h, 80h, 0C0h, 0F0h	; 81h
+	db	0Fh, 3, 1, 4, 0, 0, 0, 0	; 82h
+	db	0E0h, 0C0h, 90h, 80h, 0, 0, 0, 0	; 83h
+	db	0, 0, 0, 0, 4, 1, 3, 0Fh	; 84h
+	db	0, 0, 0, 0, 80h, 90h, 0C0h, 0E0h	; 85h
+	db	0Eh, 3, 9, 1, 0, 0, 0, 0	; 86h
+	db	70h, 0C0h, 80h, 20h, 0, 0, 0, 0	; 87h
+	db	0, 0, 0, 0, 2, 1, 0Bh, 7	; 88h
+	db	0, 0, 0, 0, 40h, 80h, 50h, 0E0h	; 89h
+	db	7, 0Bh, 1, 2, 0, 0, 0, 0	; 8Ah
+	db	0E0h, 0D0h, 80h, 40h, 0, 0, 0, 0	; 8Bh
+	db	0, 0, 0, 2, 0, 3, 16h, 7	; 8Ch
+	db	0, 0, 0, 40h, 0, 0C0h, 0E8h, 0E0h	; 8Dh
+	db	7, 17h, 3, 0, 2, 0, 0, 0	; 8Eh
+	db	0E0h, 0E8h, 0C0h, 0, 40h, 0, 0, 0	; 8Fh
+	db	0, 0, 0, 1, 0, 0Bh, 7, 7	; 90h
+	db	0, 0, 0, 0, 20h, 0C0h, 60h, 0E8h	; 91h
+	db	26h, 7, 3, 4, 0, 0, 0, 0	; 92h
+	db	0E0h, 0E0h, 0D0h, 0, 80h, 0, 0, 0	; 93h
+	db	0, 0, 0, 0, 4, 3, 7, 17h	; 94h
+	db	0, 0, 0, 80h, 0, 0D0h, 0E0h, 60h	; 95h
+	db	7, 7, 0Bh, 0, 1, 0, 0, 0	; 96h
+	db	0E8h, 0E0h, 0C0h, 40h, 0, 0, 0, 0	; 97h
+	db	0, 0, 0, 0, 5, 3, 7, 1Fh	; 98h
+	db	0, 0, 0, 80h, 80h, 0D0h, 0E0h, 0F0h	; 99h
+	db	0Fh, 6, 0Bh, 1, 1, 0, 0, 0	; 9Ah
+	db	0F8h, 0E0h, 0C0h, 0A0h, 0, 0, 0, 0	; 9Bh
+	db	0, 0, 0, 2, 1, 3, 17h, 0Eh	; 9Ch
+	db	0, 0, 0, 40h, 80h, 0C0h, 0E8h, 0B0h	; 9Dh
+	db	0Fh, 17h, 3, 1, 2, 0, 0, 0	; 9Eh
+	db	0F0h, 0E8h, 0C0h, 80h, 40h, 0, 0, 0	; 9Fh
+	db	0, 0, 0, 1, 1, 0Bh, 7, 0Fh	; A0h
+	db	0, 0, 0, 0, 0A0h, 0C0h, 0E0h, 0F8h	; A1h
+	db	1Fh, 7, 3, 5, 0, 0, 0, 0	; A2h
+	db	0F0h, 0A0h, 0D0h, 80h, 80h, 0, 0, 0	; A3h
+	db	0, 0, 2, 10h, 3, 7, 2Fh, 0Fh	; A4h
+	db	0, 0, 40h, 8, 0C0h, 0E0h, 0F4h, 70h	; A5h
+	db	0Fh, 2Dh, 7, 3, 10h, 2, 0, 0	; A6h
+	db	0B0h, 0F4h, 0E0h, 0C0h, 8, 40h, 0, 0	; A7h
+	db	0, 0, 9, 0, 3, 27h, 0Fh, 0Fh	; A8h
+	db	0, 0, 20h, 0, 0C4h, 0E0h, 0F0h, 0D4h	; A9h
+	db	2Fh, 0Fh, 7, 23h, 0, 4, 0, 0	; AAh
+	db	0F0h, 0F0h, 64h, 0C0h, 0, 0A0h, 0, 0	; ABh
+	db	0, 0, 4, 0, 23h, 7, 0Fh, 2Fh	; ACh
+	db	0, 0, 90h, 0, 0C0h, 0E4h, 0F0h, 70h	; ADh
+	db	0Fh, 0Fh, 27h, 3, 0, 9, 0, 0	; AEh
+	db	0F4h, 0F0h, 0E0h, 0C4h, 0, 20h, 0, 0	; AFh
+	db	0, 0, 2, 11h, 7, 1Eh, 7Fh, 3Bh	; B0h
+	db	0, 0, 40h, 88h, 0E0h, 0F8h, 0FCh, 0DCh	; B1h
+	db	3Fh, 7Fh, 1Dh, 7, 11h, 2, 0, 0	; B2h
+	db	0FCh, 0FEh, 0F8h, 0E0h, 88h, 40h, 0, 0	; B3h
+	db	0, 0, 9, 1, 7, 5Fh, 3Dh, 3Fh	; B4h
+	db	0, 0, 20h, 80h, 0E4h, 0F8h, 0BCh, 0FCh	; B5h
+	db	7Fh, 3Eh, 1Fh, 27h, 1, 4, 0, 0	; B6h
+	db	0FCh, 0FCh, 0FAh, 0E0h, 80h, 90h, 0, 0	; B7h
+	db	0, 0, 0, 0, 0, 0, 0, 0	; B8h
+	db	0, 0, 0, 0, 0, 0, 0, 0	; B9h
+	db	14h, 14h, 14h, 14h, 14h, 14h, 14h, 14h	; BAh
+	db	0, 0, 0FCh, 4, 0F4h, 14h, 14h, 14h	; BBh
+	db	14h, 14h, 0F4h, 4, 0FCh, 0, 0, 0	; BCh
+	db	0, 0, 0, 0, 0, 0, 0, 0	; BDh
+	db	0, 0, 0, 0, 0, 0, 0, 0	; BEh
+	db	0FFh, 0, 0FFh, 0, 0FFh, 0, 0FFh, 0	; BFh
+	db	0, 0, 4, 1, 27h, 1Fh, 3Fh, 7Fh	; C0h
+	db	0, 0, 90h, 80h, 0E0h, 0FAh, 0BCh, 0ECh	; C1h
+	db	37h, 3Fh, 5Fh, 7, 1, 9, 0, 0	; C2h
+	db	0FEh, 0FCh, 0B8h, 0E4h, 80h, 20h, 0, 0	; C3h
+	db	0, 78h, 10h, 1Dh, 1Dh, 10h, 78h, 0	; C4h
+	db	0, 0, 13h, 7Eh, 78h, 0, 0, 0	; C5h
+	db	0, 0, 0, 0F7h, 24h, 78h, 0, 0	; C6h
+	db	0, 0B0h, 88h, 0FEh, 88h, 0B0h, 0, 0	; C7h
+	db	14h, 14h, 17h, 10h, 1Fh, 0, 0, 0	; C8h
+	db	0, 0, 1Fh, 10h, 17h, 14h, 14h, 14h	; C9h
+	db	0, 0, 0, 0, 0, 0, 0, 0	; CAh
+	db	0, 0, 0, 0, 0, 0, 0, 0	; CBh
+	db	0, 0, 0, 0, 0, 0, 0, 0	; CCh
+	db	0, 0, 0FFh, 0, 0FFh, 0, 0, 0	; CDh
+	db	0, 0, 0, 0, 1, 2, 4, 8	; CEh
+	db	0, 0, 0, 8, 0C0h, 40h, 30h, 10h	; CFh
+	db	8, 4, 2, 11h, 4, 0, 0, 0	; D0h
+	db	10h, 0A0h, 40h, 80h, 0, 0, 0, 0	; D1h
+	db	0, 0, 0, 0, 1, 2, 4, 8	; D2h
+	db	0, 0, 0, 10h, 80h, 48h, 20h, 10h	; D3h
+	db	8, 0Ch, 2, 3, 10h, 0, 0, 0	; D4h
+	db	50h, 20h, 40h, 80h, 0, 0, 0, 0	; D5h
+	db	0, 0, 0, 0, 1, 2, 4, 8	; D6h
+	db	0, 0, 0, 20h, 88h, 40h, 20h, 30h	; D7h
+	db	8, 4, 13h, 1, 8, 0, 0, 0	; D8h
+	db	10h, 20h, 40h, 80h, 0, 0, 0, 0	; D9h
+	db	0, 0, 2, 10h, 5, 0Ah, 25h, 0Bh	; DAh
+	db	0, 0, 40h, 8, 0A0h, 50h, 0A4h, 0D0h	; DBh
+	db	0Bh, 25h, 0Ah, 5, 20h, 2, 0, 0	; DCh
+	db	0D0h, 0A4h, 50h, 0A0h, 8, 40h, 0, 0	; DDh
+	db	0, 25h, 50h, 20h, 40h, 4Ah, 0, 81h	; DEh
+	db	0, 20h, 0Ah, 94h, 2, 20h, 1, 4	; DFh
+	db	21h, 0, 2Ch, 90h, 21h, 0, 29h, 2	; E0h
+	db	80h, 1, 20h, 2, 8, 94h, 28h, 80h	; E1h
+	db	0, 8, 4, 1, 0, 54h, 2Ah, 43h	; E2h
+	db	0, 2, 50h, 8, 2, 60h, 88h, 30h	; E3h
+	db	28h, 7, 18h, 2, 20h, 0C3h, 28h, 0	; E4h
+	db	80h, 22h, 10h, 0C0h, 4, 0, 10h, 0	; E5h
+	db	0, 7Eh, 42h, 42h, 42h, 42h, 7Eh, 0	; E6h
+	db	0, 62h, 60h, 60h, 0, 0, 0, 42h	; E7h
+	db	0, 46h, 6, 6, 0, 0, 0, 42h	; E8h
+	db	0, 66h, 66h, 66h, 0, 0, 0, 42h	; E9h
+	db	0, 42h, 0, 0, 0, 6, 6, 46h	; EAh
+	db	0, 62h, 60h, 60h, 0, 6, 6, 46h	; EBh
+	db	0, 46h, 6, 6, 0, 6, 6, 46h	; ECh
+	db	0, 66h, 66h, 66h, 0, 6, 6, 46h	; EDh
+	db	0, 42h, 0, 0, 0, 60h, 60h, 62h	; EEh
+	db	0, 62h, 60h, 60h, 0, 60h, 60h, 62h	; EFh
+	db	0, 46h, 6, 6, 0, 60h, 60h, 62h	; F0h
+	db	0, 66h, 66h, 66h, 0, 60h, 60h, 62h	; F1h
+	db	0, 42h, 0, 0, 0, 66h, 66h, 66h	; F2h
+	db	0, 62h, 60h, 60h, 0, 66h, 66h, 66h	; F3h
+	db	0, 46h, 6, 6, 0, 66h, 66h, 66h	; F4h
+	db	0, 66h, 66h, 66h, 0, 66h, 66h, 66h	; F5h
+	db	0, 7Eh, 7Eh, 7Eh, 7Eh, 7Eh, 7Eh, 0	; F6h
+	db	0, 0, 0, 0, 0, 0, 0, 0	; F7h
+	db	0, 0, 0, 0, 0, 0, 0, 0	; F8h
+	db	0, 0, 0, 0, 0, 0, 0, 0	; F9h
+	db	0, 0, 0, 0, 18h, 0, 0, 0	; FAh
+	db	0Fh, 0Ch, 0Ch, 0Ch, 0ECh, 6Ch, 3Ch, 1Ch	; FBh
+	db	0, 0, 0, 0, 0, 0, 0, 0	; FCh
 ASM_TAB	ends
 
 UTIL_TEXT	segment
 	assume	cs:UTIL_TEXT, ds:DGROUP
 
-; 0F96:1C63 -- pixel doubling table: 2 bits -> 4 bits
-L1C63	db	0, 3, 0Ch, 0Fh, 30h, 33h, 3Ch, 3Fh
+; 0F96:1C63 -- pixel doubling: 2 bits -> 4 bits (with xlat)
+pix2x	db	0, 3, 0Ch, 0Fh, 30h, 33h, 3Ch, 3Fh
 	db	0C0h, 0C3h, 0CCh, 0CFh, 0F0h, 0F3h, 0FCh, 0FFh
 
-; 0F96:1C73
+; 0F96:1C73 -- gotoxy(x, y): move the cursor of the current window (g_curwin) to
+; column x, row y of its buffer, and compute the screen position (+28h
+; row, +2Ah column) and the video address of that cell in cell_ptr.
 _gotoxy	proc	far
 	push	bp
 	mov	bp, sp
@@ -362,7 +450,7 @@ L1CE6:
 	je	L1CF8
 	add	ax, bx
 L1CF8:
-	mov	word ptr D0FDE, ax
+	mov	word ptr cell_ptr, ax
 	pop	bp
 	ret
 L1CFD:
@@ -374,14 +462,16 @@ L1CFD:
 	jmp	short L1CF8
 _gotoxy	endp
 
-; 0F96:1D09
+; 0F96:1D09 -- win_putc(c): write character c with the window's attribute (+1Ah) at
+; the cursor, into the buffer and, if the window is shown, onto the
+; screen; then advance the cursor.
 _win_putc	proc	far
 	push	bp
 	mov	bp, sp
 	push	si
 	push	di
 	mov	bx, word ptr _g_curwin
-	call	L1D89
+	call	cur_inside
 	mov	dx, word ptr [bx+12h]
 	mov	ax, word ptr [bx+24h]
 	mul	dl
@@ -396,7 +486,7 @@ _win_putc	proc	far
 	mov	word ptr [si], ax
 	test	byte ptr [bx+16h], 0FFh
 	je	L1D3C
-	call	L1D9F
+	call	put_cell
 L1D3C:
 	inc	word ptr [bx+26h]
 	mov	ax, word ptr _g_32D0
@@ -407,14 +497,14 @@ L1D3C:
 	ret
 _win_putc	endp
 
-; 0F96:1D49
+; 0F96:1D49 -- win_putca(c, attr): as win_putc, with attribute attr.
 _win_putca	proc	far
 	push	bp
 	mov	bp, sp
 	push	si
 	push	di
 	mov	bx, word ptr _g_curwin
-	call	L1D89
+	call	cur_inside
 	mov	dx, word ptr [bx+12h]
 	mov	ax, word ptr [bx+24h]
 	mul	dl
@@ -429,7 +519,7 @@ _win_putca	proc	far
 	mov	word ptr [si], ax
 	test	byte ptr [bx+16h], 0FFh
 	je	L1D7C
-	call	L1D9F
+	call	put_cell
 L1D7C:
 	inc	word ptr [bx+26h]
 	mov	ax, word ptr _g_32D0
@@ -440,8 +530,9 @@ L1D7C:
 	ret
 _win_putca	endp
 
-; 0F96:1D89
-L1D89	proc	near
+; 0F96:1D89 -- cur_inside: carry set when the cursor of window bx lies inside its
+; buffer (row < +12h, column < +10h).
+cur_inside	proc	near
 	mov	ax, word ptr [bx+26h]
 	cmp	ax, word ptr [bx+12h]
 	jae	L1D9A
@@ -454,10 +545,14 @@ L1D9A:
 	nop
 	nop
 	jmp	short L1D9A
-L1D89	endp
+cur_inside	endp
 
-; 0F96:1D9F
-L1D9F	proc	near
+; 0F96:1D9F -- put_cell: show the character/attribute in ax at window bx's screen
+; position (+28h, +2Ah), unless a window in front of it covers that
+; place. The writer for the display card is reached through put_vec.
+; The four instructions after the first jmp are never executed: the
+; jmp skips a choice between the window lists of the two pages.
+put_cell	proc	near
 	push	cx
 	mov	si, word ptr _g_winlist
 	mov	cl, byte ptr [bx+1Eh]
@@ -495,11 +590,13 @@ L1DEF:
 	jmp	short L1DC2
 L1DF4:
 	pop	cx
-	call	L2A4C
-	jmp	word ptr D0FE9
-L1D9F	endp
+	call	cell_addr
+	jmp	word ptr put_vec
+put_cell	endp
 
-; 0F96:1DFC
+; 0F96:1DFC -- win_show(w): put window w on the screen: save what is under it
+; (graphics modes, g_flags_0F5C bit 0), draw the frame if it has a
+; border, then show its buffer from the view rectangle.
 _win_show	proc	far
 	push	bp
 	mov	bp, sp
@@ -509,7 +606,7 @@ _win_show	proc	far
 	mov	word ptr [bx+16h], 1
 	test	byte ptr _g_flags_0F5C, 1
 	je	L1E13
-	call	L2DE9
+	call	under_save
 L1E13:
 	push	word ptr [bx+2Ah]
 	push	word ptr [bx+28h]
@@ -519,7 +616,7 @@ L1E13:
 	mov	word ptr [bx+28h], ax
 	cmp	byte ptr [bx+20h], 1
 	jne	L1E2D
-	call	L1F25
+	call	frame_draw
 L1E2D:
 	mov	di, word ptr [bx+0Ch]
 	mov	dx, word ptr [bx+12h]
@@ -542,7 +639,7 @@ L1E52:
 	push	si
 	push	di
 	push	dx
-	call	L1D9F
+	call	put_cell
 	mov	dx, word ptr _g_32D0
 	add	word ptr [bx+2Ah], dx
 	pop	dx
@@ -564,8 +661,8 @@ L1E52:
 	ret
 _win_show	endp
 
-; 0F96:1E7E
-L1E7E	proc	near
+; 0F96:1E7E -- frame_top: draw the top edge of window bx with its title.
+frame_top	proc	near
 	mov	ah, byte ptr [bx+1Ah]
 	mov	al, 0C9h
 	cmp	word ptr _g_page, 1
@@ -576,7 +673,7 @@ L1E7E	proc	near
 	je	L1E99
 	mov	al, 0DCh
 L1E99:
-	call	L1D9F
+	call	put_cell
 	inc	word ptr [bx+2Ah]
 	mov	cx, word ptr [bx+0Eh]
 	sub	cx, word ptr [bx+0Ah]
@@ -597,7 +694,7 @@ L1EAE:
 	jne	L1ECA
 	mov	al, byte ptr _g_2956
 L1ECA:
-	call	L1D9F
+	call	put_cell
 	inc	word ptr [bx+2Ah]
 	loop	L1ECA
 	mov	si, word ptr [bx+14h]
@@ -606,7 +703,7 @@ L1ED5:
 	cmp	al, 0
 	je	L1EE4
 	push	si
-	call	L1D9F
+	call	put_cell
 	inc	word ptr [bx+2Ah]
 	pop	si
 	jmp	short L1ED5
@@ -623,7 +720,7 @@ L1EE4:
 L1EFC:
 	cmp	word ptr [bx+2Ah], cx
 	jae	L1F09
-	call	L1D9F
+	call	put_cell
 	inc	word ptr [bx+2Ah]
 	jmp	short L1EFC
 L1F09:
@@ -636,13 +733,13 @@ L1F09:
 	je	L1F21
 	mov	al, 0DCh
 L1F21:
-	call	L1D9F
+	call	put_cell
 	ret
-L1E7E	endp
+frame_top	endp
 
-; 0F96:1F25
-L1F25	proc	near
-	call	L1E7E
+; 0F96:1F25 -- frame_draw: draw the whole frame of window bx (double lines).
+frame_draw	proc	near
+	call	frame_top
 	mov	cx, word ptr [bx+4]
 	dec	cx
 	mov	al, 0BAh
@@ -650,7 +747,7 @@ L1F2E:
 	inc	word ptr [bx+28h]
 	cmp	word ptr [bx+28h], cx
 	jae	L1F3B
-	call	L1D9F
+	call	put_cell
 	jmp	short L1F2E
 L1F3B:
 	mov	cx, word ptr [bx+2]
@@ -660,25 +757,25 @@ L1F43:
 	dec	word ptr [bx+28h]
 	cmp	word ptr [bx+28h], cx
 	jbe	L1F50
-	call	L1D9F
+	call	put_cell
 	jmp	short L1F43
 L1F50:
 	mov	cx, word ptr [bx+4]
 	dec	cx
 	mov	word ptr [bx+28h], cx
 	mov	al, 0C8h
-	call	L1D9F
+	call	put_cell
 	inc	word ptr [bx+2Ah]
 	mov	al, 0CDh
 	mov	cx, word ptr [bx+6]
 	dec	cx
 L1F65:
-	call	L1D9F
+	call	put_cell
 	inc	word ptr [bx+2Ah]
 	cmp	word ptr [bx+2Ah], cx
 	jb	L1F65
 	mov	al, 0BCh
-	call	L1D9F
+	call	put_cell
 	mov	ax, word ptr [bx+2]
 	inc	ax
 	mov	word ptr [bx+2Ah], ax
@@ -686,9 +783,9 @@ L1F65:
 	inc	ax
 	mov	word ptr [bx+28h], ax
 	ret
-L1F25	endp
+frame_draw	endp
 
-; 0F96:1F83
+; 0F96:1F83 -- win_redraw(w): redraw the top edge of the frame (the title) of w.
 _win_redraw	proc	far
 	push	bp
 	mov	bp, sp
@@ -701,7 +798,7 @@ _win_redraw	proc	far
 	mov	word ptr [bx+2Ah], ax
 	mov	ax, word ptr [bx]
 	mov	word ptr [bx+28h], ax
-	call	L1E7E
+	call	frame_top
 	pop	word ptr [bx+28h]
 	pop	word ptr [bx+2Ah]
 	pop	di
@@ -710,7 +807,8 @@ _win_redraw	proc	far
 	ret
 _win_redraw	endp
 
-; 0F96:1FA9
+; 0F96:1FA9 -- win_hide(w): take window w off the screen: restore the graphics saved
+; by win_show, or redraw every cell from the windows behind it.
 _win_hide	proc	far
 	push	bp
 	mov	bp, sp
@@ -721,7 +819,7 @@ _win_hide	proc	far
 	mov	word ptr [bx+16h], ax
 	test	byte ptr _g_flags_0F5C, 1
 	je	L1FC4
-	call	L2EBF
+	call	under_restore
 	pop	di
 	pop	si
 	pop	bp
@@ -754,7 +852,7 @@ L1FFA:
 L1FFE:
 	push	cx
 	push	di
-	call	L2024
+	call	cell_restore
 	mov	ax, word ptr _g_32D0
 	add	word ptr [bx+2Ah], ax
 	pop	di
@@ -774,8 +872,9 @@ L1FFE:
 	ret
 _win_hide	endp
 
-; 0F96:2024
-L2024	proc	near
+; 0F96:2024 -- cell_restore: redraw one screen cell of window bx from the window
+; behind it that covers the place (used by win_hide).
+cell_restore	proc	near
 	mov	si, word ptr _g_winlist
 	mov	cl, byte ptr [bx+1Eh]
 	and	cl, 1
@@ -858,8 +957,8 @@ L20C3:
 	add	si, ax
 	mov	ax, word ptr [si]
 L20E9:
-	call	L2A4C
-	jmp	word ptr D0FE9
+	call	cell_addr
+	jmp	word ptr put_vec
 L20F0:
 	mov	al, 0BAh
 	mov	ah, byte ptr [si+1Ah]
@@ -935,23 +1034,25 @@ L216C:
 	mov	al, byte ptr _g_2956
 L2183:
 	jmp	L20E9
-L2024	endp
+cell_restore	endp
 
-; 0F96:2186
-_f_0F96_2186	proc	far
+; 0F96:2186 -- rect_attr(r, attr): set the attribute of rectangle r of the current
+; window to attr. Shares its body with rect_invert.
+_rect_attr	proc	far
 	push	bp
 	mov	bp, sp
 	mov	al, byte ptr [bp+8]
-	mov	byte ptr D0FE4, al
-	jmp	short L2199
-_f_0F96_2186	endp
+	mov	byte ptr rect_fill, al
+	jmp	short rect_body
+_rect_attr	endp
 
-; 0F96:2191
+; 0F96:2191 -- rect_invert(r): invert (xor 80h) the attribute of rectangle r of the
+; current window, in the buffer and on the screen.
 _rect_invert	proc	far
 	push	bp
 	mov	bp, sp
-	mov	byte ptr D0FE4, 0
-L2199:
+	mov	byte ptr rect_fill, 0
+rect_body:
 	push	si
 	push	di
 	mov	di, word ptr [bp+6]
@@ -981,7 +1082,7 @@ L21B5:
 	mov	ax, word ptr [bx]
 	add	word ptr [bx+28h], ax
 L21E0:
-	mov	ah, byte ptr D0FE4
+	mov	ah, byte ptr rect_fill
 	or	ah, ah
 	jne	L21EE
 	xor	byte ptr [si+1], 80h
@@ -994,7 +1095,7 @@ L21F1:
 	je	L21FF
 	push	si
 	push	di
-	call	L1D9F
+	call	put_cell
 	pop	di
 	pop	si
 L21FF:
@@ -1018,7 +1119,10 @@ L21FF:
 	ret
 _rect_invert	endp
 
-; 0F96:222A
+; 0F96:222A -- poll_event(ev): run idle_hook (when enabled, on page 0), then read a
+; key if one is waiting: *ev = ASCII code, or scan code in the low byte
+; with 1 (2 with Alt) in the high byte for extended keys. Returns 1 if
+; there was a key, else 0.
 _poll_event	proc	far
 	cmp	byte ptr _g_page, 0
 	jne	L223D
@@ -1056,20 +1160,20 @@ L226A:
 	ret
 _poll_event	endp
 
-; 0F96:226D
-_f_0F96_226D	proc	far
+; 0F96:226D -- kbd_flush: empty the BIOS keyboard buffer.
+_kbd_flush	proc	far
 	mov	ah, 1
 	int	16h
 	je	L2279
 	mov	ah, 0
 	int	16h
-	jmp	short _f_0F96_226D
+	jmp	short _kbd_flush
 L2279:
 	ret
-_f_0F96_226D	endp
+_kbd_flush	endp
 
-; 0F96:227A
-_f_0F96_227A	proc	far
+; 0F96:227A -- hgc_clear_bottom: clear the Hercules graphics lines 336-347.
+_hgc_clear_bottom	proc	far
 	mov	ax, 0B000h
 	cld
 	push	di
@@ -1097,9 +1201,11 @@ L2298:
 	jb	L2284
 	pop	di
 	ret
-_f_0F96_227A	endp
+_hgc_clear_bottom	endp
 
-; 0F96:22AF
+; 0F96:22AF -- scr_init: set up the video variables for g_card: the video segment,
+; the cell writer (put_tab), the shadow buffer, the 8-line font; load
+; the 14-line font into the EGA/VGA character generator (cards 0, 5, 6).
 _scr_init	proc	far
 	mov	bl, byte ptr _g_card
 	cmp	bl, 2
@@ -1107,14 +1213,14 @@ _scr_init	proc	far
 	mov	word ptr _g_hgcbuf, 0FA6Eh
 L22BE:
 	mov	word ptr _g_44D2, 0F000h
-	mov	word ptr D0FE5, 6C8h
-	mov	word ptr D0FE7, seg ASM_TAB
+	mov	word ptr font8, 6C8h
+	mov	word ptr font8+2, seg ASM_TAB
 	xor	ax, ax
-	mov	word ptr D0FDA, ax
+	mov	word ptr screen, ax
 	mov	ax, 0B800h
 	cmp	bl, 7
 	jne	L2312
-	mov	word ptr D0FE5, 0
+	mov	word ptr font8, 0
 	mov	ax, 1130h
 	mov	bh, 2
 	push	bp
@@ -1144,21 +1250,21 @@ L2312:
 	mov	al, 1
 	mov	dx, 3BFh
 	out	dx, al
-	mov	word ptr D0FE5, 0
+	mov	word ptr font8, 0
 	mov	ax, ds
 	mov	word ptr _g_44D2, ax
-	call	far ptr _f_0F96_227A
+	call	far ptr _hgc_clear_bottom
 	mov	ax, 0B000h
 	mov	bl, byte ptr _g_card
 L2334:
-	mov	word ptr D0FDC, ax
-	mov	word ptr D0FE0, ax
-	mov	word ptr D0FD6, 0
-	mov	word ptr D0FD8, seg ASM_BUF
+	mov	word ptr screen+2, ax
+	mov	word ptr cell_ptr+2, ax
+	mov	word ptr shadow, 0
+	mov	word ptr shadow+2, seg ASM_BUF
 	mov	bh, 0
 	shl	bx, 1
-	mov	ax, word ptr [bx+0FEBh]
-	mov	word ptr D0FE9, ax
+	mov	ax, put_tab[bx]
+	mov	word ptr put_vec, ax
 	or	bx, bx
 	je	L2371
 	cmp	bl, 0Ah
@@ -1199,8 +1305,9 @@ L2398:
 	ret
 _scr_init	endp
 
-; 0F96:23A1
-_scr_23A1	proc	far
+; 0F96:23A1 -- video_off: blank the display (mode control register = 0) on CGA,
+; Tandy and Hercules.
+_video_off	proc	far
 	mov	cl, byte ptr _g_card
 	or	cl, cl
 	je	L23C1
@@ -1217,10 +1324,12 @@ L23BE:
 	out	dx, al
 L23C1:
 	ret
-_scr_23A1	endp
+_video_off	endp
 
-; 0F96:23C2
-_scr_23C2	proc	far
+; 0F96:23C2 -- scr_page(page): program the CRTC for the text page (1) or the
+; graphics page (0) on CGA, Hercules and Tandy. g_5804 bit 1 selects the
+; composite-monitor timings; bit 2 turns the colour burst off.
+_scr_page	proc	far
 	push	bp
 	mov	bp, sp
 	push	si
@@ -1240,26 +1349,26 @@ _scr_23C2	proc	far
 L23E4:
 	cmp	byte ptr [bp+6], 1
 	je	L23F6
-	mov	si, 103Bh
+	mov	si, offset DGROUP:crtc_hgc_g
 	mov	al, 2
 L23EF:
-	call	L257A
+	call	hgc_crtc
 L23F2:
 	pop	di
 	pop	si
 	pop	bp
 	ret
 L23F6:
-	mov	si, 1047h
+	mov	si, offset DGROUP:crtc_hgc_t
 	mov	al, 20h
 	jmp	short L23EF
 L23FD:
 	cmp	byte ptr [bp+6], 1
 	je	L242D
-	mov	si, 0FFBh
+	mov	si, offset DGROUP:crtc_cga_g
 	test	byte ptr _g_5804, 2
 	je	L2410
-	mov	si, 100Bh
+	mov	si, offset DGROUP:crtc_cga_gc
 L2410:
 	mov	ax, 3F1Eh
 	cmp	byte ptr _g_2AAC, 1
@@ -1270,16 +1379,16 @@ L241D:
 	je	L2426
 	or	al, 4
 L2426:
-	call	L2549
+	call	crtc_load16
 	pop	di
 	pop	si
 	pop	bp
 	ret
 L242D:
-	mov	si, 101Bh
+	mov	si, offset DGROUP:crtc_cga_t
 	test	byte ptr _g_5804, 2
 	je	L243A
-	mov	si, 102Bh
+	mov	si, offset DGROUP:crtc_cga_tc
 L243A:
 	mov	ax, 2029h
 	jmp	short L241D
@@ -1289,10 +1398,10 @@ L243F:
 	out	dx, al
 	cmp	byte ptr [bp+6], 1
 	je	L24B9
-	mov	si, 1061h
+	mov	si, offset DGROUP:crtc_tdy_g
 	test	byte ptr _g_5804, 2
 	je	L2458
-	mov	si, 107Dh
+	mov	si, offset DGROUP:crtc_tdy_gc
 L2458:
 	mov	al, 0F6h
 	mov	dx, 3DFh
@@ -1338,16 +1447,16 @@ L24A6:
 	je	L24B2
 	or	al, 4
 L24B2:
-	call	L254C
+	call	crtc_load
 	pop	di
 	pop	si
 	pop	bp
 	ret
 L24B9:
-	mov	si, 1053h
+	mov	si, offset DGROUP:crtc_tdy_t
 	test	byte ptr _g_5804, 2
 	je	L24C6
-	mov	si, 106Fh
+	mov	si, offset DGROUP:crtc_tdy_tc
 L24C6:
 	mov	al, 36h
 	mov	dx, 3DFh
@@ -1381,17 +1490,17 @@ L24C6:
 	out	dx, al
 	mov	ax, 3019h
 	jmp	short L24A6
-_scr_23C2	endp
+_scr_page	endp
 
-; 0F96:2507
-_scr_2507	proc	far
+; 0F96:2507 -- scr_swap: exchange the text screen and the shadow buffer (4 KB).
+_scr_swap	proc	far
 	push	es
 	push	ds
 	push	di
 	push	si
 	mov	cx, 800h
-	les	di, dword ptr D0FDA
-	lds	si, dword ptr D0FD6
+	les	di, dword ptr screen
+	lds	si, dword ptr shadow
 L2516:
 	mov	ax, word ptr es:[di]
 	movsw
@@ -1402,43 +1511,45 @@ L2516:
 	pop	ds
 	pop	es
 	ret
-_scr_2507	endp
+_scr_swap	endp
 
-; 0F96:2524
-_f_0F96_2524	proc	far
+; 0F96:2524 -- scr_save: copy the text screen into the shadow buffer.
+_scr_save	proc	far
 	push	es
 	push	ds
 	push	di
 	push	si
 	mov	cx, 800h
-	les	di, dword ptr D0FD6
-	lds	si, dword ptr D0FDA
+	les	di, dword ptr shadow
+	lds	si, dword ptr screen
 	rep movsw
 	pop	si
 	pop	di
 	pop	ds
 	pop	es
 	ret
-_f_0F96_2524	endp
+_scr_save	endp
 
-; 0F96:253A
-_f_0F96_253A	proc	far
+; 0F96:253A -- shadow_clear: fill the shadow buffer with blanks (attribute 7).
+_shadow_clear	proc	far
 	push	di
 	mov	cx, 780h
-	les	di, dword ptr D0FD6
+	les	di, dword ptr shadow
 	mov	ax, 720h
 	rep stosw
 	pop	di
 	ret
-_f_0F96_253A	endp
+_shadow_clear	endp
 
-; 0F96:2549
-L2549	proc	near
+; 0F96:2549 -- crtc_load16 / crtc_load: load cx (16) CRTC registers of the CGA from
+; ds:si, after optionally waiting for vertical retrace; al = mode
+; control, ah = colour select.
+crtc_load16	proc	near
 	mov	cx, 10h
-L2549	endp
+crtc_load16	endp
 
 ; 0F96:254C
-L254C	proc	near
+crtc_load	proc	near
 	push	ax
 	mov	dx, 3D8h
 	xor	ax, ax
@@ -1468,10 +1579,14 @@ L2570:
 	inc	dx
 	out	dx, al
 	ret
-L254C	endp
+crtc_load	endp
 
-; 0F96:257A
-L257A	proc	near
+; 0F96:257A -- hgc_crtc: load the 12 CRTC registers of the Hercules card from ds:si,
+; al = mode control.
+;
+; Then the cell writers, one per display card (put_tab), entered with
+; the character in al and the attribute in ah at cell_ptr.
+hgc_crtc	proc	near
 	push	ax
 	mov	dx, 3B8h
 	out	dx, al
@@ -1492,12 +1607,12 @@ L2587:
 	or	al, 8
 	out	dx, al
 	ret
-L259A:
+put_cga:
 	test	byte ptr _g_page, 1
 	je	L25DD
 	push	es
-	les	di, dword ptr D0FDE
-	add	word ptr D0FDE, 2
+	les	di, dword ptr cell_ptr
+	add	word ptr cell_ptr, 2
 	test	byte ptr _g_3296, 1
 	je	L25C1
 	and	ah, 8Fh
@@ -1532,12 +1647,12 @@ L25DD:
 	cmp	byte ptr _g_2AAC, 1
 	jne	L2657
 	push	cx
-	les	di, dword ptr D0FDE
-	inc	word ptr D0FDE
+	les	di, dword ptr cell_ptr
+	inc	word ptr cell_ptr
 	test	al, 80h
 	je	L25FC
 	and	al, 7Fh
-	lds	si, dword ptr D0FE5
+	lds	si, dword ptr font8
 	jmp	short L2600
 L25FC:
 	lds	si, dword ptr _g_hgcbuf
@@ -1590,7 +1705,7 @@ L2657:
 	push	cx
 	mov	dl, al
 	mov	dh, 0
-	mov	bx, 108Bh
+	mov	bx, offset DGROUP:pat_cga
 	test	ah, 80h
 	je	L2667
 	mov	ah, 32h
@@ -1605,12 +1720,12 @@ L2667:
 	shr	al, 1
 	xlat
 	xchg	dx, ax
-	les	di, dword ptr D0FDE
-	add	word ptr D0FDE, 2
+	les	di, dword ptr cell_ptr
+	add	word ptr cell_ptr, 2
 	test	al, 80h
 	je	L268D
 	and	al, 7Fh
-	lds	si, dword ptr D0FE5
+	lds	si, dword ptr font8
 	jmp	short L2691
 L268D:
 	lds	si, dword ptr _g_hgcbuf
@@ -1619,7 +1734,7 @@ L2691:
 	shl	ax, 1
 	shl	ax, 1
 	add	si, ax
-	mov	bx, offset L1C63
+	mov	bx, offset pix2x
 	push	bp
 	mov	bp, 4
 L26A0:
@@ -1671,19 +1786,19 @@ L26A0:
 	pop	es
 	pop	ds
 	ret
-L26F9:
+put_ega:
 	push	ds
 	push	es
 	push	ax
 	push	bx
 	push	cx
 	push	dx
-	les	di, dword ptr D0FDE
-	inc	word ptr D0FDE
+	les	di, dword ptr cell_ptr
+	inc	word ptr cell_ptr
 	test	al, 80h
 	je	L2713
 	and	al, 7Fh
-	lds	si, dword ptr D0FE5
+	lds	si, dword ptr font8
 	jmp	short L2717
 L2713:
 	lds	si, dword ptr _g_hgcbuf
@@ -1735,11 +1850,11 @@ L2758:
 	pop	es
 	pop	ds
 	ret
-L276C:
+put_text:
 	push	es
 L276D:
-	les	di, dword ptr D0FDE
-	add	word ptr D0FDE, 2
+	les	di, dword ptr cell_ptr
+	add	word ptr cell_ptr, 2
 	test	byte ptr _g_3296, 1
 	je	L278C
 	and	ah, 8Fh
@@ -1756,7 +1871,7 @@ L2794:
 	stosw
 	pop	es
 	ret
-L2797:
+put_hgc:
 	push	es
 	test	word ptr _g_page, 1
 	jne	L276D
@@ -1765,12 +1880,12 @@ L2797:
 	push	bx
 	push	ax
 	mov	bx, word ptr [bx+28h]
-	les	di, dword ptr D0FDE
-	inc	word ptr D0FDE
+	les	di, dword ptr cell_ptr
+	inc	word ptr cell_ptr
 	test	al, 80h
 	je	L27BB
 	and	al, 7Fh
-	lds	si, dword ptr D0FE5
+	lds	si, dword ptr font8
 	jmp	short L27BF
 L27BB:
 	mov	si, word ptr _g_hgcbuf
@@ -1825,12 +1940,12 @@ L2811:
 	pop	es
 	ret
 	ret
-L2818:
+put_tandy:
 	test	byte ptr _g_page, 1
 	je	L2838
 	push	es
-	les	di, dword ptr D0FDE
-	add	word ptr D0FDE, 2
+	les	di, dword ptr cell_ptr
+	add	word ptr cell_ptr, 2
 	test	ah, 80h
 	je	L2831
 	xor	ah, 0EFh
@@ -1851,7 +1966,7 @@ L2838:
 	push	bp
 	mov	dl, al
 	mov	dh, 0
-	mov	bx, 109Bh
+	mov	bx, offset DGROUP:pat_tdy
 	test	ah, 80h
 	je	L2853
 	not	ah
@@ -1877,12 +1992,12 @@ L2853:
 	xlat
 	xchg	al, ah
 	xchg	dx, ax
-	les	di, dword ptr D0FDE
-	add	word ptr D0FDE, 2
+	les	di, dword ptr cell_ptr
+	add	word ptr cell_ptr, 2
 	test	al, 80h
 	je	L288D
 	and	al, 7Fh
-	lds	si, dword ptr D0FE5
+	lds	si, dword ptr font8
 	jmp	short L2891
 L288D:
 	lds	si, dword ptr _g_hgcbuf
@@ -1924,12 +2039,12 @@ L28C6:
 	shr	dl, 1
 	shr	dl, 1
 	xor	dh, dl
-	les	di, dword ptr D0FDE
-	add	word ptr D0FDE, 4
+	les	di, dword ptr cell_ptr
+	add	word ptr cell_ptr, 4
 	test	al, 80h
 	je	L28EC
 	and	al, 7Fh
-	lds	si, dword ptr D0FE5
+	lds	si, dword ptr font8
 	jmp	short L28F0
 L28EC:
 	lds	si, dword ptr _g_hgcbuf
@@ -1976,7 +2091,7 @@ L292F:
 	pop	es
 	pop	ds
 	ret
-L2935:
+put_bios:
 	push	cx
 	push	bx
 	mov	dh, byte ptr [bx+28h]
@@ -2004,9 +2119,10 @@ L295A:
 	pop	bx
 	pop	cx
 	ret
-L257A	endp
+hgc_crtc	endp
 
-; 0F96:2964
+; 0F96:2964 -- dir_list(names, n, pattern): file names matching pattern as
+; blank-padded 8-character names (no extension); *n = count.
 _dir_list	proc	far
 	push	bp
 	mov	bp, sp
@@ -2065,7 +2181,7 @@ L29B1:
 	jmp	short L2989
 _dir_list	endp
 
-; 0F96:29BA
+; 0F96:29BA -- spk_on: speaker on (timer 2 gate and data bits).
 _spk_on	proc	far
 	in	al, 61h
 	or	al, 3
@@ -2073,7 +2189,7 @@ _spk_on	proc	far
 	ret
 _spk_on	endp
 
-; 0F96:29C1
+; 0F96:29C1 -- spk_off: speaker off.
 _spk_off	proc	far
 	in	al, 61h
 	and	al, 0FCh
@@ -2081,7 +2197,7 @@ _spk_off	proc	far
 	ret
 _spk_off	endp
 
-; 0F96:29C8
+; 0F96:29C8 -- spk_freq(hz): set timer 2 to hz.
 _spk_freq	proc	far
 	push	bp
 	mov	bp, sp
@@ -2097,7 +2213,8 @@ _spk_freq	proc	far
 	ret
 _spk_freq	endp
 
-; 0F96:29E0
+; 0F96:29E0 -- bios_ticks: BIOS tick count since midnight (long), adding a day's
+; ticks (1800B0h) when midnight has passed.
 _bios_ticks	proc	far
 	mov	ah, 0
 	int	1Ah
@@ -2111,8 +2228,8 @@ L29EF:
 	ret
 _bios_ticks	endp
 
-; 0F96:29F4
-_f_0F96_29F4	proc	far
+; 0F96:29F4 -- set_drive(letter): make drive letter the current drive.
+_set_drive	proc	far
 	push	bp
 	mov	bp, sp
 	mov	dl, byte ptr [bp+6]
@@ -2122,10 +2239,10 @@ _f_0F96_29F4	proc	far
 	int	21h
 	pop	bp
 	ret
-_f_0F96_29F4	endp
+_set_drive	endp
 
-; 0F96:2A06
-_f_0F96_2A06	proc	far
+; 0F96:2A06 -- rnd(n): random number 1..n.
+_rnd	proc	far
 	push	bp
 	mov	bp, sp
 	call	_rand
@@ -2137,41 +2254,42 @@ _f_0F96_2A06	proc	far
 	inc	ax
 	pop	bp
 	ret
-_f_0F96_2A06	endp
+_rnd	endp
 
-; 0F96:2A1C
-_f_0F96_2A1C	proc	far
+; 0F96:2A1C -- int24_hook: install int24_fail as the critical-error handler.
+_int24_hook	proc	far
 	push	ds
 	mov	ax, 3524h
 	int	21h
-	mov	word ptr D0FD2, bx
-	mov	word ptr D0FD4, es
+	mov	word ptr old_int24, bx
+	mov	word ptr old_int24+2, es
 	mov	ax, 2524h
 	mov	dx, cs
 	mov	ds, dx
-	mov	dx, offset L2A49
+	mov	dx, offset int24_fail
 	int	21h
 	pop	ds
 	ret
-_f_0F96_2A1C	endp
+_int24_hook	endp
 
-; 0F96:2A38
-_f_0F96_2A38	proc	far
+; 0F96:2A38 -- int24_unhook: restore the critical-error handler; text mode 3.
+_int24_unhook	proc	far
 	push	ds
 	mov	ax, 2524h
-	lds	dx, dword ptr D0FD2
+	lds	dx, dword ptr old_int24
 	int	21h
 	pop	ds
 	mov	ax, 3
 	int	10h
 	ret
-L2A49:
+int24_fail:
 	mov	al, 3
 	iret
-_f_0F96_2A38	endp
+_int24_unhook	endp
 
-; 0F96:2A4C
-L2A4C	proc	near
+; 0F96:2A4C -- cell_addr: video address of window bx's screen position, into
+; cell_ptr (as in gotoxy).
+cell_addr	proc	near
 	push	ax
 	push	bx
 	push	cx
@@ -2232,7 +2350,7 @@ L2ABB:
 	je	L2ACD
 	add	ax, bx
 L2ACD:
-	mov	word ptr D0FDE, ax
+	mov	word ptr cell_ptr, ax
 	pop	dx
 	pop	cx
 	pop	bx
@@ -2245,10 +2363,11 @@ L2AD5:
 	add	ax, bx
 	shl	ax, 1
 	jmp	short L2ACD
-L2A4C	endp
+cell_addr	endp
 
-; 0F96:2AE2
-_f_0F96_2AE2	proc	far
+; 0F96:2AE2 -- video_mode(card): set the display mode for card: Hercules graphics,
+; EGA 10h, text 3, Tandy 9/0Ah or CGA 4/6 (g_2AAC: 640 wide).
+_video_mode	proc	far
 	push	bp
 	mov	bp, sp
 	mov	dl, byte ptr [bp+6]
@@ -2277,9 +2396,9 @@ L2B17:
 L2B1A:
 	push	si
 	push	di
-	mov	si, 103Bh
+	mov	si, offset DGROUP:crtc_hgc_g
 	mov	al, 2
-	call	L257A
+	call	hgc_crtc
 	xor	di, di
 	mov	ax, 0B000h
 	mov	es, ax
@@ -2295,16 +2414,19 @@ L2B35:
 	je	L2B17
 	inc	al
 	jmp	short L2B17
-C2B42	dw	0
-C2B44	db	0
-_f_0F96_2AE2	endp
+pcx_handle	dw	0
+pcx_flags	db	0
+_video_mode	endp
 
-; 0F96:2B45
-_f_0F96_2B45	proc	far
+; 0F96:2B45 -- pcx_load(card, name): load and show the PCX picture name. The file
+; is read whole into memory allocated from DOS; on CGA, if there is not
+; enough, it is read through the shadow buffer 1 KB at a time
+; (pcx_flags bit 3, pcx_handle). Returns -1 or -2 on failure.
+_pcx_load	proc	far
 	push	bp
 	mov	bp, sp
 	push	si
-	mov	byte ptr C2B44, 0
+	mov	byte ptr pcx_flags, 0
 	mov	ah, 48h
 	mov	bx, 0D0Fh
 	mov	dl, byte ptr [bp+6]
@@ -2322,12 +2444,12 @@ L2B6B:
 	jae	L2BB5
 	mov	ax, seg ASM_BUF
 	mov	dl, byte ptr [bp+6]
-	or	byte ptr C2B44, 8
+	or	byte ptr pcx_flags, 8
 	mov	si, 40h
 	cmp	dl, 1
 	je	L2BB5
-	mov	word ptr D0FE2, 0
-	xor	byte ptr C2B44, 8
+	mov	word ptr buf_seg, 0
+	xor	byte ptr pcx_flags, 8
 	cmp	dl, 7
 	je	L2B9B
 	cmp	dl, 0
@@ -2352,14 +2474,14 @@ L2BB2:
 	pop	bp
 	ret
 L2BB5:
-	mov	word ptr D0FE2, ax
+	mov	word ptr buf_seg, ax
 	mov	ax, 3D00h
 	mov	dx, word ptr [bp+8]
 	int	21h
 	jb	L2BB2
 	push	ds
 	mov	bx, ax
-	mov	ax, word ptr D0FE2
+	mov	ax, word ptr buf_seg
 	mov	ds, ax
 	mov	ah, 3Fh
 	mov	cx, si
@@ -2370,7 +2492,7 @@ L2BB5:
 	xor	dx, dx
 	int	21h
 	pushf
-	test	byte ptr C2B44, 8
+	test	byte ptr pcx_flags, 8
 	jne	L2BED
 	mov	ah, 3Eh
 	int	21h
@@ -2379,7 +2501,7 @@ L2BB5:
 	pop	ds
 	jmp	short L2BB2
 L2BED:
-	mov	word ptr C2B42, bx
+	mov	word ptr pcx_handle, bx
 	popf
 	jae	L2BFC
 	mov	ah, 3Eh
@@ -2389,22 +2511,22 @@ L2BED:
 L2BFC:
 	pop	ds
 	mov	al, byte ptr [bp+6]
-	call	L2C87
+	call	pcx_decode
 	pop	si
 	pop	bp
 	xor	ax, ax
 	dec	ax
-	test	byte ptr C2B44, 8
+	test	byte ptr pcx_flags, 8
 	je	L2C17
-	mov	byte ptr C2B44, 0
+	mov	byte ptr pcx_flags, 0
 	dec	ax
 L2C17:
 	ret
-_f_0F96_2B45	endp
+_pcx_load	endp
 
-; 0F96:2C18
-L2C18	proc	near
-	test	byte ptr C2B44, 8
+; 0F96:2C18 -- pcx_refill: read the next 1 KB of the picture when streaming.
+pcx_refill	proc	near
+	test	byte ptr pcx_flags, 8
 	je	L2C3E
 	test	si, 3FFh
 	jne	L2C3E
@@ -2412,7 +2534,7 @@ L2C18	proc	near
 	push	cx
 	push	bx
 	push	ax
-	mov	bx, word ptr C2B42
+	mov	bx, word ptr pcx_handle
 	xor	dx, dx
 	mov	cx, 400h
 	mov	ah, 3Fh
@@ -2465,14 +2587,15 @@ L2C7F:
 	cmp	bx, 15Ch
 	jb	L2C48
 	jmp	short L2CE9
-L2C18	endp
+pcx_refill	endp
 
-; 0F96:2C87
-L2C87	proc	near
+; 0F96:2C87 -- pcx_decode: unpack the run-length coded picture onto the screen
+; (CGA, Hercules or EGA planes).
+pcx_decode	proc	near
 	push	ds
 	push	si
 	push	di
-	mov	bx, word ptr D0FE2
+	mov	bx, word ptr buf_seg
 	mov	ds, bx
 	xor	di, di
 	mov	si, 80h
@@ -2495,7 +2618,7 @@ L2CAF:
 	jne	L2CD0
 L2CB8:
 	lodsb
-	call	L2C18
+	call	pcx_refill
 	cmp	al, 0C0h
 	jae	L2CC7
 	stosb
@@ -2506,7 +2629,7 @@ L2CC7:
 	mov	cl, al
 	and	cl, 3Fh
 	lodsb
-	call	L2C18
+	call	pcx_refill
 L2CD0:
 	stosb
 	dec	dh
@@ -2525,11 +2648,11 @@ L2CE9:
 	pop	di
 	pop	si
 	pop	ds
-	test	byte ptr C2B44, 8
+	test	byte ptr pcx_flags, 8
 	je	L2D03
-	mov	word ptr D0FE2, 0
+	mov	word ptr buf_seg, 0
 	mov	ah, 3Eh
-	mov	bx, word ptr C2B42
+	mov	bx, word ptr pcx_handle
 	int	21h
 L2D03:
 	ret
@@ -2640,7 +2763,7 @@ L2DAA:
 	shl	cx, 1
 	shl	cx, 1
 	sub	cx, di
-	mov	ax, word ptr D0FE2
+	mov	ax, word ptr buf_seg
 	mov	es, ax
 	or	ax, ax
 	je	L2DE7
@@ -2672,10 +2795,10 @@ L2DD3:
 L2DE7:
 	pop	ds
 	ret
-L2C87	endp
+pcx_decode	endp
 
-; 0F96:2DE9
-L2DE9	proc	near
+; 0F96:2DE9 -- under_save: save the graphics under window bx in buf_seg.
+under_save	proc	near
 	push	ds
 	mov	al, byte ptr _g_card
 	cmp	al, 7
@@ -2704,7 +2827,7 @@ L2DF9:
 L2E1E:
 	shl	cx, 1
 	shl	cx, 1
-	mov	ax, word ptr D0FE2
+	mov	ax, word ptr buf_seg
 	mov	es, ax
 	or	ax, ax
 	je	L2E49
@@ -2756,7 +2879,7 @@ L2E74:
 	shl	cx, 1
 	shl	cx, 1
 	sub	cx, ax
-	mov	ax, word ptr D0FE2
+	mov	ax, word ptr buf_seg
 	mov	es, ax
 	or	ax, ax
 	je	L2EBD
@@ -2789,10 +2912,10 @@ L2E8E:
 L2EBD:
 	pop	ds
 	ret
-L2DE9	endp
+under_save	endp
 
-; 0F96:2EBF
-L2EBF	proc	near
+; 0F96:2EBF -- under_restore: put back what under_save saved.
+under_restore	proc	near
 	push	ds
 	mov	al, byte ptr _g_card
 	cmp	al, 1
@@ -2821,7 +2944,7 @@ L2EF3:
 	shl	cx, 1
 	shl	cx, 1
 	xor	si, si
-	mov	ax, word ptr D0FE2
+	mov	ax, word ptr buf_seg
 	mov	ds, ax
 	or	ax, ax
 	jne	L2F03
@@ -2888,7 +3011,7 @@ L2F62:
 	shl	cx, 1
 	sub	cx, ax
 	xor	si, si
-	mov	ax, word ptr D0FE2
+	mov	ax, word ptr buf_seg
 	mov	ds, ax
 	or	ax, ax
 	jne	L2F78
@@ -2987,7 +3110,7 @@ L301D:
 	shl	cx, 1
 	sub	cx, si
 	xor	si, si
-	mov	ax, word ptr D0FE2
+	mov	ax, word ptr buf_seg
 	mov	ds, ax
 	or	ax, ax
 	jne	L3035
@@ -3042,23 +3165,24 @@ L3079:
 	rep stosb
 	pop	ax
 	jmp	short L3055
-L2EBF	endp
+under_restore	endp
 
-; 0F96:3081
-_f_0F96_3081	proc	far
-	mov	ax, word ptr D0FE2
+; 0F96:3081 -- buf_free: free the DOS memory block buf_seg.
+_buf_free	proc	far
+	mov	ax, word ptr buf_seg
 	or	ax, ax
 	je	L3094
 	mov	es, ax
 	mov	ah, 49h
 	int	21h
-	mov	word ptr D0FE2, 0
+	mov	word ptr buf_seg, 0
 L3094:
 	ret
-_f_0F96_3081	endp
+_buf_free	endp
 
-; 0F96:3095
-_f_0F96_3095	proc	far
+; 0F96:3095 -- mem_claim: on machines with up to 256 KB, enlarge the program's
+; memory block to all that is free.
+_mem_claim	proc	far
 	mov	ax, word ptr __psp
 	mov	es, ax
 	mov	bx, 0FFFFh
@@ -3072,7 +3196,7 @@ _f_0F96_3095	proc	far
 	int	21h
 L30AF:
 	ret
-_f_0F96_3095	endp
+_mem_claim	endp
 
 UTIL_TEXT	ends
 	end

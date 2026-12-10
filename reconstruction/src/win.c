@@ -2,10 +2,10 @@
  * win.c -- text-window library (code segment 0F96, C part)
  *
  * Reconstructed from RFTS.EXE v3.01, image 0x0F960-0x115C2.
- * The assembly half of the segment (0F96:1C73-30AF: screen output,
- * keyboard, speaker) is in win_a.asm / speaker.asm.
+ * The assembly half of the segment (0F96:1C63-30AF: screen output,
+ * video modes, keyboard, speaker, PCX pictures) is in asm.asm.
  *
- * Status: IN PROGRESS -- see tools/verify.sh win (per-function).
+ * Status: EXACT -- see tools/verify.sh win (per-function).
  */
 
 #include "rfts.h"
@@ -447,9 +447,9 @@ void page_set(pg)
 int pg;
 {
     if (pg != g_page) {
-        scr_23A1();
-        scr_2507();
-        scr_23C2(pg);
+        video_off();
+        scr_swap();
+        scr_page(pg);
         g_page = pg;
     }
 }

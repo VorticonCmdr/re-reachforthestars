@@ -924,20 +924,20 @@ int pl;
         }
     }
     if (g_planets[pl]._12 < g_planets[pl]._14)
-        g_planets[pl]._12 += f_0F96_2A06(5);
+        g_planets[pl]._12 += rnd(5);
     else if (g_planets[pl]._12 > g_planets[pl]._14)
-        g_planets[pl]._12 -= f_0F96_2A06(5);
+        g_planets[pl]._12 -= rnd(5);
     if (g_planets[pl]._12 > 100)
         g_planets[pl]._12 = 100;
     else if (g_planets[pl]._12 < 0)
         g_planets[pl]._12 = 0;
     if (g_5162 && g_planets[pl]._12 >= 80 && g_planets[pl]._14 >= 80) {
-        if (f_0F96_2A06(7) - g_planets[pl].klass + 4 > 7) {
+        if (rnd(7) - g_planets[pl].klass + 4 > 7) {
             g_planets[pl]._0a += 5;
             if (g_planets[pl]._0a > 100)
                 g_planets[pl]._0a = 100;
         }
-        if (f_0F96_2A06(7) - g_planets[pl].klass + 4 > 7) {
+        if (rnd(7) - g_planets[pl].klass + 4 > 7) {
             g_planets[pl]._0e += 5;
             if (g_planets[pl]._0e > 200)
                 g_planets[pl]._0e = 200;
@@ -956,10 +956,10 @@ int pl;
             nv = g_planets[pl]._12 * 4 / 40 - 4;
             if (nv < 0) {
                 r = -nv;
-                nv += f_0F96_2A06(r);
+                nv += rnd(r);
             } else if (nv > 1) {
                 r = nv / 2;
-                nv -= f_0F96_2A06(r);
+                nv -= rnd(r);
             }
             growth += nv;
             if (g_plans[pl].service < g_planets[pl]._0c)
@@ -984,10 +984,10 @@ int pl;
             nv = 25;
         else
             nv = 50;
-        if (f_0F96_2A06(100) <= nv) {
+        if (rnd(100) <= nv) {
             g_planets[pl].event = 1;
             nv = (g_planets[pl]._0c - g_plans[pl].service) / 8 + 1;
-            if (f_0F96_2A06(33) < nv)
+            if (rnd(33) < nv)
                 g_planets[pl]._10 = 0;
             else {
                 g_planets[pl]._10 -= nv / 2 + 1;
@@ -1002,7 +1002,7 @@ int pl;
         if (g_5162 && g_planets[pl]._18 * 4 < g_planets[pl]._0c) {
             g_planets[pl].event = 2;
             nv = g_planets[pl]._0c - g_planets[pl]._18 * 4;
-            nv = f_0F96_2A06(nv / 4) + nv / 4 + 1;
+            nv = rnd(nv / 4) + nv / 4 + 1;
 cse2:
             g_planets[pl]._18 -= nv;
             if (g_planets[pl]._18 < 1) {
@@ -1015,7 +1015,7 @@ cse2:
         } else if (!g_5162 && g_planets[pl]._16 * 2 < g_planets[pl]._0c) {
             g_planets[pl].event = 2;
             nv = g_planets[pl]._0c - g_planets[pl]._16 * 2;
-            nv = f_0F96_2A06(nv / 4) + nv / 4 + 1;
+            nv = rnd(nv / 4) + nv / 4 + 1;
             g_planets[pl]._16 -= nv;
 cse:
             if (g_planets[pl]._16 < 1) {
@@ -1028,47 +1028,47 @@ cse:
     if (g_5152 && g_planets[pl]._0c > 0) {
         if (g_planets[pl].event == 4) {
             if (g_5162) {
-                if (f_0F96_2A06(150) + 50 > g_planets[pl]._10)
+                if (rnd(150) + 50 > g_planets[pl]._10)
                     g_planets[pl].event = 0;
-            } else if (g_planets[pl]._10 < f_0F96_2A06(90) + 10)
+            } else if (g_planets[pl]._10 < rnd(90) + 10)
                 g_planets[pl].event = 0;
         } else if (g_planets[pl].event == 5) {
             if (g_5162) {
-                if (f_0F96_2A06(140) + 60 > g_planets[pl]._0c)
+                if (rnd(140) + 60 > g_planets[pl]._0c)
                     g_planets[pl].event = 0;
-            } else if (g_planets[pl]._0c < f_0F96_2A06(60) + 10)
+            } else if (g_planets[pl]._0c < rnd(60) + 10)
                 g_planets[pl].event = 0;
-        } else if (f_0F96_2A06(100) < 3) {
+        } else if (rnd(100) < 3) {
             g_planets[pl].event = 3;
             if (g_5162) {
-                if (g_planets[pl]._0c > f_0F96_2A06(100) + 50)
+                if (g_planets[pl]._0c > rnd(100) + 50)
                     g_planets[pl].event = 5;
-                if (g_planets[pl]._10 > f_0F96_2A06(140) + 70)
+                if (g_planets[pl]._10 > rnd(140) + 70)
                     g_planets[pl].event = 4;
             } else {
-                if (g_planets[pl]._0c > f_0F96_2A06(60) + 10)
+                if (g_planets[pl]._0c > rnd(60) + 10)
                     g_planets[pl].event = 5;
-                if (g_planets[pl]._10 > f_0F96_2A06(90) + 10)
+                if (g_planets[pl]._10 > rnd(90) + 10)
                     g_planets[pl].event = 4;
             }
         }
         switch (g_planets[pl].event) {
         case 3:
-            g_planets[pl]._0c -= f_0F96_2A06(10);
+            g_planets[pl]._0c -= rnd(10);
             if (g_planets[pl]._0c < 1)
                 g_planets[pl]._0c = 1;
-            g_planets[pl]._10 -= f_0F96_2A06(3) - 1;
+            g_planets[pl]._10 -= rnd(3) - 1;
             if (g_planets[pl]._10 < 0)
                 g_planets[pl]._10 = 0;
             if (g_5162) {
-                g_planets[pl]._18 -= f_0F96_2A06(3) - 1;
+                g_planets[pl]._18 -= rnd(3) - 1;
                 if (g_planets[pl]._18 < 0) {
                     g_planets[pl]._18 = 0;
                     if (g_planets[pl].owner != g_planets[pl]._08)
                         g_planets[pl].owner = g_planets[pl]._08;
                 }
             } else {
-                g_planets[pl]._16 -= f_0F96_2A06(3) - 1;
+                g_planets[pl]._16 -= rnd(3) - 1;
                 if (g_planets[pl]._16 < 0) {
                     g_planets[pl]._16 = 0;
                     if (g_planets[pl].owner != g_planets[pl]._08)
@@ -1077,11 +1077,11 @@ cse:
             }
             break;
         case 4:
-            g_planets[pl]._0c -= f_0F96_2A06(5);
+            g_planets[pl]._0c -= rnd(5);
             if (g_planets[pl]._0c < 1)
                 g_planets[pl]._0c = 1;
             if (g_5162) {
-                g_planets[pl]._18 -= f_0F96_2A06(5);
+                g_planets[pl]._18 -= rnd(5);
                 if (g_planets[pl]._18 < 0) {
                     g_planets[pl]._18 = 0;
                     if (g_planets[pl].owner != g_planets[pl]._08)
@@ -1090,7 +1090,7 @@ cse:
                 if (g_planets[pl]._16 > g_planets[pl]._18 * 2)
                     g_planets[pl]._16 = g_planets[pl]._18 * 2;
             }
-            g_planets[pl]._14 -= f_0F96_2A06(5);
+            g_planets[pl]._14 -= rnd(5);
             if (g_planets[pl]._14 < 0)
                 g_planets[pl]._14 = 0;
             g_planets[pl]._10--;
@@ -1098,11 +1098,11 @@ cse:
                 g_planets[pl]._10 = 0;
             break;
         case 5:
-            g_planets[pl]._0c -= f_0F96_2A06(10);
+            g_planets[pl]._0c -= rnd(10);
             if (g_planets[pl]._0c < 1)
                 g_planets[pl]._0c = 1;
             if (g_5162) {
-                g_planets[pl]._18 -= f_0F96_2A06(5);
+                g_planets[pl]._18 -= rnd(5);
                 if (g_planets[pl]._18 < 0) {
                     g_planets[pl]._18 = 0;
                     if (g_planets[pl].owner != g_planets[pl]._08)
@@ -1111,7 +1111,7 @@ cse:
                 if (g_planets[pl]._16 > g_planets[pl]._18 * 2)
                     g_planets[pl]._16 = g_planets[pl]._18 * 2;
             }
-            g_planets[pl]._12 -= f_0F96_2A06(10);
+            g_planets[pl]._12 -= rnd(10);
             if (g_planets[pl]._12 < 0)
                 g_planets[pl]._12 = 0;
             break;

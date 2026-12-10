@@ -824,7 +824,7 @@ int key;
         } else if (count == 1) {
             if (fleet_order(found2))
                 sfx_blip();
-            f_0F96_226D();
+            kbd_flush();
             g_editing = 0;
             redraw = 1;
         }

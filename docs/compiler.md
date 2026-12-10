@@ -58,11 +58,11 @@ Installed in `compiler/` (git-ignored, like MSC 4.0), from WinWorld's disk image
 | `compiler/masm50` | MASM 5.00 (1987-07-31) | 2 disks |
 | `compiler/masm51` | MASM 5.10 (1988-02-01) | disks 1–4 (DOS); disk 5, the OS/2 tools, in `masm51/OS2` |
 
-Both run under emu2 (`EMU2_DRIVE_C=compiler/masm51 emu2 MASM.EXE 'T.ASM,T.OBJ;'`). For a test file they give identical code, including that `EB 04 90` padding. MASM 4.0 (1985) would be the third candidate by date.
+Both run under emu2 (`EMU2_DRIVE_C=compiler/masm51 emu2 MASM.EXE 'T.ASM,T.OBJ;'`). For a test file they give identical code, including that `EB 04 90` padding. MASM 4.00 (1985-10-16) is installed too, in `compiler/masm40`. The reconstructed `src/asm.asm` assembles to the original bytes with all three, and the linked, packed EXE is identical with each: the binary cannot tell them apart.
 
 ## Open questions / next steps
 
 - [ ] Confirm in Ghidra by matching the startup code (`_astart`, `_cinit`) and library routines against MSC 4.0.
 - [x] Memory model: large-ish. Code makes far calls between many segments (e.g. `lcall 0F96:1C08`), and DGROUP is at paragraph 233C.
 - [x] Unpack EXEPACK (`src/lib/exe.js`).
-- [ ] Check for hand-written assembly modules (graphics drivers for CGA/EGA/HGC).
+- [x] Check for hand-written assembly modules (graphics drivers for CGA/EGA/HGC): one, `src/asm.asm`, byte-exact.

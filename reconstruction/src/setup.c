@@ -51,10 +51,10 @@ void game_setup()
     int u2v, w, row, u1;
 
     config_load();
-    f_0F96_2A1C();
+    int24_hook();
     win_init();
     if (g_card == 3)
-        f_0F96_3095();
+        mem_claim();
     t0 = bios_ticks();
     srand((unsigned)t0);
     view_init();
@@ -129,11 +129,11 @@ void game_setup()
     win_unlink(g_optwin);
     win_drawitems(g_cmdbar);
     win_show(g_cmdbar);
-    f_0F96_2524();
+    scr_save();
     page_lists(0);
     g_page = 0;
-    scr_23A1();
-    scr_23C2(0);
+    video_off();
+    scr_page(0);
 }
 
 /* 09B7:07F9 -- the map window and the command bar */

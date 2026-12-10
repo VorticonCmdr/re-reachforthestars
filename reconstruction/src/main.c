@@ -121,7 +121,7 @@ main()
             wins_end();
         }
     } while (!g_5802);
-    f_0F96_2A38();
+    int24_unhook();
     exit(0);
 }
 
@@ -266,7 +266,7 @@ WINDOW *m;
             break;
         }
     } else if (m == g_quitmenu && keyv == 1) {
-        f_0F96_2A38();
+        int24_unhook();
         exit(0);
     }
 }
@@ -1318,7 +1318,7 @@ void novas()
             nnovas++;
     if (cand > -1) {
         chance = g_587E / 10 + (6 - g_1EE4) * 5 + 8;
-        if (f_0F96_2A06(100) < chance) {
+        if (rnd(100) < chance) {
             map_goto(cand, 0);
             g_stars[cand]._1c = 2;
             map_draw(0, 0);
@@ -1343,7 +1343,7 @@ void novas()
                                      * moves "g_1EE4--" out of line and keeps
                                      * this branch's "g_1EE4 = 0", as the
                                      * original has it */
-            if (f_0F96_2A06(100) < (6 - g_1EE4) * 5 + 10) {
+            if (rnd(100) < (6 - g_1EE4) * 5 + 10) {
                 g_stars[cand]._1c == 0;     /* sic: meant to calm the star */
                 g_1EE4 = 0;
                 break;
@@ -1353,7 +1353,7 @@ void novas()
         }
     }
     do
-        s = f_0F96_2A06(54) - 1;
+        s = rnd(54) - 1;
     while (g_stars[s]._1c == 2);
     chance = g_587E / 10;
     plx = g_stars[s].first_planet;  /* the for loop, written out: after the
@@ -1367,7 +1367,7 @@ void novas()
         plx++;
 test:   ;
     } while (plx < g_stars[s].first_planet + g_stars[s].nplanets);
-    if (f_0F96_2A06(100) < chance) {
+    if (rnd(100) < chance) {
         g_stars[s]._1c = 1;
         g_1EE4 = 5;
     }
@@ -1403,7 +1403,7 @@ void vp_vary()
                     for (wdess = 1; wdess < 5; wdess++)
                         for (wconp = 1; wconp < 5; wconp++)
                             if (wconp + wdess + wbat + wdev == 8
-                                && (f_0F96_2A06(4) > 3 || !found)) {
+                                && (rnd(4) > 3 || !found)) {
                                 v = g_players[g_cur_player].develop * wdev / 2
                                   + g_players[g_cur_player].battles * wbat / 2
                                   + g_players[g_cur_player].conquest * wconp / 2
@@ -1430,17 +1430,17 @@ void xeno_turn()
     win_select(g_mapwin);
     for (i = 0; i < 2; i++)
         if (g_marks[i].on) {
-            if (f_0F96_2A06(100) < 15) {
+            if (rnd(100) < 15) {
                 g_marks[i].on = 0;
                 map_cell(g_marks[i].x, g_marks[i].y, 0, i * 4);
             } else if (g_grid[g_marks[i].x][g_marks[i].y] <= -1
                        || g_grid[g_marks[i].x][g_marks[i].y] >= 54
-                       || f_0F96_2A06(10) > 6)
+                       || rnd(10) > 6)
                 xeno_move(i);
-        } else if (f_0F96_2A06(100) < 15) {
+        } else if (rnd(100) < 15) {
             g_marks[i].on = 1;
-            g_marks[i].y = f_0F96_2A06(23) - 1;
-            g_marks[i].x = f_0F96_2A06(34) - 1;
+            g_marks[i].y = rnd(23) - 1;
+            g_marks[i].x = rnd(34) - 1;
             map_cell(g_marks[i].x, g_marks[i].y, 1, i * 4);
         }
     win_select(cur);
@@ -1455,11 +1455,11 @@ int i;
 
     here = g_grid[g_marks[i].x][g_marks[i].y];
     best2 = 0;
-    targets = f_0F96_2A06(54) - 1;
+    targets = rnd(54) - 1;
     for (sp = 0; sp < 54; sp++) {
         if (sp == here)
             continue;
-        score = f_0F96_2A06(5) - star_dist(&g_marks[i], &g_stars[sp]) / 3 + 2;
+        score = rnd(5) - star_dist(&g_marks[i], &g_stars[sp]) / 3 + 2;
         if (g_stars[sp].nplanets > 0)
             for (plv = g_stars[sp].first_planet;
                  plv < g_stars[sp].first_planet + g_stars[sp].nplanets; plv++)

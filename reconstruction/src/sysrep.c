@@ -259,7 +259,7 @@ int planet, x, y;
             r.top = y + 2;
             r.right = g_syscol[k + 1] + x;
             r.bottom = r.top + 8;
-            f_0F96_2186(&r, g_3192);
+            rect_attr(&r, g_3192);
         }
 }
 
@@ -279,7 +279,7 @@ int planet;
             r.top = 2;
             r.right = g_syscol[k + 1];
             r.bottom = r.top + 8;
-            f_0F96_2186(&r, attr2 = g_stars[g_cur_star].first_planet + k == planet
+            rect_attr(&r, attr2 = g_stars[g_cur_star].first_planet + k == planet
                                     ? g_5AFA : 31);
         }
         win_select(olds);

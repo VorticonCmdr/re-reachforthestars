@@ -2,9 +2,9 @@
 
 The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from the shipped executable, so that the original compiler turns it back into **byte-identical** code.
 
-**Progress:** all 294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
+**Progress:** all 294 game C functions and the hand-written assembly byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
 
-- all C code in segment 0F96 (window, menu and dialog library, file chooser, timer);
+- segment 0F96: the window, menu and dialog library and file chooser in C, and the assembly part (screen output for every display card, video modes, fonts, keyboard, speaker, PCX pictures);
 - segment 12A1 (sound effects);
 - segment 030E (star-system report window);
 - segment 09B7 (start-up: colours, menus, map window, ship speeds);
@@ -19,7 +19,7 @@ The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from
 - segment 0720 (new game: set-up screen, galaxy generation, cost and victory-point dialogs);
 - segment 0000 (main loop, turn sequence, end of turn, novas, xenophobes, end of game).
 
-Every C module of the game is reconstructed. **Linked with MSC 4.0's LINK and library, and EXEPACKed, the sources give a file identical to the shipped `RFTS.EXE`, all 153,055 bytes** (`tools/link.sh`; see "Building the whole EXE"). The hand-written assembly in segment 0F96 still goes into that link as the original bytes; it is the one part not reconstructed as source.
+Every C module of the game is reconstructed. **Linked with MSC 4.0's LINK and library, and EXEPACKed, the sources give a file identical to the shipped `RFTS.EXE`, all 153,055 bytes** (`tools/link.sh`; see "Building the whole EXE"). Nothing in that link is copied from the original except the Microsoft C library.
 
 Run `tools/verify.sh` to recheck the modules, `tools/link.sh` for the whole file.
 
@@ -57,6 +57,7 @@ Build flags: **`CL /AM /J /c`**: medium model, `char` unsigned by default, defau
 # 2. DOS emulator: emu2 (https://github.com/dmsc/emu2), built into compiler/bin
 git clone --depth 1 https://github.com/dmsc/emu2.git /tmp/emu2 && make -C /tmp/emu2 && cp /tmp/emu2/emu2 compiler/bin/
 # 3. original image: the viewer's RFTS.EXE page → "Unpacked .bin", saved as compiler/rfts.unpacked.bin
+# 4. MASM (for src/asm.asm): unpack MASM 4.0, 5.0 or 5.1 into compiler/masm40, masm50 or masm51
 ```
 
 ## Matching workflow
@@ -154,7 +155,7 @@ Segments are found as far-call targets; "C functions" counts `__chkstk` prologue
 | **0720** | 0x07201–0x09B76 | 10,614 | 25 | 34 | **new game, set-up screen, galaxy generation: byte-exact (`src/newgame.c`)**. The earlier rows "0774" and "0876" were parts of this module |
 | **09B7** | 0x09B77–0x0A4CC | 2,390 | 4 | 9 | **start-up, menus, map window: byte-exact (`src/setup.c`)** |
 | **0A4C** | 0x0A4CD–0x0F95F | 21,651 | 25 | 48 | **computer players: byte-exact (`src/ai.c`)**. The earlier rows "0AB8" and "0F75" were parts of this module |
-| **0F96** | 0x0F960–0x12A0F | 12,464 | 42 | 1442 | shared library. **C part byte-exact** (`src/win.c`); asm part (0x115D3–0x12A0F) pending |
+| **0F96** | 0x0F960–0x12A0F | 12,464 | 42 | 1442 | shared library. **Byte-exact**: C part `src/win.c`, assembly 0x115C3–0x12A0F `src/asm.asm` |
 | **12A1** | 0x12A10–0x12DCF | 960 | 25 | 59 | **sound effects: byte-exact (`src/sfx.c`)** |
 | **12DD** | 0x12DD0–0x14200 | 5,169 | 15 | 82 | **map drawing: byte-exact (`src/map.c`)** |
 | **1420** | 0x14201–0x18286 | 16,518 | 26 | 78 | **production orders, planet turn: byte-exact (`src/prod.c`)**. The earlier row "16B8" was part of this module |
@@ -183,7 +184,7 @@ The notes in the right-hand column are first impressions from string references,
 | `src/sysrep.c` | segment 030E, all 6 functions: the star-system report window | **Exact**: 2917/2917 bytes, 283/283 refs, `_DATA` 416 bytes (pointer table relocated) |
 | `src/colony.c` | segment 03C5, all 4 functions: the colonise / invade dialog and the check that opens it | **Exact**: 1929/1929 bytes, 189/189 refs, `_DATA` 112 bytes |
 | `src/fleet.c` | segment 043D, all 35 functions: fleet table, movement on the 23×34 hex torus, ranges, fleet window and its keys | **Exact**: 11815/11815 bytes, 1090/1090 refs, `_DATA` 305 bytes, `CONST` 8 bytes |
-| `src/speaker.asm` | 0F96:29BA–29E0 | Same instructions as the original, by inspection. Not assembled: MASM is not part of MSC 4.0 |
+| `src/asm.asm` | 0F96:1C63–30AF, 30 public and 14 internal routines, `_DATA` (DGROUP 0FD2–10BD), the shadow screen and font segments | **Exact** with MASM 4.0, 5.0 and 5.1: 5197/5197 bytes, 219/219 refs, `_DATA` 236 bytes |
 | `include/rfts.h` | shared declarations | Names are ours |
 
 Things the pilot established:
@@ -214,6 +215,14 @@ Things the pilot established:
 - **Variable victory points** (option 11, `vp_vary`): at the end of the game, if the leader is human, the current player's multipliers are reset to the combination totalling 8 that maximises their score. The variable meant to pick a combination at random is never set.
 - **Fleets** are 108 slots of 22 bytes at DGROUP:200E: star, a 3-bit owner and 5-bit state (idle/ordered/moving), position, destination (star, or −1…−3 for planets of the current star), and six ship counts. The fleet's speed is that of its slowest ship type (DGROUP:2D68). The range from a colony depends on a 2-bit tech level: 3, 4, 5 or 7 hexes (`g_range`).
 
+## The assembly part
+
+`src/asm.asm` is the hand-written part of segment 0F96: the screen output under the window library, for every display card. `tools/masm.sh asm` assembles it with MASM 5.1 (`MASMVER=40` or `50` for the others) under emu2, with `/MX` so that names keep their case; `tools/verify.sh asm` checks it like a C module.
+
+- **How it was made.** `tools/asmgen.py` disassembled the original bytes with capstone into a first MASM draft: labels for every jump and call target, the names of `maps/symbols.txt` for public routines, the C globals' names for DGROUP addresses, and its data and far segments as `db`. Writing a forward `jmp` without `SHORT` gives MASM's `EB xx 90` exactly where the original has it, and `xchg` needs its operands the other way round to MASM's choice. Beyond that the draft assembled to the original bytes. Then it was named and commented by hand.
+- **Which assembler.** MASM 4.0, 5.0 and 5.1 all give the same code, and the whole linked EXE is identical with any of them. Nothing in the binary tells them apart. The source uses `PROC FAR`/`NEAR` with plain `ret`, which MASM 4.0 also accepts (it has no `RETF`).
+- **What it does.** A window is drawn cell by cell: `put_cell` checks the windows in front, then calls the writer for the display card (`put_tab`: text, CGA, Hercules, Tandy, the BIOS, EGA mode 10h). In graphics modes, characters 80h and up come from its own 8-line font; in EGA/VGA text the 14-line font is loaded into the character generator. Pictures are PCX files unpacked straight to video memory. The four instructions at 0F96:1DB4 (and 2038) are never executed: a `jmp` skips a choice between the window lists of the two pages.
+
 ## Building the whole EXE
 
 ```sh
@@ -222,7 +231,7 @@ tools/link.sh     # compile all modules into build/link, link, EXEPACK, compare
 
 The modules are linked in the order of their code segments (`main sysrep colony fleet newgame setup ai win asm sfx map prod combat report save globals`) with the MSC 4.0 library (`MLIBC`, `MLIBFP`, `EM`), as `LINK @RFTS.LNK`. Then `EXEPACK` compresses the result, and it must equal `game/RFTS.EXE`. Getting there needed:
 
-- **Code segment 0F96.** `win.c` is compiled with `/NT UTIL_TEXT`, so it shares one segment with the assembly part. Until that is reconstructed, `tools/asmblob.py` makes a stand-in object from the original bytes: the code, its `_DATA` (DGROUP 0FD2–10BD) and its two far data segments, with the 7 fixups and 30 public names.
+- **Code segment 0F96.** `win.c` is compiled with `/NT UTIL_TEXT`, so it shares one segment with `asm.asm`, which follows it. (`tools/asmblob.py` can still make a stand-in object for the assembly part from the original bytes; `link.sh` uses it only if `src/asm.asm` is missing.)
 - **The uninitialised globals.** They are communals (`COMDEF`), and LINK 3.05 places them in `c_common` by walking a 256-entry hash table of their names, newest first within a bucket. The hash is `len + Σ (c | 0x20) << (i & 3)` over the name with its underscore, and the bucket is the low byte. The original names are lost, so `tools/commons.py` gives each global a link name that lands in the right bucket: the readable name if it fits, otherwise the name with a one- to three-letter suffix (`maps/linknames.txt`). `tools/objren.py` renames them in the object files just before linking; the C sources keep the readable names. Bytes that no code names become `g_XXXX` arrays. They are defined in `src/globals.c`, which is generated and linked last, along with every other global not defined in `main.c` or `newgame.c`.
 - **Static data in `_BSS`.** `main.c` has one `static int` (DGROUP:1EE4) and `idle_hook` two local statics (1EE6, 1EE8). As file-level statics, the `long` would have come first.
 - **Record boundaries.** MSC splits code into data records of about 950 bytes, each followed by its fixups in descending order. LINK writes relocations in that order, and EXEPACK keeps it, so the module boundaries show in the packed file. Two things did not match until the sources were regrouped: `delay`, `tone` and `str_len2` (once `timer.c`) belong in `win.c`, and `map_nop` (12DD:0000, the first function of the map segment) is the last function of `sfx.c`.
@@ -240,7 +249,7 @@ The modules are linked in the order of their code segments (`main sysrep colony 
 
 1. ~~Set up byte-matching~~: done (`tools/verify.sh`, default `CL /AM`).
 2. ~~Reconstruct the game's C modules~~: done, all 294 functions.
-3. The hand-written assembly in segment 0F96 (0x115C3–0x12A0F) is still undocumented. MASM is not part of MSC 4.0, so it can only be checked by inspection or with another assembler. `tools/link.sh` uses `src/asm.asm` instead of the stand-in once it exists (assembling it still needs a step there).
+3. ~~The hand-written assembly in segment 0F96~~: done, `src/asm.asm` (see "The assembly part").
 4. ~~Link a whole RFTS.EXE and compare it~~: done, identical after EXEPACK (`tools/link.sh`).
 
 ## A note on rights

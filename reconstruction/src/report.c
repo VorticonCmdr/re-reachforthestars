@@ -32,7 +32,7 @@ void status_turn()
         if (!g_2E54 && g_2F0C->shown) {
             g_2F0C->shown = 0;
             win_unlink(g_2F0C);
-            f_0F96_253A();
+            shadow_clear();
         }
         page_lists(1);
         page_set(1);
@@ -586,7 +586,7 @@ void fullmap_open()
             g_card = 1;
             g_2AAC = 1;
             colors_init();
-            f_0F96_2AE2(g_card);
+            video_mode(g_card);
             scr_init();
             win_drawitems(g_mapwin);
         }
@@ -636,8 +636,8 @@ void fullmap_close()
             g_2AAC = 0;
             g_card = g_card_saved;
             colors_init();
-            f_0F96_2AE2(g_card);
-            scr_23C2(0);
+            video_mode(g_card);
+            scr_page(0);
             scr_init();
             win_drawitems(g_mapwin);
             g_31E6->shown = 0;
@@ -650,7 +650,7 @@ void fullmap_close()
         } else {
             win_close(g_31E6);
             if (g_card == 2)
-                f_0F96_227A();
+                hgc_clear_bottom();
         }
     }
 }

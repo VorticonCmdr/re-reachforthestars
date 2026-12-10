@@ -73,13 +73,39 @@ typedef struct window {         /* 0x36 bytes */
 } WINDOW;
 
 
-/* ---- speaker.asm (segment 0F96) */
+/* ---- asm.asm (segment 0F96, 0F96:1C63-30AF) */
+void gotoxy();          /* 0F96:1C73 (int x, int y) cursor of g_curwin */
+void win_putc();        /* 0F96:1D09 (int c) */
+void win_putca();       /* 0F96:1D49 (int c, int attr) */
+void win_show();        /* 0F96:1DFC (WINDOW *w) */
+void win_redraw();      /* 0F96:1F83 (WINDOW *w) the frame's top edge and title */
+void win_hide();        /* 0F96:1FA9 (WINDOW *w) */
+void rect_attr();       /* 0F96:2186 (RECT *r, int attr) */
+void rect_invert();     /* 0F96:2191 (RECT *r) */
+int  poll_event();      /* 0F96:222A (int *ev) -> 1 if a key was read */
+void kbd_flush();       /* 0F96:226D */
+void hgc_clear_bottom(); /* 0F96:227A */
+void scr_init();        /* 0F96:22AF video variables for g_card */
+void video_off();       /* 0F96:23A1 */
+void scr_page();        /* 0F96:23C2 (int page) 1 text, 0 graphics */
+void scr_swap();        /* 0F96:2507 text screen <-> shadow buffer */
+void scr_save();        /* 0F96:2524 text screen -> shadow buffer */
+void shadow_clear();    /* 0F96:253A */
+int  dir_list();        /* 0F96:2964 (char names[][9], int *n, char *pattern) */
 void spk_on();          /* 0F96:29BA */
 void spk_off();         /* 0F96:29C1 */
-void spk_freq();        /* 0F96:29C8  (int hz) */
+void spk_freq();        /* 0F96:29C8 (int hz) */
 long bios_ticks();      /* 0F96:29E0 */
+void set_drive();       /* 0F96:29F4 (int letter) */
+int  rnd();             /* 0F96:2A06 (int n) -> 1..n */
+void int24_hook();      /* 0F96:2A1C critical errors fail quietly */
+void int24_unhook();    /* 0F96:2A38 and back to text mode 3 */
+void video_mode();      /* 0F96:2AE2 (int card) */
+int  pcx_load();        /* 0F96:2B45 (int card, char *name) -> -1/-2 on failure */
+void buf_free();        /* 0F96:3081 */
+void mem_claim();       /* 0F96:3095 */
 
-/* ---- timer.c (segment 0F96) */
+/* ---- win.c (segment 0F96) */
 void delay();           /* 0F96:1BBD  (long ticks) */
 void tone();            /* 0F96:1C08  (int hz, long ticks) */
 
@@ -109,25 +135,13 @@ void win_puts();        /* 0F96:036B */
 void item_add();        /* 0F96:06E3 */
 int  win_dialog();      /* 0F96:0AFF */
 
-/* ---- window assembly routines (segment 0F96) */
-void scr_init();        /* 0F96:22AF */
-int  dir_list();        /* 0F96:2964  (char names[][9], int *n, char *pattern) */
+/* ---- more of win.c (segment 0F96) */
 void win_pad();         /* 0F96:06A5 */
 void rect_set();        /* 0F96:1427 */
 void rect_clear();      /* 0F96:064D */
-void gotoxy();          /* 0F96:1C73  (int x, int y) */
-void win_putc();        /* 0F96:1D09  (int c) */
-void win_putca();       /* 0F96:1D49  (int c, int attr) */
-void win_redraw();      /* 0F96:1F83  (WINDOW *w) */
-void win_hide();        /* 0F96:1FA9  (WINDOW *w) */
-void win_show();        /* 0F96:1DFC  (WINDOW *w) */
-void scr_23A1();        /* 0F96:23A1 */
-void scr_2507();        /* 0F96:2507 */
-void scr_23C2();        /* 0F96:23C2  (int page) */
 
 /* ---- not yet reconstructed */
 void hgc_font();       /* 1BFD:0C9D  (char *buf) */
-int  poll_event();      /* 0F96:222A  (char *ev) -> nonzero on key/mouse event (guess) */
 void idle_hook();       /* 12DD:05C1 */
 
 /* ---- sfx.c (segment 12A1) */
@@ -475,9 +489,6 @@ void fullmap_cell();    /* 1A7C:16E2 */
 void sfx_hook_0320();   /* 12A1:0320 */
 void sfx_growl();       /* 12A1:010B */
 void sfx_hook_032E();   /* 12A1:032E */
-void f_0F96_253A();     /* 0F96:253A */
-void f_0F96_227A();     /* 0F96:227A */
-void f_0F96_2AE2();     /* 0F96:2AE2 (card) */
 
 /* ---- combat.c (segment 1828) */
 typedef struct combat {         /* 26 bytes, g_combat[5] at DGROUP:2E8A */
@@ -515,11 +526,8 @@ int  ev_get();          /* 0F96:14EC (EVENT *) */
 void sfx_hook_0304();   /* 12A1:0304 */
 void sfx_hook_033C();   /* 12A1:033C */
 void sfx_hook_034A();   /* 12A1:034A */
-int  f_0F96_2A06();     /* 0F96:2A06 (n) random? */
 void ai_combat();     /* 0A4C:2981 */
 void ai_attack();     /* 0A4C:2E54 (star, player) */
-void rect_invert();     /* 0F96:2191 (RECT *) */
-void f_0F96_226D();     /* 0F96:226D */
 void game_save();       /* 1BFD:0007 */
 void err_box();         /* 1BFD:0284 (msg, detail or 0 for strerror) */
 void game_save_as();    /* 1BFD:03C7 */
@@ -530,7 +538,6 @@ void game_load();       /* 1BFD:05F7 */
 void busy_show();       /* 1BFD:08A4 */
 void disk_prompt();     /* 1BFD:0949 */
 void config_load();     /* 1BFD:0B0E */
-void f_0F96_29F4();     /* 0F96:29F4 (drive letter?) */
 void opt_items();       /* 0720:0C77 */
 int  costs_window();    /* 0720:198A (buttons) */
 int  moves_window();    /* 0720:2058 (buttons) */
@@ -540,16 +547,12 @@ void game_setup();      /* 09B7:00F4 */
 void view_init();       /* 09B7:07F9 */
 void speeds_init();     /* 09B7:0925 */
 void costs_std();       /* 0720:17CC */
-void f_0F96_2A1C();     /* 0F96:2A1C */
-void f_0F96_3095();     /* 0F96:3095 */
-void f_0F96_2524();     /* 0F96:2524 */
 void sys_open();        /* 030E:000C */
 void sys_refresh();     /* 030E:0137 */
 void sys_draw();        /* 030E:0199 */
 void sys_close();       /* 030E:0A1A */
 void sys_mark();        /* 030E:0A4D */
 void sys_hilite();      /* 030E:0ACA */
-void f_0F96_2186();     /* 0F96:2186 (RECT *, attr) */
 void colon_header();    /* 03C5:0001 */
 int  colon_update();    /* 03C5:00DD */
 void colonise();        /* 03C5:0261 */
@@ -670,8 +673,6 @@ void ai_escort();     /* 0A4C:52B0 (fleet, newfleet) */
 
 /* ---- segment 0720: new game (src/newgame.c) ---- */
 void ai_init();         /* 0A4C:511B */
-int  f_0F96_2B45();     /* 0F96:2B45 (card, name) shows a PCX picture: -1/-2 on failure */
-void f_0F96_3081();     /* 0F96:3081 */
 int  str_len();         /* 0F96:03A4 */
 void item_setflags();   /* 0F96:0782 (win, index, flags) */
 void game_new();        /* 0720:0001 */
@@ -728,5 +729,4 @@ void vp_vary();         /* 0000:2AE0 */
 void xeno_turn();       /* 0000:2D0F */
 void xeno_move();       /* 0000:2E8D (i) */
 void sfx_hook_02F6();   /* 12A1:02F6 (far function pointer) */
-void f_0F96_2A38();     /* 0F96:2A38 restores the screen before exit */
 void exit();

@@ -320,9 +320,9 @@ void setup_screen()
             if (g_options[11])
                 for (j = 1; j < 5; j++)
                     if (g_players[j].tech_b < 3) {
-                        g_players[j].w_dev = f_0F96_2A06(3);
-                        g_players[j].w_bat = f_0F96_2A06(3);
-                        g_players[j].w_con = f_0F96_2A06(3);
+                        g_players[j].w_dev = rnd(3);
+                        g_players[j].w_bat = rnd(3);
+                        g_players[j].w_con = rnd(3);
                         if (g_players[j].w_bat + g_players[j].w_con + g_players[j].w_dev > 7)
                             g_players[j].w_con = 1;
                         else if (g_players[j].w_bat + g_players[j].w_con + g_players[j].w_dev < 4)
@@ -448,17 +448,17 @@ void planet_new(klass, s)
 int klass, s;
 {
     if (g_stars[s].first_planet == g_58DA)
-        g_planets[g_58DA]._02 = f_0F96_2A06(4) - 1;
+        g_planets[g_58DA]._02 = rnd(4) - 1;
     else
-        g_planets[g_58DA]._02 = g_planets[g_58DA - 1]._02 + f_0F96_2A06(3);
+        g_planets[g_58DA]._02 = g_planets[g_58DA - 1]._02 + rnd(3);
     g_planets[g_58DA].star = s;
     g_planets[g_58DA].klass = klass;
     g_planets[g_58DA].event = 0;
     g_planets[g_58DA].owner = 0;
     g_planets[g_58DA]._08 = 0;
-    g_planets[g_58DA]._0a = g_t0AF8[klass] + f_0F96_2A06(g_t0B10[klass]) * 5;
-    g_planets[g_58DA]._0e = g_t0B00[klass] + f_0F96_2A06(g_t0B18[klass]) * 5;
-    g_planets[g_58DA]._14 = g_t0B08[klass] + f_0F96_2A06(g_t0B20[klass]) * 5;
+    g_planets[g_58DA]._0a = g_t0AF8[klass] + rnd(g_t0B10[klass]) * 5;
+    g_planets[g_58DA]._0e = g_t0B00[klass] + rnd(g_t0B18[klass]) * 5;
+    g_planets[g_58DA]._14 = g_t0B08[klass] + rnd(g_t0B20[klass]) * 5;
     g_planets[g_58DA]._0c = 0;
     g_planets[g_58DA]._10 = 0;
     g_planets[g_58DA]._12 = 0;
@@ -481,7 +481,7 @@ void homes_place()
         okw = 0;
         do {
             okw = 1;
-            sp = f_0F96_2A06(54) - 1;
+            sp = rnd(54) - 1;
             if (g_options[0] && ps == 2)
                 sp = 38;
             if (g_stars[sp].nplanets == 0)
@@ -511,20 +511,20 @@ void homes_place()
         g_planets[plx].owner = ps;
         g_planets[plx]._08 = ps;
         g_planets[plx].klass = 0;
-        r = f_0F96_2A06(8);
+        r = rnd(8);
         bonus2 = 10;
         if (r == 1)
             bonus2 = 5;
         else if (r == 8)
             bonus2 = 15;
         g_planets[plx]._0a = bonus2 + 80;
-        r = f_0F96_2A06(8);
+        r = rnd(8);
         if (r == 1)
             bonus2 = 5;
         else if (r == 8)
             bonus2 = 15;
         g_planets[plx]._0e = bonus2 + 30;
-        r = f_0F96_2A06(8);
+        r = rnd(8);
         if (r == 1)
             bonus2 = 5;
         else if (r == 8)
@@ -557,7 +557,7 @@ void planets_make()
     g_58DA = 1;
     s = 0;
     do {
-        g_stars[s].nplanets = (f_0F96_2A06(4) + f_0F96_2A06(4) - 1) / 2;
+        g_stars[s].nplanets = (rnd(4) + rnd(4) - 1) / 2;
         if (g_stars[s].nplanets + g_58DA > 108)
             g_stars[s].nplanets = 0;
         had0 = 0;
@@ -565,7 +565,7 @@ void planets_make()
         if (g_stars[s].nplanets > 0)
             g_stars[s].first_planet = g_58DA;
         for (k2 = 0; k2 < g_stars[s].nplanets; k2++) {
-            r2 = f_0F96_2A06(100);
+            r2 = rnd(100);
             klass2 = 3;
             if (r2 <= g_classprob[g_starclass[s]][0])
                 klass2 = 0;
@@ -596,7 +596,7 @@ void stars_scatter()
 
     ss = 0;
     do {
-        point_set(&g_stars[ss], f_0F96_2A06(34) - 1, f_0F96_2A06(22) - 1);
+        point_set(&g_stars[ss], rnd(34) - 1, rnd(22) - 1);
         ok = 0;
 again:  /* a while (!ok) would have its first test threaded away */
         if (!ok) {
@@ -1099,7 +1099,7 @@ void homes_random()
         oks = 0;
         while (!oks) {
             oks = 1;
-            s = f_0F96_2A06(54) - 1;
+            s = rnd(54) - 1;
             for (qs = 1; qs < pp; qs++)
                 if (star_dist(&g_stars[s], &g_stars[g_players[qs].home]) < 6)
                     oks = 0;
@@ -1139,10 +1139,10 @@ void pcx_show()
     colors_init();
     g_flags_0F5C |= 1;
     scr_init();
-    f_0F96_2AE2(g_card);
+    video_mode(g_card);
     r = 0;
     if ((!(g_flags_0F5C & 2) || g_card != 1)
-        && (r = f_0F96_2B45(g_card, g_pcx[g_card_saved])) == -1)
+        && (r = pcx_load(g_card, g_pcx[g_card_saved])) == -1)
         title_wait();
     else {
         if (r == -2)
@@ -1160,9 +1160,9 @@ void pcx_show()
             scr_init();
             colors_init();
         }
-        f_0F96_2AE2(g_card);
+        video_mode(g_card);
     }
-    f_0F96_226D();
+    kbd_flush();
     g_flags_0F5C |= 2;
 }
 
@@ -1173,11 +1173,11 @@ void pcx_done()
     if (g_card == 1 || g_card == 3)
         g_2AAC = g_295C;
     g_flags_0F5C &= ~1;
-    f_0F96_2AE2(g_card);
+    video_mode(g_card);
     scr_init();
     g_scr_cols = g_5102;
     colors_init();
-    scr_23C2(0);
-    f_0F96_3081();
-    f_0F96_253A();
+    scr_page(0);
+    buf_free();
+    shadow_clear();
 }

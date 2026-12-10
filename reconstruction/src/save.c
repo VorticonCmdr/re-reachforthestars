@@ -280,7 +280,7 @@ int after;
             while (!poll_event(&ev2) || ev2 != 13)
                 ;
             if (after) {
-                f_0F96_29F4(g_curdir[1]);
+                set_drive(g_curdir[1]);
                 if (chdir(g_curdir) < 0 || (fds = open("RFTS.EXE", 0x8002, 0x100), fds == -1)) {
                     ok = 0;
                     buzz(1);
@@ -293,7 +293,7 @@ int after;
         } while (!ok);
         win_close(wpw);
     }
-    f_0F96_29F4(*(after ? g_curdir : g_savedir));
+    set_drive(*(after ? g_curdir : g_savedir));
     if (chdir(after ? g_curdir : g_savedir) < 0)
         err_box("Error when changing directory", 0);
 }
