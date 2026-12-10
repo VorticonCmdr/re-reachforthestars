@@ -14,8 +14,9 @@ a bucket. The bucket is the low byte of
 
 (LINK.EXE 3.05 at image 0x2CAA; the walk at 0x2F3D). So the addresses in
 the original depend on the original names, which are unknown. Our names are
-readable; where a name falls in the wrong bucket, linkname.h maps it to a
-link name with a short suffix that lands in the right one. The library's
+readable; where a name falls in the wrong bucket, maps/linknames.txt gives
+it a link name with a short suffix that lands in the right one, and
+tools/objren.py renames it in the object files before linking. The library's
 own communals (__bufout, __bufin) fix two buckets.
 
 Addresses and types come from the declarations' "DGROUP:xxxx" comments in
