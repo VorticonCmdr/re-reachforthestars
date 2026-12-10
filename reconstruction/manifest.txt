@@ -10,3 +10,4 @@ setup     09B77   segment 09B7: start-up, colours, menus, map window (4 function
 sfx       12A10   segment 12A1: PC speaker sound effects (complete segment)
 save      1BFD7   segment 1BFD: save/restore, RFTS.INI, disk prompts (11 functions)
 map       12DD0   segment 12DD: hex map drawing, star twinkle, cursor (complete segment)
+report    1A7C9   segment 1A7C: Victory Points, Exploration and Task Reports, Full Map (complete segment)

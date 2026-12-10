@@ -176,7 +176,8 @@ typedef struct hexpos {         /* a map position; map is a 23 x 34 torus */
 typedef struct star {           /* 30 bytes, g_stars[54] */
     int  x, y;                  /* +00 */
     int  seen[5];               /* +04 by player 1..4 */
-    int  _0e, _10, _12, _14, _16, _18;
+    int  _0e, _10, _12, _14, _16;
+    int  nplanets;              /* +18 */
     int  first_planet;          /* +1A index into g_planets */
     int  _1c;                   /* +1C >= 2: blocked */
 } STAR;
@@ -207,10 +208,15 @@ typedef struct planet {         /* 26 bytes */
 
 typedef struct player {         /* 22 bytes */
     int  home;                  /* +00 */
-    int  _02, _04, _06, _08, _0a, _0c, _0e, _10;
-    unsigned : 6;               /* +12 */
+    int  _02, _04, _06, _08;
+    int  develop, battles;      /* +0A victory points by category */
+    int  conquest, destruct;    /* +0E */
+    unsigned w_dev : 3;         /* +12 weights of the four categories */
+    unsigned w_bat : 3;
     unsigned tech_b : 2;
-    unsigned : 8;
+    unsigned w_con : 3;
+    unsigned w_des : 3;
+    unsigned : 2;
     unsigned : 2;               /* +14 */
     unsigned tech_r : 2;
     unsigned : 12;
@@ -270,6 +276,24 @@ extern int    g_curattr[];              /* DGROUP:507A attributes under the curs
 extern int    g_513C;                   /* DGROUP:513C same, in the full map */
 extern int    g_2F8A;                   /* DGROUP:2F8A full map shown */
 extern WINDOW *g_31E6;                  /* DGROUP:31E6 full map window */
+extern WINDOW g_fullmap_s;              /* DGROUP:588A */
+extern unsigned char g_card_saved;      /* DGROUP:5B7E display before the full map */
+extern int    g_vp_open;                /* DGROUP:58C4 */
+extern WINDOW *g_vpwin;                 /* DGROUP:5B06 Victory Points */
+extern WINDOW g_vpwin_s;                /* DGROUP:29D0 */
+extern int    g_vp_weighted;            /* DGROUP:44C6 show weighted totals for all */
+extern int    g_optwin_open;            /* DGROUP:61D2 */
+extern int    g_2D74_open;              /* DGROUP:2CF4 */
+extern int    g_2D94_open;              /* DGROUP:2D7A */
+extern int    g_exp_open;               /* DGROUP:2AAE */
+extern WINDOW *g_expwin;                /* DGROUP:5B6E Exploration Report */
+extern WINDOW g_expwin_s;               /* DGROUP:5104 */
+extern int    g_exp_last;               /* DGROUP:5B02 last useful top star */
+extern int    g_exp_top;                /* DGROUP:57BE star shown first */
+extern int    g_exp_next;               /* DGROUP:58C0 first star not shown */
+extern int    g_task_open;              /* DGROUP:5B4C */
+extern WINDOW *g_taskwin;               /* DGROUP:513E Task Report */
+extern WINDOW g_taskwin_s;              /* DGROUP:2E1E */
 extern char  *g_savename;               /* DGROUP:1660 -> "01234567.RFS" at 1622 */
 extern int    g_floppy;                 /* DGROUP:44D6 program and saves on drive A/B: prompt for disks */
 extern char  *g_curdir;                 /* DGROUP:5B00 directory at start */
@@ -385,7 +409,35 @@ void stars_redraw();    /* 12DD:0EDD */
 void star_redraw();     /* 12DD:0FE1 */
 void cursor_show();     /* 12DD:10A8 */
 void cursor_hide();     /* 12DD:1261 */
-void f_1A7C_10E5();     /* 1A7C:10E5 */
+
+/* ---- report.c (segment 1A7C) */
+void win_center();      /* 1A7C:0009 (int *x, int *y, int *page, w, h) */
+void status_turn();     /* 1A7C:007D */
+void pages_restore();   /* 1A7C:0149 */
+void optwin_close();    /* 1A7C:01A1 */
+void win2D74_close();   /* 1A7C:01E7 */
+void win2D94_close();   /* 1A7C:022D */
+void vp_open();         /* 1A7C:0273 */
+void vp_draw();         /* 1A7C:0331 */
+void vp_close();        /* 1A7C:087A */
+void exp_open();        /* 1A7C:08C0 */
+void exp_close();       /* 1A7C:09C4 */
+void exp_draw();        /* 1A7C:0A0A */
+void exp_key();         /* 1A7C:0DEA */
+void task_open();       /* 1A7C:0EDB */
+void task_close();      /* 1A7C:0FA0 */
+void task_key();        /* 1A7C:0FE6 */
+void task_draw();       /* 1A7C:10E5 */
+void fullmap_open();    /* 1A7C:133A */
+void fullmap_draw();    /* 1A7C:1455 */
+void fullmap_close();   /* 1A7C:14FF */
+void cursor_key();      /* 1A7C:1622 */
+void fullmap_cell();    /* 1A7C:16E2 */
+void sfx_hook_0320();   /* 12A1:0320 */
+void sfx_hook_032E();   /* 12A1:032E */
+void f_0F96_253A();     /* 0F96:253A */
+void f_0F96_227A();     /* 0F96:227A */
+void f_0F96_2AE2();     /* 0F96:2AE2 (card) */
 void rect_invert();     /* 0F96:2191 (RECT *) */
 void f_0F96_226D();     /* 0F96:226D */
 void f_0000_16A9();     /* 0000:16A9 */
@@ -399,7 +451,6 @@ void game_load();       /* 1BFD:05F7 */
 void busy_show();       /* 1BFD:08A4 */
 void disk_prompt();     /* 1BFD:0949 */
 void config_load();     /* 1BFD:0B0E */
-void f_1A7C_0009();     /* 1A7C:0009 (int *, int *, int *flags, w, h) */
 void f_0F96_29F4();     /* 0F96:29F4 (drive letter?) */
 void f_0000_14E1();     /* 0000:14E1 */
 void f_0000_1512();     /* 0000:1512 */

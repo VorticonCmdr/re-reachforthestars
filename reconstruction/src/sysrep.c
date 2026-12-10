@@ -95,7 +95,7 @@ int star, x, y, w, h;
         cxx = (w - str_len("UNEXPLORED")) / 2;
         gotoxy(cxx + x, rowi + y);
         win_puts("UNEXPLORED");
-    } else if (g_stars[star]._18 == 0) {
+    } else if (g_stars[star].nplanets == 0) {
         rect_clear(&r);
         rowi = h / 2;
         cxx = (w - str_len("NO USEFUL PLANETS")) / 2;
@@ -122,7 +122,7 @@ int star, x, y, w, h;
             /* the player has a presence here: full figures */
             plw = g_stars[star].first_planet;
             k = 0;
-            while (k < g_stars[star]._18) {
+            while (k < g_stars[star].nplanets) {
                 row2 = y + 2;
                 colxx = g_syscol[k] + x;
                 padxw = g_syscol[k + 1] + x;
@@ -196,7 +196,7 @@ int star, x, y, w, h;
         } else {
             /* only scouted: rounded figures */
             plw = g_stars[star].first_planet;
-            for (k = 0; k < g_stars[star]._18; plw++, k++) {
+            for (k = 0; k < g_stars[star].nplanets; plw++, k++) {
                 colxx = g_syscol[k] + x;
                 padxw = g_syscol[k + 1] + x;
                 rowi = y + 2;
@@ -253,7 +253,7 @@ int planet, x, y;
     int k;
     RECT r;
 
-    for (k = 0; k < g_stars[g_cur_star]._18; k++)
+    for (k = 0; k < g_stars[g_cur_star].nplanets; k++)
         if (g_stars[g_cur_star].first_planet + k == planet) {
             r.left = g_syscol[k] + x;
             r.top = y + 2;
@@ -274,7 +274,7 @@ int planet;
     if (g_syswin_open) {
         win_current(&olds);
         win_select(g_syswin);
-        for (k = 0; k < g_stars[g_cur_star]._18; k++) {
+        for (k = 0; k < g_stars[g_cur_star].nplanets; k++) {
             r.left = g_syscol[k];
             r.top = 2;
             r.right = g_syscol[k + 1];

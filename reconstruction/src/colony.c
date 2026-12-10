@@ -17,7 +17,7 @@ void colon_header()
     star = g_cur_star;
     gotoxy(4, 0);
     win_puts(" Planet ID ");
-    for (i = 0; i < g_stars[star]._18; i++) {
+    for (i = 0; i < g_stars[star].nplanets; i++) {
         gotoxy(i * 5 + 17, 0);
         sprintf(g_tmp, "# %1d", g_planets[g_stars[star].first_planet + i]._02);
         win_puts(g_tmp);
@@ -37,12 +37,12 @@ int colon_update()
 
     it = g_colwin->items->next->next;
     total = 0;
-    for (i = 0; i < g_stars[g_cur_star]._18; i++) {
+    for (i = 0; i < g_stars[g_cur_star].nplanets; i++) {
         total += it->value;
         it = it->next;
     }
     it = g_colwin->items->next->next;
-    for (i = 0; i < g_stars[g_cur_star]._18; i++) {
+    for (i = 0; i < g_stars[g_cur_star].nplanets; i++) {
         pls = g_stars[g_cur_star].first_planet + i;
         n2 = it->value - total + g_col_ships;
         if (g_2CF0 == 0) {
@@ -85,7 +85,7 @@ void colonise()
         title0 = "Colonise Planets";
     else
         title0 = "Invade Planets";
-    n = g_stars[g_cur_star]._18 * 5 + 17;
+    n = g_stars[g_cur_star].nplanets * 5 + 17;
     if (n < 19)
         n = 19;
     win_select(g_colwin = win_create(&g_colwin_s, 0, 3, 0, 0, n, 4, n, 4, 0, 31, 1,
@@ -112,7 +112,7 @@ void colonise()
                 arr[2] += g_fleets[n].ships[1];
         }
     g_col_ships += arr[0] + arr[1] + arr[2];
-    for (n = 0; n < g_stars[g_cur_star]._18; n++)
+    for (n = 0; n < g_stars[g_cur_star].nplanets; n++)
         item_add(g_colwin, n * 5 + 17, 2, "", 0x4180, arr[n], 0, 0);
     colon_header();
     colon_update();
@@ -129,7 +129,7 @@ void colonise()
             }
         itx = g_colwin->items->next->next;
         totalp = 0;
-        for (n = 0; n < g_stars[g_cur_star]._18; n++) {
+        for (n = 0; n < g_stars[g_cur_star].nplanets; n++) {
             if (itx->value > 0) {
                 if (g_2CF0) {
                     pl = g_stars[g_cur_star].first_planet + n;
@@ -185,7 +185,7 @@ void colonise_check()
 
     flag = 0;
     for (i = g_stars[g_cur_star].first_planet;
-         i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star]._18; i++)
+         i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets; i++)
         if (g_planets[i].owner > 0 && g_planets[i].owner != g_cur_player
             && g_planets[i]._16 < 1)
             flag = 1;

@@ -2,7 +2,7 @@
 
 The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from the shipped executable, so that the original compiler turns it back into **byte-identical** code.
 
-**Progress:** 142 of ~294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
+**Progress:** 164 of ~294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
 
 - all C code in segment 0F96 (window, menu and dialog library, file chooser, timer);
 - segment 12A1 (sound effects);
@@ -11,7 +11,8 @@ The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from
 - segment 1BFD (save / restore, RFTS.INI, disk prompts);
 - segment 03C5 (colonise / invade dialog);
 - segment 043D (fleets, hex-map movement and the fleet window);
-- segment 12DD (drawing the hex map, star twinkle, map cursor).
+- segment 12DD (drawing the hex map, star twinkle, map cursor);
+- segment 1A7C (Victory Points, Exploration Report, Task Report, Full Map, cursor keys).
 
 Run `tools/verify.sh` to recheck.
 
@@ -99,6 +100,11 @@ Other tools:
 - **`x = f(); if (x == -1)`** compiles to `cmp ax,0xffff`; **`if ((x = f()) == -1)`** and `if (f() == -1)` compile to `inc ax`. A test against −1 tells you whether the assignment was a separate statement.
 - **`do … while (++i < n)`** is the loop shape with no test before the first pass and `inc; cmp; jl` at the bottom, when a `for` with an `if … break` at its end would be laid out differently.
 - **`if (c == ' ') continue; break;`** keeps a `for` in its plain shape (`jmp test` at entry, `jne exit` in the body, `dec; cmp; jge` at the bottom). `if (c != ' ') break;` as the last statement instead gets an entry test and an inverted branch (`star_label`).
+- **`continue; } break;`, again.** In `task_draw` the loop `for (…) { if (row > 13) break; … }` gets the row test merged into the loop test. The original layout comes from `for (…) { if (row <= 13) { …; continue; } break; }`.
+- **A postfix increment in a comma expression keeps its value.** `xx = 0, row++, pl++` as a `for` increment emits `mov ax,si` before `inc si`; `++row` does not (`exp_draw`). Moving statements into the increment changed where C2 placed the loop.
+- **Register variables.** The first `register` declared gets SI, the second DI, whatever their frame slots.
+- **Bitfields are unsigned**, even when declared `int`: `w * x` with a bitfield `w` compiles to `mul`. The original's `imul` needs `(int)w * x` (`vp_draw`).
+- **Unused locals still take frame slots.** Frames larger than the variables used (`cursor_key` 8 bytes, none used; `fullmap_open`) are kept by declaring dummies.
 - **Dead tests come from empty statements.** A `test` with no jump after it is what `if (x) ;` compiles to (`sys_draw`).
 - **Floating point** uses the emulator. Each 8087 instruction is emitted as `FWAIT`+ESC with an `FIxRQQ` fixup, which LINK turns into `INT 34h`–`3Dh`. Double constants go in `CONST`.
 
@@ -130,7 +136,7 @@ Segments are found as far-call targets; "C functions" counts `__chkstk` prologue
 | 1420 | 0x14200–0x16B7F | 10,624 | 15 | 77 | |
 | 16B8 | 0x16B80–0x1827F | 5,888 | 11 | 1 | |
 | 1828 | 0x18280–0x1A7BF | 9,536 | 22 | 69 | |
-| 1A7C | 0x1A7C0–0x1BFCF | 6,160 | 22 | 54 | |
+| **1A7C** | 0x1A7C9–0x1BFD6 | 6,158 | 22 | 54 | **reports and full map: byte-exact (`src/report.c`)** |
 | **1BFD** | 0x1BFD7–0x1CCD4 | 3,326 | 11 | 25 | **save / restore, RFTS.INI: byte-exact (`src/save.c`)** |
 | 1CCD | 0x1CCD0–0x233BF | 26,352 | (12) | 525 | Microsoft C runtime + 8087 emulator: library, not reconstructed |
 
@@ -144,6 +150,7 @@ The notes in the right-hand column are first impressions from string references,
 | `src/win.c` | 0F96:0000–1BBC, 39 functions: windows, items, dialogs, events, file chooser | **Exact**: 7101/7101 bytes, 348/348 refs |
 | `src/timer.c` | 0F96:1BBD–1C62: `delay`, `tone`, `str_len2` | **Exact**: 166/166 bytes, 12/12 refs |
 | `src/map.c` | segment 12DD, all 15 functions: hexes, stars with fleet markers, star names, twinkle, full redraws, cursor | **Exact**: 5169/5169 bytes, 319/319 refs, no data |
+| `src/report.c` | segment 1A7C, all 22 functions: Victory Points, Exploration and Task Reports, Full Map, cursor keys, window centring | **Exact**: 6158/6158 bytes, 603/603 refs, `_DATA` 459 bytes |
 | `src/save.c` | segment 1BFD, all 11 functions: save and restore, the error box, RFTS.INI, HGC.FNT, disk prompts | **Exact**: 3326/3326 bytes, 289/289 refs, `_DATA` 583 bytes |
 | `src/setup.c` | segment 09B7, all 4 functions: colour scheme per adapter, File/Status/Quit menus, command bar, Options dialog, map window, ship speeds | **Exact**: 2390/2390 bytes, 267/267 refs, `_DATA` 339 bytes |
 | `src/sysrep.c` | segment 030E, all 6 functions: the star-system report window | **Exact**: 2917/2917 bytes, 283/283 refs, `_DATA` 416 bytes (pointer table relocated) |
@@ -164,6 +171,8 @@ Things the pilot established:
 - **The star-system report** shows each planet's number, class (Primary, Sec, Tert'ry, Hostile), owner and original owner, population, industry, environment, defence and current event (riots, rebels, quakes, pollution, plague). Where the player has no presence, population, industry and environment are rounded down to multiples of 5 and owner and defence are hidden. Unstable stars and nova remnants get a warning line instead of the spectral class.
 - **Colonising** pools all transports at the star, lets the player spread them over its planets (at most 50 per planet unless DGROUP:5162 is set), and either sends them as fleets with destination −1…−3 (colonise) or lands them at once (invade). The "Invade" button label is computed but never used: the button always says "Done".
 - **Map drawing**: each hex is 2 × 2 characters, odd columns half a hex lower. A star's four corners can be replaced by player markers (glyphs 0xC4–0xC7, white) showing whose fleets are there; colonised stars use glyph 0xCE and blocked ones 0xDE. With option 10 the map also prints star names, skipping any that would overlap, and dims stars out of the player's range. The cursor inverts the hex (blinking on monochrome) and remembers the colours underneath, also in the full-map window.
+- **Victory points** come in four categories per player (develop, battles, conquest, destruction, DGROUP:5092+). The ranking uses their plain sum; the weighted total adds each category times a 3-bit weight, halved. The weights and the weighted total are shown only for the current player, unless DGROUP:44C6 is set, which also ranks by the weighted total.
+- **Exploration Report** lists stars by number with each known planet's class, owner (only if the player has a presence there), population, industry and environment rounded down to a multiple of 5. **Task Report** lists the player's fleets 13 at a time and totals the idle ships at the current star. **Full Map** shows the whole 34 × 23 galaxy at one character per hex. On the two-page displays (cards 1 and 3) it switches to a single page and redraws the screen.
 - **Fleets** are 108 slots of 22 bytes at DGROUP:200E: star, a 3-bit owner and 5-bit state (idle/ordered/moving), position, destination (star, or −1…−3 for planets of the current star), and six ship counts. The fleet's speed is that of its slowest ship type (DGROUP:2D68). The range from a colony depends on a 2-bit tech level: 3, 4, 5 or 7 hexes (`g_range`).
 
 ## Conventions

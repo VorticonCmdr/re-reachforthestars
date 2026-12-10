@@ -246,7 +246,7 @@ int saving;
     int cw, a, bx, w;
 
     w = saving ? 14 : 21;
-    f_1A7C_0009(&a, &bx, &cw, w, 2);
+    win_center(&a, &bx, &cw, w, 2);
     win_create(&g_busywin, 0, 0, 0, 0, w, 1, w, 1, 0, 31, 1, (char *)0, cw, (WINDOW *)-1);
     win_select(&g_busywin);
     gotoxy(0, 0);
@@ -266,7 +266,7 @@ int after;
 
     if (g_floppy) {
         width = after ? 26 : 29;
-        f_1A7C_0009(&a, &bx, &cw, width, 2);
+        win_center(&a, &bx, &cw, width, 2);
         win_select(wpw = win_create(&win, 0, 0, 0, 0, width, 2, width, 2, 0, 31, 1,
                                     (char *)0, cw, (WINDOW *)-1));
         gotoxy(0, 0);

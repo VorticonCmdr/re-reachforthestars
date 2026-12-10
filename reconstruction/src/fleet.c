@@ -433,7 +433,7 @@ void view_refresh()
         fleet_list_draw();
     } else {
         g_2DA8 = -1;
-        f_1A7C_10E5();
+        task_draw();
     }
     win_select(w);
 }
@@ -750,7 +750,7 @@ int key;
         if (g_2CF0 == 5 && g_shiptype == 0) {
             count = 0;
             for (i = g_stars[g_cur_star].first_planet;
-                 i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star]._18; i++)
+                 i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets; i++)
                 if (g_planets[i]._02 == digitp && g_planets[i].owner
                     && g_planets[i].owner != g_cur_player) {
                     fleet_order(g_stars[g_cur_star].first_planet - i - 1);
@@ -1052,7 +1052,7 @@ void fleet_list_draw()
     RECT r_c;
 
     g_2DA8 = -1;
-    f_1A7C_10E5();
+    task_draw();
     win_select(g_fleetwin);
     roww = 0;
     if (g_2F0E == 0) {
@@ -1209,7 +1209,7 @@ int arg;
         if (g_shiptype == 0) {
             do {
                 g_cur_planet++;
-                if (g_stars[g_cur_star].first_planet + g_stars[g_cur_star]._18
+                if (g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets
                     < g_cur_planet)
                     g_cur_planet = g_stars[g_cur_star].first_planet;
             } while (g_planets[g_cur_planet].owner == 0
@@ -1225,7 +1225,7 @@ int arg;
                 if (g_fleets[i].state != 2 && g_fleets[i].owner > 0) {
                     if (!(minep = g_fleets[i].owner == g_cur_player)) {
                         sp = g_fleets[i].star;
-                        for (p0 = 0; p0 < g_stars[sp]._18; p0++)
+                        for (p0 = 0; p0 < g_stars[sp].nplanets; p0++)
                             if (g_planets[g_stars[sp].first_planet + p0].owner
                                 == g_cur_player)
                                 minep = 1;
@@ -1286,7 +1286,7 @@ void fleet_buttons()
         flag = 0;
         if (any)
             for (i = g_stars[g_cur_star].first_planet;
-                 i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star]._18; i++)
+                 i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets; i++)
                 if ((g_planets[i].owner == 0 || g_planets[i].owner == g_cur_player)
                     && g_planets[i]._0a)
                     flag = 0x100;
@@ -1295,7 +1295,7 @@ void fleet_buttons()
         i = g_cur_planet;
         do {
             i++;
-            if (g_stars[g_cur_star].first_planet + g_stars[g_cur_star]._18 < i)
+            if (g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets < i)
                 i = g_stars[g_cur_star].first_planet;
         } while (g_planets[i].owner == 0 || g_planets[i].owner == g_cur_player);
         flag = g_cur_planet == i ? 0 : 0x100;
