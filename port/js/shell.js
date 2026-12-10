@@ -11,6 +11,7 @@
 import * as win from './win.js';
 import * as sysrep from './sysrep.js';
 import * as report from './report.js';
+import * as prod from './prod.js';
 
 // ---- main.c presence helpers (0000:2347 / 0000:23C9) --------------------
 export function player_at(S, p, s) {
@@ -62,9 +63,13 @@ export function createShell(S, scr, requestRedraw) {
     player_at, player_at2,
     sys_open: (s, star) => sysrep.sys_open(s, star),
     sys_refresh: (s, star) => sysrep.sys_refresh(s, star),
-    sys_draw: (s, star, x, y, w, h) => sysrep.sys_draw(s, star, x, y, w, h),
-    sys_mark: (s, pl, x, y) => sysrep.sys_mark(s, pl, x, y),
+    // sys_draw/sys_mark paint the system panel *beside* another window (prod,
+    // combat). Cosmetic; left as no-ops until that layout is ported.
+    sys_draw: () => {}, sys_mark: () => {},
     fleet_row,
+    // main.c event queue + window close; AI + sound. No-ops until wired.
+    ev_push: () => {}, wins_close: () => {}, ai_produce: () => {},
+    ai_turn: () => {}, ai_scouts: () => {}, ai_fleets: () => {},
     map_goto: (s, star, centre) => mapGoto(star, centre),
     star_select: (s, open) => starSelect(open),
     cursor_show: () => {}, cursor_hide: () => {},  // the redraw draws the cursor
@@ -89,16 +94,46 @@ export function createShell(S, scr, requestRedraw) {
     requestRedraw();
   }
 
-  // ---- star_select (main.c 0000:16A9), reports-only subset ----
+  // ---- star_select (main.c 0000:16A9) ----
+  // The reports + production subset: open/refresh the star-system report, and
+  // when `open` and the current player may produce, begin production on an
+  // owned planet at the star. (Fleet-order branch waits for the fleet UI.)
   function starSelect(open) {
     const star = S.grid[S.cursor_col][S.cursor_row];
     if (star > -1 && star < 55) {
       S.cur_star = star;
       if (S.syswin_open) sysrep.sys_refresh(S, star);
       else sysrep.sys_open(S, star);
+      if (open && S.players[S.cur_player] && S.players[S.cur_player].may_produce) {
+        const st = S.stars[star];
+        for (let p = st.first_planet; p < st.first_planet + st.nplanets; p++) {
+          if (S.planets[p].owner === S.cur_player) { openProduction(p); break; }
+        }
+      }
     } else if (S.syswin_open) {
       sysrep.sys_close(S);
     }
+  }
+
+  // ---- interactive production (prod.c) ----
+  function openProduction(planet) {
+    if (overlays.some((o) => o.name === 'prod')) return;   // already editing
+    if (!S.planwin) prod.plan_open(S);                      // build the window once
+    S.cur_planet = planet;
+    prod.plan_begin(S, planet);
+    const K = { ArrowLeft: 0x14b, ArrowUp: 0x148, ArrowRight: 0x14d, ArrowDown: 0x150, Enter: 13, Tab: 9, Backspace: 8 };
+    overlays.push({
+      name: 'prod',
+      onKey(key) {
+        if (key === 'Escape') { prod.plan_end(S); overlays.pop(); return true; }
+        if (key in K) { prod.plan_key(S, K[key]); return true; }
+        if (/^[0-9]$/.test(key)) { prod.plan_key(S, key.charCodeAt(0)); return true; }
+        const b = { a: 0, n: 1, p: 2, e: 3 }[key.toLowerCase()];
+        if (b !== undefined) { if (prod.plan_button(S, b) === 0) overlays.pop(); return true; }
+        return true;  // production is modal: swallow everything else
+      },
+    });
+    requestRedraw();
   }
 
   // ---- command bar ----
@@ -168,7 +203,12 @@ export function createShell(S, scr, requestRedraw) {
 
   // ---- public: draw the shell chrome over the map ----
   function drawChrome() {
-    drawCommandBar();
+    if (overlays.some((o) => o.name === 'prod')) {
+      for (let x = 0; x < scr.cols; x++) scr.put(x, CB_ROW, 32, 0x07);
+      scr.text(1, CB_ROW, 'Prod: arrows/Tab move  digits set  A Advice  N/P planet  E End  Esc leave', 0x0e);
+    } else {
+      drawCommandBar();
+    }
     if (flashMsg && Date.now() < flashUntil) {
       scr.text(1, CB_ROW - 1, ' ' + flashMsg + ' ', 0x4f);
     }

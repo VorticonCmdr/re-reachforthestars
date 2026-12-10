@@ -371,6 +371,29 @@ export function gridInit(S) {
 }
 
 // Orchestrates a new game like game_new's tail (newgame.c), minus the dialogs.
+// Production-cost sub-tables (newgame.c g_shp_s..g_pdc_a). Index k = tech level.
+const SHP_S = [0, 400, 1000, 2000], PDM_S = [1, 2, 2, 2], PDC_S = [4, 8, 16, 16];
+const SHP_A = [0, 700, 2000, 5000], NAV_A = [0, 400, 1500, 4000];
+const IND_A = [0, 500, 1800, 6500], PDM_A = [0, 0, 0, 0], PDC_A = [50, 50, 50, 50];
+
+// costs_std() / costs_opt10() (newgame.c 0720:17CC / :17F?). Fill the 31-entry
+// g_costs table from the standard or advanced defaults. Called at game setup
+// and whenever the Advanced option changes; the game can then override entries
+// via the Production Costs dialog (costs_edit), not modelled here.
+export function costsInit(S) {
+  const C = S.costs; C.fill(0);
+  if (S.options[10]) {                       // advanced
+    C[0] = 10; C[1] = 25;
+    for (let k = 0; k < 4; k++) { C[2 + k] = SHP_A[k]; C[6 + k] = NAV_A[k]; C[10 + k] = IND_A[k]; C[14 + k] = PDM_A[k]; C[18 + k] = PDC_A[k]; }
+    C[22] = 4; C[23] = 12; C[24] = 3; C[25] = 40; C[26] = 90; C[27] = 200; C[28] = 500; C[29] = 4; C[30] = 10;
+  } else {                                   // standard
+    C[0] = 10; C[1] = 5;
+    for (let k = 0; k < 4; k++) { C[2 + k] = SHP_S[k]; C[14 + k] = PDM_S[k]; C[18 + k] = PDC_S[k]; }
+    C[22] = 4; C[23] = 12; C[24] = 3; C[25] = 14; C[26] = 30; C[27] = 80; C[28] = 120; C[29] = 4; C[30] = 8;
+  }
+  return C;
+}
+
 export function newGame(S, { levels = [0, 1, 1, 1], advanced = false, tutorial = false,
   randomMap = false, taskForce = false, variableVp = false } = {}) {
   for (let p = 1; p < 5; p++) {
@@ -385,6 +408,7 @@ export function newGame(S, { levels = [0, 1, 1, 1], advanced = false, tutorial =
   S.options[6] = taskForce ? 1 : 0;
   S.options[10] = advanced ? 1 : 0;
   S.options[11] = variableVp ? 1 : 0;
+  costsInit(S);                              // standard/advanced production costs
   if (variableVp) {
     for (let j = 1; j < 5; j++) if (S.players[j].level < 3) {
       S.players[j].w_dev = S.rng.rnd(3);

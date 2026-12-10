@@ -38,6 +38,9 @@ async function start(files) {
 
   S = createState(assets, { seed: (Date.now() & 0x7fffffff) || 1 });
   newGame(S, { levels: [0, 1, 1, 1], advanced: false });
+  // Let the human produce from turn 1 so the production screen is reachable in
+  // this slice; turn_begin (AI wave) will own this flag properly later.
+  S.players[1].may_produce = 1;
   const home = S.stars[S.players[1].home];
   S.cursor_col = home.y; S.cursor_row = home.x;   // y = column axis, x = row axis
   S.cur_star = S.players[1].home;
