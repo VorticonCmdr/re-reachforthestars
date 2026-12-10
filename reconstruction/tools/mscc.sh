@@ -1,6 +1,7 @@
 #!/bin/sh
 # mscc.sh -- compile reconstruction sources with the original MSC 4.0 under emu2.
 #   tools/mscc.sh sfx [timer ...]      -> build/SFX.OBJ ...
+# Base flags /AM /J (medium model, unsigned char) as SSG used.
 # Extra CL flags: MSCFLAGS="/Ox" tools/mscc.sh sfx
 # Needs: compiler/msc40 (toolchain) and compiler/bin/emu2 (see README).
 set -e
@@ -14,6 +15,6 @@ for m in "$@"; do
   M=$(echo "$m" | tr a-z A-Z)
   rm -f "$HERE/build/$m.obj" "$HERE/build/$M.OBJ"
   EMU2_DRIVE_C="$MSC" EMU2_DRIVE_D="$HERE" EMU2_DEFAULT_DRIVE=D EMU2_CWD='\' \
-    "$EMU2" "$MSC/CL.EXE" /AM /c $FLAGS /ID:\\INCLUDE "/FoD:\\BUILD\\$M.OBJ" "D:\\SRC\\$M.C" \
+    "$EMU2" "$MSC/CL.EXE" /AM /J /c $FLAGS /ID:\\INCLUDE "/FoD:\\BUILD\\$M.OBJ" "D:\\SRC\\$M.C" \
     -- 'PATH=C:\' 'INCLUDE=C:\INCLUDE' 'TMP=D:\BUILD' 2>&1 | tr -d '\r' | grep -v -e '^Microsoft (R)' -e '^Copyright' -e '^$' || true
 done

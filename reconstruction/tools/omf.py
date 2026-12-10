@@ -254,6 +254,47 @@ def main():
                     elif len(hits) > 1:
                         print(f'MULTI  {",".join(f"{h:05X}" for h in hits[:4])}  {m.name}')
         print(f'# {found} of {total} code segments matched exactly (fixups masked)', file=sys.stderr)
+    elif cmd == 'funcs':
+        # funcs IMAGE OBJ SYMBOLS [-v] : compare each public function at the
+        # address that maps/symbols.txt gives for its name (SEG:OFF).
+        image = open(sys.argv[2], 'rb').read()
+        addr = {}
+        for line in open(sys.argv[4]):
+            line = line.split(';')[0].strip()
+            if line and not line.startswith('#'):
+                a, n = line.split()[:2]
+                s, o = a.split(':')
+                addr[n] = int(s, 16) * 16 + int(o, 16)
+        status = 0
+        ok = bad = 0
+        for m in read_file(sys.argv[3]):
+            for s in m.segs[1:]:
+                if s.cls != 'CODE' or not s.length:
+                    continue
+                pubs = sorted(s.publics, key=lambda x: x[1])
+                for k, (name, off) in enumerate(pubs):
+                    end = pubs[k + 1][1] if k + 1 < len(pubs) else s.length
+                    c = name[1:] if name.startswith('_') else name
+                    if c not in addr:
+                        print(f'??    {c}: not in symbols.txt')
+                        status = 1
+                        continue
+                    base = addr[c] - off
+                    diffs = [i for i in range(off, end) if s.mask[i] == 1 and image[base + i] != s.data[i]]
+                    if not diffs:
+                        ok += 1
+                        print(f'ok    {c:24s} {end - off:5d} bytes')
+                    else:
+                        bad += 1
+                        status = 1
+                        i = diffs[0]
+                        print(f'BAD   {c:24s} {end - off:5d} bytes, {len(diffs)} diffs, first at +{i - off:04X}')
+                        if '-v' in sys.argv:
+                            lo = max(off, i - 6)
+                            print('        want', image[base + lo:base + i + 10].hex(' '))
+                            print('        got ', bytes(s.data[lo:i + 10]).hex(' '))
+        print(f'# {ok} ok, {bad} differ', file=sys.stderr)
+        return status
     elif cmd == 'verify':
         # verify IMAGE OBJ HEXADDR : compare the OBJ's code segment at a known image address
         image = open(sys.argv[2], 'rb').read()
