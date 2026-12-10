@@ -43,3 +43,16 @@ long n;
     delay(n);
     spk_off();
 }
+
+/* 0F96:1C40 -- string length; a second copy of str_len (0F96:03A4),
+ * so this file was a separate source module with its own helper. */
+int str_len2(s)
+char *s;
+{
+    register int n;
+
+    n = 0;
+    while (s[n++])
+        ;
+    return n - 1;
+}
