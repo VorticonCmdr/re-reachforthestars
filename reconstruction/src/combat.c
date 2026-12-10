@@ -53,7 +53,7 @@ void combat_space()
                 if (humanp) {
                     combat_open(1);
                     combat_draw(star);
-                    sfx_hook_034A();
+                    hook_ready();
                 }
                 while (combat_check(star)) {
                     combat_round();
@@ -73,13 +73,13 @@ void combat_space()
                                 humanp = 1;
                         if (!humanp) {
                             combat_close();
-                            sfx_hook_033C();
+                            hook_back();
                         }
                     }
                 }
                 combat_end();
                 combat_close();
-                sfx_hook_033C();
+                hook_back();
             }
         }
         if (drawn)
@@ -102,7 +102,7 @@ void combat_planets()
     for (star = 0; star < 54; star++) {
         if (planet_attackable(star)) {
             g_cur_star = star;
-            sfx_hook_034A();
+            hook_ready();
             for (p = 1; p < 5; p++)
                 if (g_starfleet[g_cur_star][p] > 0) {
                     fl0 = g_starfleet[g_cur_star][p];
@@ -209,10 +209,10 @@ int kind;
 
     ai_done();
     hs = 19;
-    sfx_hook_032E(1);
+    hook_bold(1);
     w10 = str_len("W ");
     w2v = str_len("  Withdraw 4  ");
-    sfx_hook_032E(0);
+    hook_bold(0);
     w3s = str_len(" 999 999 ");
     ww = (w10 + w3s) * 2;
     if (ww < w2v * 2 + 2)
@@ -229,8 +229,8 @@ int kind;
         title = "Invasion";
     g_combatwin = win_create(&g_combatwin_s, x, yx, 0, 0, ww, hs, ww, hs, 0, 0x1f, 1, title, 0, -1);
     win_select(g_combatwin);
-    sfx_hook_0304(9);
-    sfx_hook_032E(1);
+    hook_style(9);
+    hook_bold(1);
     item_add(g_combatwin, ww / 2 - 6, 0x12, "  Continue  ", 0x2100);
     item_add(g_combatwin, 1, 8, "Withdraw 1", 0x2000);
     item_add(g_combatwin, ww - 11, 8, "Withdraw 2", 0x2000);
@@ -647,7 +647,7 @@ void combat_wait()
                     p = ev;
                     if (g_phase == 1) {
                         combat_close();
-                        sfx_hook_033C();
+                        hook_back();
                         combat_withdraw(p);
                         combat_open(1);
                     } else
@@ -1019,7 +1019,7 @@ int fl, pl;
         if (g_combat_open) {
             combat_wait();
             combat_close();
-            sfx_hook_033C();
+            hook_back();
         }
         if (g_fleets[fl].ships[1] > 0) {
             ai_hit(g_fleets[fl].owner, g_planets[pl].owner, pl);

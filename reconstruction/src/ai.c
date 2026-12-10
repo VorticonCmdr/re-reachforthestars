@@ -601,83 +601,83 @@ int pl;
     do {
         changedx = 0;
         if (g_plans[pl].service != w.service) {
-            if (w.service > g_pm04)
-                w.service = g_pm04;
+            if (w.service > g_msvc)
+                w.service = g_msvc;
             plan_set(4, g_plans[pl].service, w.service);
             changedx = 1;
         }
         if (g_advanced) {
-            if (w.explorers > g_plans[pl].ships[2] && g_pm11 > g_plans[pl].ships[2]) {
+            if (w.explorers > g_plans[pl].ships[2] && g_mmk1 > g_plans[pl].ships[2]) {
                 plan_set(11, g_plans[pl].ships[2], g_plans[pl].ships[2] + 1);
                 g_ai[g_planets[pl].owner].ships++;
                 changedx = 1;
             }
         } else
-            while (w.explorers > g_plans[pl].ships[1] && g_pm10 > g_plans[pl].ships[1]) {
+            while (w.explorers > g_plans[pl].ships[1] && g_msct > g_plans[pl].ships[1]) {
                 plan_set(10, g_plans[pl].ships[1], g_plans[pl].ships[1] + 1);
                 g_ai[g_planets[pl].owner].ships++;
                 changedx = 1;
             }
-        if (w.industry > g_plans[pl].industry && g_pm01 > g_plans[pl].industry) {
+        if (w.industry > g_plans[pl].industry && g_mind > g_plans[pl].industry) {
             n2 = g_plans[pl].industry + 10;
-            if (n2 > g_pm01)
-                n2 = g_pm01;
+            if (n2 > g_mind)
+                n2 = g_mind;
             plan_set(1, g_plans[pl].industry, n2);
             changedx = 1;
         }
-        if (w.colonists > g_plans[pl].ships[0] && g_pm09 > g_plans[pl].ships[0]) {
+        if (w.colonists > g_plans[pl].ships[0] && g_mcol > g_plans[pl].ships[0]) {
             n2 = g_plans[pl].ships[0] + 10;
-            if (n2 > g_pm09)
-                n2 = g_pm09;
+            if (n2 > g_mcol)
+                n2 = g_mcol;
             plan_set(9, g_plans[pl].ships[0], n2);
             g_ai_col_ordered[g_planets[pl].owner] += n2;
             changedx = 1;
         }
-        if (w.pdb > g_plans[pl].pdb_new && g_pm06 > g_plans[pl].pdb_new) {
+        if (w.pdb > g_plans[pl].pdb_new && g_mpdn > g_plans[pl].pdb_new) {
             if (g_advanced && g_turn > 20) {
                 n2 = g_plans[pl].pdb_new + 2;
-                if (n2 > g_pm06)
-                    n2 = g_pm06;
+                if (n2 > g_mpdn)
+                    n2 = g_mpdn;
             } else
                 n2 = g_plans[pl].pdb_new + 1;
             plan_set(6, g_plans[pl].pdb_new, n2);
             changedx = 1;
         }
-        if (w.army > g_plans[pl].army_new && g_pm08 > g_plans[pl].army_new) {
+        if (w.army > g_plans[pl].army_new && g_marn > g_plans[pl].army_new) {
             n2 = g_plans[pl].army_new + 1;
             plan_set(8, g_plans[pl].army_new, n2);
             changedx = 1;
         }
-        if (w.social > g_plans[pl].social && g_pm02 > g_plans[pl].social) {
+        if (w.social > g_plans[pl].social && g_msoc > g_plans[pl].social) {
             n2 = g_plans[pl].social + 2;
-            if (n2 > g_pm02)
-                n2 = g_pm02;
+            if (n2 > g_msoc)
+                n2 = g_msoc;
             plan_set(2, g_plans[pl].social, n2);
             changedx = 1;
         }
-        if (w.envir > g_plans[pl].envir && g_pm03 > g_plans[pl].envir) {
+        if (w.envir > g_plans[pl].envir && g_menv > g_plans[pl].envir) {
             n2 = g_plans[pl].envir + 1;
             plan_set(3, g_plans[pl].envir, n2);
             changedx = 1;
         }
-        if (w.ship_tech > g_plans[pl].ship_tech && g_pm15 > g_plans[pl].ship_tech) {
+        if (w.ship_tech > g_plans[pl].ship_tech && g_mstc > g_plans[pl].ship_tech) {
             n2 = g_plans[pl].ship_tech + 10;
-            if (n2 > g_pm15)
-                n2 = g_pm15;
+            if (n2 > g_mstc)
+                n2 = g_mstc;
             plan_set(15, g_plans[pl].ship_tech, n2);
             changedx = 1;
         }
-        if (w.nav_tech > g_plans[pl].nav_tech && g_pm16 > g_plans[pl].nav_tech) {
+        if (w.nav_tech > g_plans[pl].nav_tech && g_mntc > g_plans[pl].nav_tech) {
             n2 = g_plans[pl].nav_tech + 10;
-            if (n2 > g_pm16)
-                n2 = g_pm16;
+            if (n2 > g_mntc)
+                n2 = g_mntc;
             plan_set(16, g_plans[pl].nav_tech, n2);
             changedx = 1;
         }
-        if (w.ind_tech > g_plans[pl].ind_tech && g_pm17 > g_plans[pl].ind_tech) {
+        if (w.ind_tech > g_plans[pl].ind_tech && g_mitc > g_plans[pl].ind_tech) {
             n2 = g_plans[pl].ind_tech + 10;
-            if (n2 > g_pm17)
-                n2 = g_pm17;
+            if (n2 > g_mitc)
+                n2 = g_mitc;
             plan_set(17, g_plans[pl].ind_tech, n2);
             changedx = 1;
         }
@@ -689,19 +689,19 @@ int pl;
             more = 0;
             if (w.warships > 0) {
                 w.warships--;
-                if (g_pm14 > g_plans[pl].ships[5]) {
+                if (g_mmk4 > g_plans[pl].ships[5]) {
                     plan_set(14, g_plans[pl].ships[5], g_plans[pl].ships[5] + 1);
                     changedx = 1;
                     more = 1;
-                } else if (g_pm13 > g_plans[pl].ships[4]) {
+                } else if (g_mmk3 > g_plans[pl].ships[4]) {
                     plan_set(13, g_plans[pl].ships[4], g_plans[pl].ships[4] + 1);
                     changedx = 1;
                     more = 1;
-                } else if (g_pm12 > g_plans[pl].ships[3]) {
+                } else if (g_mmk2 > g_plans[pl].ships[3]) {
                     plan_set(12, g_plans[pl].ships[3], g_plans[pl].ships[3] + 1);
                     changedx = 1;
                     more = 1;
-                } else if (g_pm11 > g_plans[pl].ships[2]) {
+                } else if (g_mmk1 > g_plans[pl].ships[2]) {
                     plan_set(11, g_plans[pl].ships[2], g_plans[pl].ships[2] + 1);
                     changedx = 1;
                     more = 1;
@@ -777,27 +777,27 @@ WANT *w;
     w->nav_tech = 0;
     w->ind_tech = 0;
     w->service = 0;
-    w->industry = g_pm01;
+    w->industry = g_mind;
     if (g_planets[pl].soc_env < 85)
-        w->social = g_pm02;
+        w->social = g_msoc;
     if (g_planets[pl].industry >= 10 && g_planets[pl].planet_env < 85 || g_planets[pl].planet_env < 35)
-        w->envir = g_pm03;
+        w->envir = g_menv;
     if (g_planets[pl].pdbs < 30)
-        w->pdb = g_pm06;
+        w->pdb = g_mpdn;
     if (g_planets[pl].armies < 15)
-        w->army = g_pm08;
+        w->army = g_marn;
     if (g_advanced && g_planets[pl].armies < 5)
         w->pdb = 0;
-    w->service = g_pm04;
+    w->service = g_msvc;
     if (g_ai[g_planets[pl].owner].lv_ship > g_players[g_planets[pl].owner].tech_ship
             && (!g_players[g_planets[pl].owner].level || g_planets[pl].industry > 10))
-        w->ship_tech = g_pm15;
+        w->ship_tech = g_mstc;
     if (g_ai[g_planets[pl].owner].lv_r > g_players[g_planets[pl].owner].tech_r
             && (!g_players[g_planets[pl].owner].level || g_planets[pl].industry > 10))
-        w->nav_tech = g_pm16;
+        w->nav_tech = g_mntc;
     if (g_ai[g_planets[pl].owner].lv_i > g_players[g_planets[pl].owner].tech_i
             && (!g_players[g_planets[pl].owner].level || g_planets[pl].industry > 10))
-        w->ind_tech = g_pm17;
+        w->ind_tech = g_mitc;
     if (g_ai[g_planets[pl].owner].ships < q
             && (g_planets[pl].ind_max - 5 < g_planets[pl].industry || g_turn < 5))
         w->explorers = q - g_ai[g_planets[pl].owner].ships;
@@ -806,7 +806,7 @@ WANT *w;
         if (g_advanced) {
             w->colonists = 0;
             w->pdb = 1;
-            if (g_pm06 < 1)
+            if (g_mpdn < 1)
                 w->pdb = 0;
         }
     }
@@ -827,12 +827,12 @@ WANT *w;
         w->social = 0;
         w->envir = 0;
         if (g_ai[g_planets[pl].owner].mode == 2 && g_ai_col_ordered[g_planets[pl].owner] < 100) {
-            w->colonists = g_pm09;
+            w->colonists = g_mcol;
             if (g_players[g_planets[pl].owner].level < 3 && !g_advanced)
                 w->service /= 2;
         } else if (g_ai[g_planets[pl].owner].mode == 1 && g_ai_col_ordered[g_planets[pl].owner] < 20) {
-            w->colonists = g_pm09;
-            w->warships += g_pm09 / 10;
+            w->colonists = g_mcol;
+            w->warships += g_mcol / 10;
             if (g_players[g_planets[pl].owner].level < 3 && !g_advanced)
                 w->service /= 2;
         } else if (g_players[g_planets[pl].owner].level == 3)
@@ -852,15 +852,15 @@ WANT *w;
             w->nav_tech = 0;
             w->ind_tech = 0;
         } else if (rnd(10) == 1)
-            w->ship_tech = g_pm15;
+            w->ship_tech = g_mstc;
         if ((g_advanced && g_planets[pl].pop_cur > 50 || g_planets[pl].pop_max - 5 < g_planets[pl].pop_cur)
                 && g_ai_col_ordered[g_planets[pl].owner] < 100)
-            w->colonists = g_pm09;
+            w->colonists = g_mcol;
     } else if (g_ai[g_planets[pl].owner].mode == 1) {
         if (g_planets[pl].pop_cur > 40 && g_planets[pl].pop_max - g_planets[pl].pop_cur < 15
                 && g_ai_col_ordered[g_planets[pl].owner] < 20) {
-            w->colonists = g_pm09;
-            w->warships += g_pm09 / 10;
+            w->colonists = g_mcol;
+            w->warships += g_mcol / 10;
             if (w->warships < 1)
                 w->warships = 1;
         }
@@ -908,8 +908,8 @@ WANT *w;
         } else if (g_planets[pl].pop_cur > g_planets[pl].pdbs * 2) {
             w->colonists += g_planets[pl].pop_cur - g_planets[pl].pdbs * 2;
             w->warships += 10;
-            if (w->colonists > g_pm09) {
-                w->colonists = g_pm09;
+            if (w->colonists > g_mcol) {
+                w->colonists = g_mcol;
                 w->social = 0;
             }
             if (g_planets[pl].pop_cur > 40 && g_players[g_planets[pl].owner].level > 0)

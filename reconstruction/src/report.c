@@ -143,7 +143,7 @@ void vp_draw()
                 sum = -1;
             }
     }
-    sfx_hook_032E(1);
+    hook_bold(1);
     yx = 0;
     xx = 3;
     gotoxy(xx, yx);
@@ -292,7 +292,7 @@ void exp_draw()
     c5w = str_len("999 ") + c4;
     c6_c = str_len("999 ") + c5w;
     wcols0 = g_expwin->view.right;
-    sfx_hook_032E(1);
+    hook_bold(1);
     row0 = 1;
     gotoxy(3, row0);
     win_puts(" Star");
@@ -304,9 +304,9 @@ void exp_draw()
     win_puts("Ind");
     gotoxy(c5w, row0);
     win_puts("Soc");
-    sfx_hook_032E(0);
+    hook_bold(0);
     gotoxy(0, row0);
-    sfx_hook_0320(c6_c, row0);
+    hook_hline(c6_c, row0);
     row0++;
     st2 = g_exp_top;
     do {

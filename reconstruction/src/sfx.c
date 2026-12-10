@@ -137,16 +137,24 @@ void sfx_high_ping()
 
 /* 12A1:02E8 .. 12A1:0358 -- nine empty hooks, called from game code.
  * Each compiles to: push bp / mov bp,sp / xor ax,ax / call __chkstk /
- * mov sp,bp / pop bp / retf. */
-void sfx_hook_02E8() { }   /* no direct far calls found */
-void sfx_hook_02F6() { }   /* called from 1 site */
-void sfx_hook_0304() { }   /* 2 sites */
-void sfx_hook_0312() { }   /* no direct far calls found */
-void sfx_hook_0320() { }   /* 1 site */
-void sfx_hook_032E() { }   /* 10 sites: the most-called hook */
-void sfx_hook_033C() { }   /* 9 sites */
-void sfx_hook_034A() { }   /* 5 sites */
-void sfx_hook_0358() { }   /* no direct far calls found */
+ * mov sp,bp / pop bp / retf.  They do nothing in the PC version; the names
+ * say how the game calls them (inferred, presumably for a port with fonts
+ * or a mouse pointer):
+ *   hook_bold(1/0)   around measuring and writing heading text
+ *   hook_style(9)    right after a dialog window is selected
+ *   hook_hline(x,y)  under the Exploration Report's heading
+ *   hook_restart(f)  once at start-up, given game_setup
+ *   hook_ready()     before the player interacts (combat, turn start, map)
+ *   hook_back()      after a window closes and the map is current again */
+void hook_02E8() { }   /* never called */
+void hook_restart() { }   /* called from 1 site */
+void hook_style() { }   /* 2 sites */
+void hook_0312() { }   /* never called */
+void hook_hline() { }   /* 1 site */
+void hook_bold() { }   /* 10 sites: the most-called hook */
+void hook_back() { }   /* 9 sites */
+void hook_ready() { }   /* 5 sites */
+void hook_0358() { }   /* never called */
 
 /* 12A1:0366 -- error buzz, n times */
 void buzz(n)
@@ -158,14 +166,14 @@ int n;
     }
 }
 
-/* 12A1:03A4, 12A1:03B2 -- two more empty hooks */
-void sfx_hook_03A4() { }
-void sfx_hook_03B2() { }
+/* 12A1:03A4, 12A1:03B2 -- two more empty hooks, never called */
+void hook_03A4() { }
+void hook_03B2() { }
 
 /* 12A1:03C0 (= 12DD:0000) -- one more empty function. The map segment
  * begins with it, but it is the last function of this module: in the
  * EXEPACK relocation table, its __chkstk call comes before that of
- * sfx_hook_03B2, in one record with it, and map.c's records only end
+ * hook_03B2, in one record with it, and map.c's records only end
  * where the original's do if map.c starts after it. */
 void map_nop()
 {

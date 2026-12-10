@@ -480,9 +480,9 @@ void fullmap_draw();    /* 1A7C:1455 */
 void fullmap_close();   /* 1A7C:14FF */
 void cursor_key();      /* 1A7C:1622 */
 void fullmap_cell();    /* 1A7C:16E2 */
-void sfx_hook_0320();   /* 12A1:0320 */
+void hook_hline();   /* 12A1:0320 */
 void sfx_growl();       /* 12A1:010B */
-void sfx_hook_032E();   /* 12A1:032E */
+void hook_bold();   /* 12A1:032E */
 
 /* ---- combat.c (segment 1828) */
 typedef struct combat {         /* 26 bytes, g_combat[5] at DGROUP:2E8A */
@@ -517,9 +517,9 @@ int  planet_attackable(); /* 1828:19D3 (star) */
 extern int    g_show_fleets;            /* DGROUP:32D4 map shows fleet markers (human turns) */
 void win_focus();       /* 0F96:05F9 */
 int  ev_get();          /* 0F96:14EC (EVENT *) */
-void sfx_hook_0304();   /* 12A1:0304 */
-void sfx_hook_033C();   /* 12A1:033C */
-void sfx_hook_034A();   /* 12A1:034A */
+void hook_style();   /* 12A1:0304 */
+void hook_back();   /* 12A1:033C */
+void hook_ready();   /* 12A1:034A */
 void ai_combat();     /* 0A4C:2981 */
 void ai_attack();     /* 0A4C:2E54 (star, player) */
 void game_save();       /* 1BFD:0007 */
@@ -597,40 +597,47 @@ extern int    g_plan_old;               /* DGROUP:4546 its value before editing 
 extern int    g_plan_val;               /* DGROUP:57F8 the value typed */
 extern int    g_plan_max;               /* DGROUP:2D98 the most allowed */
 extern RECT   g_plan_rect;              /* DGROUP:5144 where the field is */
-extern int    g_pm01;                   /* DGROUP:2AB2 limit of plan field 1 */
-extern int    g_pm02;                   /* DGROUP:2DE4 limit of plan field 2 */
-extern int    g_pm03;                   /* DGROUP:2D90 limit of plan field 3 */
-extern int    g_pm04;                   /* DGROUP:2F10 limit of plan field 4 */
-extern int    g_pm05;                   /* DGROUP:2958 limit of plan field 5 */
-extern int    g_pm06;                   /* DGROUP:295E limit of plan field 6 */
-extern int    g_pm07;                   /* DGROUP:44CE limit of plan field 7 */
-extern int    g_pm08;                   /* DGROUP:31EE limit of plan field 8 */
-extern int    g_pm09;                   /* DGROUP:2A06 limit of plan field 9 */
-extern int    g_pm10;                   /* DGROUP:2E62 limit of plan field 10 */
-extern int    g_pm11;                   /* DGROUP:5B6A limit of plan field 11 */
-extern int    g_pm12;                   /* DGROUP:5B6C limit of plan field 12 */
-extern int    g_pm13;                   /* DGROUP:5B72 limit of plan field 13 */
-extern int    g_pm14;                   /* DGROUP:5B76 limit of plan field 14 */
-extern int    g_pm15;                   /* DGROUP:328C limit of plan field 15 */
-extern int    g_pm16;                   /* DGROUP:31A6 limit of plan field 16 */
-extern int    g_pm17;                   /* DGROUP:2E68 limit of plan field 17 */
+/* Limits of the 17 order rows of the Prod Orders window (plan_calc, prod.c):
+ * g_m<row> is the most that may be ordered, shown in the "Max" column;
+ * g_c<row> is the physical cap before the cost is considered, and the row's
+ * units and RPs are shown only while it is above 0.  Rows: ind soc env
+ * svc(service, no cap) pdm/pdn (PDB maint/new) arm/arn (armies) col sct
+ * mk1-mk4 stc/ntc/itc (ship, nav, industry tech).  Short names: newgame.c
+ * defines five of them and is sensitive to name length. */
+extern int    g_mind;                   /* DGROUP:2AB2 Industry, Max */
+extern int    g_msoc;                   /* DGROUP:2DE4 Social Env, Max */
+extern int    g_menv;                   /* DGROUP:2D90 Planet Env, Max */
+extern int    g_msvc;                   /* DGROUP:2F10 Service Pop, Max */
+extern int    g_mpdm;                   /* DGROUP:2958 PDB Maint, Max */
+extern int    g_mpdn;                   /* DGROUP:295E PDB New, Max */
+extern int    g_marm;                   /* DGROUP:44CE Army Maint, Max */
+extern int    g_marn;                   /* DGROUP:31EE Army New, Max */
+extern int    g_mcol;                   /* DGROUP:2A06 Colonists, Max */
+extern int    g_msct;                   /* DGROUP:2E62 Scouts, Max */
+extern int    g_mmk1;                   /* DGROUP:5B6A Mark 1, Max */
+extern int    g_mmk2;                   /* DGROUP:5B6C Mark 2, Max */
+extern int    g_mmk3;                   /* DGROUP:5B72 Mark 3, Max */
+extern int    g_mmk4;                   /* DGROUP:5B76 Mark 4, Max */
+extern int    g_mstc;                   /* DGROUP:328C Ship Tech, Max */
+extern int    g_mntc;                   /* DGROUP:31A6 Nav Tech, Max */
+extern int    g_mitc;                   /* DGROUP:2E68 Ind Tech, Max */
 extern char  *g_blanks[];               /* DGROUP:10C8 */
-extern int    g_pon01;                  /* DGROUP:5B4E plan field 1 shown */
-extern int    g_pon02;                  /* DGROUP:2CF6 plan field 2 shown */
-extern int    g_pon03;                  /* DGROUP:2D76 plan field 3 shown */
-extern int    g_pon05;                  /* DGROUP:31A0 plan field 5 shown */
-extern int    g_pon06;                  /* DGROUP:2DAC plan field 6 shown */
-extern int    g_pon07;                  /* DGROUP:31AA plan field 7 shown */
-extern int    g_pon08;                  /* DGROUP:2F8E plan field 8 shown */
-extern int    g_pon09;                  /* DGROUP:5840 plan field 9 shown */
-extern int    g_pon10;                  /* DGROUP:44C8 plan field 10 shown */
-extern int    g_pon11;                  /* DGROUP:5082 plan field 11 shown */
-extern int    g_pon12;                  /* DGROUP:50F6 plan field 12 shown */
-extern int    g_pon13;                  /* DGROUP:50FA plan field 13 shown */
-extern int    g_pon14;                  /* DGROUP:50FC plan field 14 shown */
-extern int    g_pon15;                  /* DGROUP:5B52 plan field 15 shown */
-extern int    g_pon16;                  /* DGROUP:57FC plan field 16 shown */
-extern int    g_pon17;                  /* DGROUP:4544 plan field 17 shown */
+extern int    g_cind;                   /* DGROUP:5B4E Industry, cap before cost */
+extern int    g_csoc;                   /* DGROUP:2CF6 Social Env, cap before cost */
+extern int    g_cenv;                   /* DGROUP:2D76 Planet Env, cap before cost */
+extern int    g_cpdm;                   /* DGROUP:31A0 PDB Maint, cap before cost */
+extern int    g_cpdn;                   /* DGROUP:2DAC PDB New, cap before cost */
+extern int    g_carm;                   /* DGROUP:31AA Army Maint, cap before cost */
+extern int    g_carn;                   /* DGROUP:2F8E Army New, cap before cost */
+extern int    g_ccol;                   /* DGROUP:5840 Colonists, cap before cost */
+extern int    g_csct;                   /* DGROUP:44C8 Scouts, cap before cost */
+extern int    g_cmk1;                   /* DGROUP:5082 Mark 1, cap before cost */
+extern int    g_cmk2;                   /* DGROUP:50F6 Mark 2, cap before cost */
+extern int    g_cmk3;                   /* DGROUP:50FA Mark 3, cap before cost */
+extern int    g_cmk4;                   /* DGROUP:50FC Mark 4, cap before cost */
+extern int    g_cstc;                   /* DGROUP:5B52 Ship Tech, cap before cost */
+extern int    g_cntc;                   /* DGROUP:57FC Nav Tech, cap before cost */
+extern int    g_citc;                   /* DGROUP:4544 Ind Tech, cap before cost */
 extern int    g_plan_xmax;              /* DGROUP:5B4A */
 extern int    g_plan_xunits;            /* DGROUP:5B66 */
 extern int    g_plan_xrps;              /* DGROUP:5B68 */
@@ -722,5 +729,5 @@ void novas();           /* 0000:284B */
 void vp_vary();         /* 0000:2AE0 */
 void xeno_turn();       /* 0000:2D0F */
 void xeno_move();       /* 0000:2E8D (i) */
-void sfx_hook_02F6();   /* 12A1:02F6 (far function pointer) */
+void hook_restart();   /* 12A1:02F6 (far function pointer) */
 void exit();

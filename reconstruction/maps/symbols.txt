@@ -121,9 +121,9 @@
 12A1:0254  sfx_zap
 12A1:02AD  sfx_ping
 12A1:02CB  sfx_high_ping
-12A1:02E8  sfx_hook_02E8
+12A1:02E8  hook_02E8
 12A1:0366  buzz
-12A1:03A4  sfx_hook_03A4
+12A1:03A4  hook_03A4
 0F96:0351  err_puts
 0F96:036B  win_puts
 0F96:03A4  str_len
@@ -298,8 +298,8 @@ DDDD:1A94  _ctype
 1A7C:14FF  fullmap_close
 1A7C:1622  cursor_key
 1A7C:16E2  fullmap_cell
-12A1:0320  sfx_hook_0320
-12A1:032E  sfx_hook_032E
+12A1:0320  hook_hline
+12A1:032E  hook_bold
 0F96:253A  shadow_clear
 0F96:227A  hgc_clear_bottom
 0F96:2AE2  video_mode
@@ -311,9 +311,9 @@ DDDD:1A94  _ctype
 1828:081C  combat_close
 1828:0855  combat_round
 1828:0FA3  combat_draw
-12A1:0304  sfx_hook_0304
-12A1:033C  sfx_hook_033C
-12A1:034A  sfx_hook_034A
+12A1:0304  hook_style
+12A1:033C  hook_back
+12A1:034A  hook_ready
 0F96:2A06  rnd
 0A4C:2981  ai_combat
 0A4C:2E54  ai_attack
@@ -426,7 +426,7 @@ DDDD:295C  g_hr_sv
 DDDD:5102  g_col_sv
 0000:01ED  menu_run
 0000:0000  main
-12A1:02F6  sfx_hook_02F6
+12A1:02F6  hook_restart
 0F96:2A38  int24_unhook
 0000:067C  turn_begin
 0000:0A6B  player_pick

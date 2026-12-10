@@ -250,71 +250,71 @@ int item, *old, *val, *max;
     switch (item) {
     case 1:
         *old = g_plans[g_cur_planet].industry;
-        *max = g_pm01;
+        *max = g_mind;
         break;
     case 2:
         *old = g_plans[g_cur_planet].social;
-        *max = g_pm02;
+        *max = g_msoc;
         break;
     case 3:
         *old = g_plans[g_cur_planet].envir;
-        *max = g_pm03;
+        *max = g_menv;
         break;
     case 4:
         *old = g_plans[g_cur_planet].service;
-        *max = g_pm04;
+        *max = g_msvc;
         break;
     case 5:
         *old = g_plans[g_cur_planet].pdb_maint;
-        *max = g_pm05;
+        *max = g_mpdm;
         break;
     case 6:
         *old = g_plans[g_cur_planet].pdb_new;
-        *max = g_pm06;
+        *max = g_mpdn;
         break;
     case 7:
         *old = g_plans[g_cur_planet].army_maint;
-        *max = g_pm07;
+        *max = g_marm;
         break;
     case 8:
         *old = g_plans[g_cur_planet].army_new;
-        *max = g_pm08;
+        *max = g_marn;
         break;
     case 9:
         *old = g_plans[g_cur_planet].ships[0];
-        *max = g_pm09;
+        *max = g_mcol;
         break;
     case 10:
         *old = g_plans[g_cur_planet].ships[1];
-        *max = g_pm10;
+        *max = g_msct;
         break;
     case 11:
         *old = g_plans[g_cur_planet].ships[2];
-        *max = g_pm11;
+        *max = g_mmk1;
         break;
     case 12:
         *old = g_plans[g_cur_planet].ships[3];
-        *max = g_pm12;
+        *max = g_mmk2;
         break;
     case 13:
         *old = g_plans[g_cur_planet].ships[4];
-        *max = g_pm13;
+        *max = g_mmk3;
         break;
     case 14:
         *old = g_plans[g_cur_planet].ships[5];
-        *max = g_pm14;
+        *max = g_mmk4;
         break;
     case 15:
         *old = g_plans[g_cur_planet].ship_tech;
-        *max = g_pm15;
+        *max = g_mstc;
         break;
     case 16:
         *old = g_plans[g_cur_planet].nav_tech;
-        *max = g_pm16;
+        *max = g_mntc;
         break;
     case 17:
         *old = g_plans[g_cur_planet].ind_tech;
-        *max = g_pm17;
+        *max = g_mitc;
         break;
     }
     *val = *old;
@@ -339,37 +339,37 @@ int pl;
         tech0 = g_players[g_planets[pl].owner].tech_ship;
         row = 1;
         gotoxy(g_plan_xunits, row);
-        if (g_pon01 > 0) {
+        if (g_cind > 0) {
             sprintf(g_tmp, "%3d", g_plans[pl].industry);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[0]);
         gotoxy(g_plan_xrps, row++);
-        if (g_pon01 > 0) {
+        if (g_cind > 0) {
             sprintf(g_tmp, "%4d", g_plans[pl].industry * g_plans[pl].mult * g_costs[0]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[1]);
         gotoxy(g_plan_xunits, row);
-        if (g_pon02 > 0) {
+        if (g_csoc > 0) {
             sprintf(g_tmp, "%3d", g_plans[pl].social);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[0]);
         gotoxy(g_plan_xrps, row++);
-        if (g_pon02 > 0) {
+        if (g_csoc > 0) {
             sprintf(g_tmp, "%4d", g_plans[pl].social * g_plans[pl].mult * g_costs[29]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[1]);
         gotoxy(g_plan_xunits, row);
-        if (g_pon03 > 0) {
+        if (g_cenv > 0) {
             sprintf(g_tmp, "%3d", g_plans[pl].envir);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[0]);
         gotoxy(g_plan_xrps, row++);
-        if (g_pon03 > 0) {
+        if (g_cenv > 0) {
             sprintf(g_tmp, "%4d", g_plans[pl].envir * g_plans[pl].mult * g_costs[30]);
             win_puts(g_tmp);
         } else
@@ -383,163 +383,163 @@ int pl;
         win_puts(g_tmp);
         if (!g_advanced) {
             gotoxy(g_plan_xunits, row);
-            if (g_pon05 > 0) {
+            if (g_cpdm > 0) {
                 sprintf(g_tmp, "%3d", g_plans[pl].pdb_maint);
                 win_puts(g_tmp);
             } else
                 win_puts(g_blanks[0]);
             gotoxy(g_plan_xrps, row++);
-            if (g_pon05 > 0) {
+            if (g_cpdm > 0) {
                 sprintf(g_tmp, "%4d", g_costs[tech0 + 14] * g_plans[pl].pdb_maint * g_plans[pl].mult);
                 win_puts(g_tmp);
             } else
                 win_puts(g_blanks[1]);
         }
         gotoxy(g_plan_xunits, row);
-        if (g_pon06 > 0) {
+        if (g_cpdn > 0) {
             sprintf(g_tmp, "%3d", g_plans[pl].pdb_new);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[0]);
         gotoxy(g_plan_xrps, row++);
-        if (g_pon06 > 0) {
+        if (g_cpdn > 0) {
             sprintf(g_tmp, "%4d", g_costs[tech0 + 18] * g_plans[pl].pdb_new * g_plans[pl].mult);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[1]);
         if (g_advanced) {
             gotoxy(g_plan_xunits, row);
-            if (g_pon07 > 0) {
+            if (g_carm > 0) {
                 sprintf(g_tmp, "%3d", g_plans[pl].army_maint);
                 win_puts(g_tmp);
             } else
                 win_puts(g_blanks[0]);
             gotoxy(g_plan_xrps, row++);
-            if (g_pon07 > 0) {
+            if (g_carm > 0) {
                 sprintf(g_tmp, "%4d", g_plans[pl].army_maint * g_plans[pl].mult * g_costs[22]);
                 win_puts(g_tmp);
             } else
                 win_puts(g_blanks[1]);
             gotoxy(g_plan_xunits, row);
-            if (g_pon08 > 0) {
+            if (g_carn > 0) {
                 sprintf(g_tmp, "%3d", g_plans[pl].army_new);
                 win_puts(g_tmp);
             } else
                 win_puts(g_blanks[0]);
             gotoxy(g_plan_xrps, row++);
-            if (g_pon08 > 0) {
+            if (g_carn > 0) {
                 sprintf(g_tmp, "%4d", g_plans[pl].army_new * g_costs[23]);
                 win_puts(g_tmp);
             } else
                 win_puts(g_blanks[1]);
         }
         gotoxy(g_plan_xunits, row);
-        if (g_pon09 > 0) {
+        if (g_ccol > 0) {
             sprintf(g_tmp, "%3d", g_plans[pl].ships[0]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[0]);
         gotoxy(g_plan_xrps, row++);
-        if (g_pon09 > 0) {
+        if (g_ccol > 0) {
             sprintf(g_tmp, "%4d", g_plans[pl].ships[0] * g_costs[1]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[1]);
         if (!g_advanced) {
             gotoxy(g_plan_xunits, row);
-            if (g_pon10 > 0) {
+            if (g_csct > 0) {
                 sprintf(g_tmp, "%3d", g_plans[pl].ships[1]);
                 win_puts(g_tmp);
             } else
                 win_puts(g_blanks[0]);
             gotoxy(g_plan_xrps, row++);
-            if (g_pon10 > 0) {
+            if (g_csct > 0) {
                 sprintf(g_tmp, "%4d", g_plans[pl].ships[1] * g_plans[pl].mult * g_costs[24]);
                 win_puts(g_tmp);
             } else
                 win_puts(g_blanks[1]);
         }
         gotoxy(g_plan_xunits, row);
-        if (g_pon11 > 0) {
+        if (g_cmk1 > 0) {
             sprintf(g_tmp, "%3d", g_plans[pl].ships[2]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[0]);
         gotoxy(g_plan_xrps, row++);
-        if (g_pon11 > 0) {
+        if (g_cmk1 > 0) {
             sprintf(g_tmp, "%4d", g_plans[pl].ships[2] * g_plans[pl].mult * g_costs[25]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[1]);
         gotoxy(g_plan_xunits, row);
-        if (g_pon12 > 0) {
+        if (g_cmk2 > 0) {
             sprintf(g_tmp, "%3d", g_plans[pl].ships[3]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[0]);
         gotoxy(g_plan_xrps, row++);
-        if (g_pon12 > 0) {
+        if (g_cmk2 > 0) {
             sprintf(g_tmp, "%4d", g_plans[pl].ships[3] * g_plans[pl].mult * g_costs[26]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[1]);
         gotoxy(g_plan_xunits, row);
-        if (g_pon13 > 0) {
+        if (g_cmk3 > 0) {
             sprintf(g_tmp, "%3d", g_plans[pl].ships[4]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[0]);
         gotoxy(g_plan_xrps, row++);
-        if (g_pon13 > 0) {
+        if (g_cmk3 > 0) {
             sprintf(g_tmp, "%4d", g_plans[pl].ships[4] * g_plans[pl].mult * g_costs[27]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[1]);
         gotoxy(g_plan_xunits, row);
-        if (g_pon14 > 0) {
+        if (g_cmk4 > 0) {
             sprintf(g_tmp, "%3d", g_plans[pl].ships[5]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[0]);
         gotoxy(g_plan_xrps, row++);
-        if (g_pon14 > 0) {
+        if (g_cmk4 > 0) {
             sprintf(g_tmp, "%4d", g_plans[pl].ships[5] * g_plans[pl].mult * g_costs[28]);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[1]);
         gotoxy(g_plan_xunits, row);
-        if (g_pon15 > 0) {
+        if (g_cstc > 0) {
             sprintf(g_tmp, "%3d", g_plans[pl].ship_tech);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[0]);
         gotoxy(g_plan_xrps, row++);
-        if (g_pon15 > 0) {
+        if (g_cstc > 0) {
             sprintf(g_tmp, "%4d", g_plans[pl].ship_tech);
             win_puts(g_tmp);
         } else
             win_puts(g_blanks[1]);
         if (g_advanced) {
             gotoxy(g_plan_xunits, row);
-            if (g_pon16 > 0) {
+            if (g_cntc > 0) {
                 sprintf(g_tmp, "%3d", g_plans[pl].nav_tech);
                 win_puts(g_tmp);
             } else
                 win_puts(g_blanks[0]);
             gotoxy(g_plan_xrps, row++);
-            if (g_pon16 > 0) {
+            if (g_cntc > 0) {
                 sprintf(g_tmp, "%4d", g_plans[pl].nav_tech);
                 win_puts(g_tmp);
             } else
                 win_puts(g_blanks[1]);
             gotoxy(g_plan_xunits, row);
-            if (g_pon17 > 0) {
+            if (g_citc > 0) {
                 sprintf(g_tmp, "%3d", g_plans[pl].ind_tech);
                 win_puts(g_tmp);
             } else
                 win_puts(g_blanks[0]);
             gotoxy(g_plan_xrps, row++);
-            if (g_pon17 > 0) {
+            if (g_citc > 0) {
                 sprintf(g_tmp, "%4d", g_plans[pl].ind_tech);
                 win_puts(g_tmp);
             } else
@@ -562,62 +562,62 @@ int pl;
         win_select(g_planwin);
         rowv = 1;
         gotoxy(g_plan_xmax, rowv++);
-        sprintf(g_tmp, "(%3d)", g_pm01);
+        sprintf(g_tmp, "(%3d)", g_mind);
         win_puts(g_tmp);
         gotoxy(g_plan_xmax, rowv++);
-        sprintf(g_tmp, "(%3d)", g_pm02);
+        sprintf(g_tmp, "(%3d)", g_msoc);
         win_puts(g_tmp);
         gotoxy(g_plan_xmax, rowv++);
-        sprintf(g_tmp, "(%3d)", g_pm03);
+        sprintf(g_tmp, "(%3d)", g_menv);
         win_puts(g_tmp);
         gotoxy(g_plan_xmax, rowv++);
-        sprintf(g_tmp, "(%3d)", g_pm04);
+        sprintf(g_tmp, "(%3d)", g_msvc);
         win_puts(g_tmp);
         if (!g_advanced) {
             gotoxy(g_plan_xmax, rowv++);
-            sprintf(g_tmp, "(%3d)", g_pm05);
+            sprintf(g_tmp, "(%3d)", g_mpdm);
             win_puts(g_tmp);
         }
         gotoxy(g_plan_xmax, rowv++);
-        sprintf(g_tmp, "(%3d)", g_pm06);
+        sprintf(g_tmp, "(%3d)", g_mpdn);
         win_puts(g_tmp);
         if (g_advanced) {
             gotoxy(g_plan_xmax, rowv++);
-            sprintf(g_tmp, "(%3d)", g_pm07);
+            sprintf(g_tmp, "(%3d)", g_marm);
             win_puts(g_tmp);
             gotoxy(g_plan_xmax, rowv++);
-            sprintf(g_tmp, "(%3d)", g_pm08);
+            sprintf(g_tmp, "(%3d)", g_marn);
             win_puts(g_tmp);
         }
         gotoxy(g_plan_xmax, rowv++);
-        sprintf(g_tmp, "(%3d)", g_pm09);
+        sprintf(g_tmp, "(%3d)", g_mcol);
         win_puts(g_tmp);
         if (!g_advanced) {
             gotoxy(g_plan_xmax, rowv++);
-            sprintf(g_tmp, "(%3d)", g_pm10);
+            sprintf(g_tmp, "(%3d)", g_msct);
             win_puts(g_tmp);
         }
         gotoxy(g_plan_xmax, rowv++);
-        sprintf(g_tmp, "(%3d)", g_pm11);
+        sprintf(g_tmp, "(%3d)", g_mmk1);
         win_puts(g_tmp);
         gotoxy(g_plan_xmax, rowv++);
-        sprintf(g_tmp, "(%3d)", g_pm12);
+        sprintf(g_tmp, "(%3d)", g_mmk2);
         win_puts(g_tmp);
         gotoxy(g_plan_xmax, rowv++);
-        sprintf(g_tmp, "(%3d)", g_pm13);
+        sprintf(g_tmp, "(%3d)", g_mmk3);
         win_puts(g_tmp);
         gotoxy(g_plan_xmax, rowv++);
-        sprintf(g_tmp, "(%3d)", g_pm14);
+        sprintf(g_tmp, "(%3d)", g_mmk4);
         win_puts(g_tmp);
         gotoxy(g_plan_xmax, rowv++);
-        sprintf(g_tmp, "(%3d)", g_pm15);
+        sprintf(g_tmp, "(%3d)", g_mstc);
         win_puts(g_tmp);
         if (g_advanced) {
             gotoxy(g_plan_xmax, rowv++);
-            sprintf(g_tmp, "(%3d)", g_pm16);
+            sprintf(g_tmp, "(%3d)", g_mntc);
             win_puts(g_tmp);
             gotoxy(g_plan_xmax, rowv);
-            sprintf(g_tmp, "(%3d)", g_pm17);
+            sprintf(g_tmp, "(%3d)", g_mitc);
             win_puts(g_tmp);
         }
         win_select(wp);
@@ -820,9 +820,9 @@ cse:
         g_plans[pl].rp_avail += tl * g_plans[pl].rp_avail / 4;
     }
     plan_calc(pl);
-    plan_set(4, 0, g_pm04);
-    plan_set(5, 0, g_pm05);
-    plan_set(7, 0, g_pm07);
+    plan_set(4, 0, g_msvc);
+    plan_set(5, 0, g_mpdm);
+    plan_set(7, 0, g_marm);
     g_planets[pl].planned = 1;
 }
 
@@ -861,7 +861,7 @@ int ev;
     } else if (ks == 3) {
         sfx_warble();
         plan_end();
-        sfx_hook_033C();
+        hook_back();
         plan_endturn(g_cur_player);
         r = 0;
         ev_push(3, 0, -1);
@@ -1145,137 +1145,137 @@ int pl;
             + g_plans[pl].ships[5];
         avail = g_planets[pl].industry - sum;
     }
-    g_pm01 = g_planets[pl].ind_max - g_planets[pl].industry;
-    if (g_advanced && g_pm01 > g_planets[pl].pop_cur / 2)
-        g_pm01 = g_planets[pl].pop_cur / 2;
-    g_pon01 = g_pm01;
-    if (g_pm01 > budget / (g_plans[pl].mult * g_costs[0]) + g_plans[pl].industry)
-        g_pm01 = budget / (g_plans[pl].mult * g_costs[0]) + g_plans[pl].industry;
-    g_pon02 = 100 - g_planets[pl].soc_env;
-    g_pm02 = budget / (g_plans[pl].mult * g_costs[29]) + g_plans[pl].social;
-    if (g_pm02 > g_pon02)
-        g_pm02 = g_pon02;
-    if (g_pm02 > 100 / (g_plans[pl].mult * g_costs[29]))
-        g_pm02 = 100 / (g_plans[pl].mult * g_costs[29]);
-    g_pon03 = 100 - g_planets[pl].planet_env;
-    g_pm03 = budget / (g_plans[pl].mult * g_costs[30]) + g_plans[pl].envir;
-    if (g_pm03 > g_pon03)
-        g_pm03 = g_pon03;
-    if (g_pm03 > 100 / (g_plans[pl].mult * g_costs[30]))
-        g_pm03 = 100 / (g_plans[pl].mult * g_costs[30]);
-    g_pm04 = g_planets[pl].pop_cur;
-    if (budget / plan_svcost(pl) + g_plans[pl].service < g_pm04)
-        g_pm04 = budget / plan_svcost(pl) + g_plans[pl].service;
+    g_mind = g_planets[pl].ind_max - g_planets[pl].industry;
+    if (g_advanced && g_mind > g_planets[pl].pop_cur / 2)
+        g_mind = g_planets[pl].pop_cur / 2;
+    g_cind = g_mind;
+    if (g_mind > budget / (g_plans[pl].mult * g_costs[0]) + g_plans[pl].industry)
+        g_mind = budget / (g_plans[pl].mult * g_costs[0]) + g_plans[pl].industry;
+    g_csoc = 100 - g_planets[pl].soc_env;
+    g_msoc = budget / (g_plans[pl].mult * g_costs[29]) + g_plans[pl].social;
+    if (g_msoc > g_csoc)
+        g_msoc = g_csoc;
+    if (g_msoc > 100 / (g_plans[pl].mult * g_costs[29]))
+        g_msoc = 100 / (g_plans[pl].mult * g_costs[29]);
+    g_cenv = 100 - g_planets[pl].planet_env;
+    g_menv = budget / (g_plans[pl].mult * g_costs[30]) + g_plans[pl].envir;
+    if (g_menv > g_cenv)
+        g_menv = g_cenv;
+    if (g_menv > 100 / (g_plans[pl].mult * g_costs[30]))
+        g_menv = 100 / (g_plans[pl].mult * g_costs[30]);
+    g_msvc = g_planets[pl].pop_cur;
+    if (budget / plan_svcost(pl) + g_plans[pl].service < g_msvc)
+        g_msvc = budget / plan_svcost(pl) + g_plans[pl].service;
     if (g_advanced) {
-        g_pm05 = 0;
-        g_pon05 = 0;
+        g_mpdm = 0;
+        g_cpdm = 0;
     } else {
-        g_pm05 = g_planets[pl].pdbs;
-        g_pon05 = g_pm05;
-        if (g_pm05 > budget / g_costs[techv + 14] + g_plans[pl].pdb_maint)
-            g_pm05 = budget / g_costs[techv + 14] + g_plans[pl].pdb_maint;
+        g_mpdm = g_planets[pl].pdbs;
+        g_cpdm = g_mpdm;
+        if (g_mpdm > budget / g_costs[techv + 14] + g_plans[pl].pdb_maint)
+            g_mpdm = budget / g_costs[techv + 14] + g_plans[pl].pdb_maint;
     }
     if (g_advanced) {
-        g_pm06 = g_planets[pl].industry / 8;
-        if (g_pm06 > g_planets[pl].armies * 2 - g_planets[pl].pdbs)
-            g_pm06 = g_planets[pl].armies * 2 - g_planets[pl].pdbs;
-        if (g_pm06 < 0)
-            g_pm06 = 0;
+        g_mpdn = g_planets[pl].industry / 8;
+        if (g_mpdn > g_planets[pl].armies * 2 - g_planets[pl].pdbs)
+            g_mpdn = g_planets[pl].armies * 2 - g_planets[pl].pdbs;
+        if (g_mpdn < 0)
+            g_mpdn = 0;
     } else if (g_planets[pl].owner == g_planets[pl].orig_owner) {
-        g_pm06 = 50 - g_planets[pl].pdbs;
-        if (g_pm06 > 5)
-            g_pm06 = 5;
-        else if (g_pm06 < 0)
-            g_pm06 = 0;
+        g_mpdn = 50 - g_planets[pl].pdbs;
+        if (g_mpdn > 5)
+            g_mpdn = 5;
+        else if (g_mpdn < 0)
+            g_mpdn = 0;
     } else
-        g_pm06 = 0;
-    g_pon06 = g_pm06;
-    if (g_pm06 > budget / (g_costs[techv + 18] * g_plans[pl].mult) + g_plans[pl].pdb_new)
-        g_pm06 = budget / (g_costs[techv + 18] * g_plans[pl].mult) + g_plans[pl].pdb_new;
+        g_mpdn = 0;
+    g_cpdn = g_mpdn;
+    if (g_mpdn > budget / (g_costs[techv + 18] * g_plans[pl].mult) + g_plans[pl].pdb_new)
+        g_mpdn = budget / (g_costs[techv + 18] * g_plans[pl].mult) + g_plans[pl].pdb_new;
     if (g_advanced) {
         if (g_planets[pl].owner != g_planets[pl].orig_owner)
-            g_pm09 = 0;
+            g_mcol = 0;
         else {
-            g_pm09 = g_planets[pl].pop_cur / 8 - g_plans[pl].army_new;
-            if (g_pm09 > g_plans[pl].ships[0] + avail)
-                g_pm09 = g_plans[pl].ships[0] + avail;
+            g_mcol = g_planets[pl].pop_cur / 8 - g_plans[pl].army_new;
+            if (g_mcol > g_plans[pl].ships[0] + avail)
+                g_mcol = g_plans[pl].ships[0] + avail;
         }
     } else {
-        g_pm09 = g_planets[pl].pop_cur / 4;
+        g_mcol = g_planets[pl].pop_cur / 4;
         if (g_planets[pl].pop_cur > g_planets[pl].pop_max)
-            g_pm09 = g_planets[pl].pop_max / 4 + g_planets[pl].pop_cur - g_planets[pl].pop_max;
-        if (g_planets[pl].owner != g_planets[pl].orig_owner && g_pm09 > 5)
-            g_pm09 = 5;
+            g_mcol = g_planets[pl].pop_max / 4 + g_planets[pl].pop_cur - g_planets[pl].pop_max;
+        if (g_planets[pl].owner != g_planets[pl].orig_owner && g_mcol > 5)
+            g_mcol = 5;
     }
     if (g_stars[g_planets[pl].star].nova == 1)
-        g_pm09 = g_planets[pl].pop_cur - 1;
-    g_pon09 = g_pm09;
-    if (g_pm09 > g_plans[pl].ships[0] + budget / g_costs[1])
-        g_pm09 = g_plans[pl].ships[0] + budget / g_costs[1];
-    else if (g_pm09 < 0)
-        g_pm09 = 0;
-    g_pm07 = g_planets[pl].armies;
-    g_pon07 = g_pm07;
-    if (g_pm07 > budget / (g_plans[pl].mult * g_costs[22]) + g_plans[pl].army_maint)
-        g_pm07 = budget / (g_plans[pl].mult * g_costs[22]) + g_plans[pl].army_maint;
-    g_pon08 = 0;
+        g_mcol = g_planets[pl].pop_cur - 1;
+    g_ccol = g_mcol;
+    if (g_mcol > g_plans[pl].ships[0] + budget / g_costs[1])
+        g_mcol = g_plans[pl].ships[0] + budget / g_costs[1];
+    else if (g_mcol < 0)
+        g_mcol = 0;
+    g_marm = g_planets[pl].armies;
+    g_carm = g_marm;
+    if (g_marm > budget / (g_plans[pl].mult * g_costs[22]) + g_plans[pl].army_maint)
+        g_marm = budget / (g_plans[pl].mult * g_costs[22]) + g_plans[pl].army_maint;
+    g_carn = 0;
     if (g_advanced) {
         if (g_planets[pl].owner != g_planets[pl].orig_owner)
-            g_pm08 = 0;
+            g_marn = 0;
         else {
-            g_pm08 = g_planets[pl].pop_cur / 8 - g_plans[pl].ships[0];
-            g_pon08 = g_pm08;
-            if (g_pm08 > budget / g_costs[23] + g_plans[pl].army_new)
-                g_pm08 = budget / g_costs[23] + g_plans[pl].army_new;
-            if (g_pm08 < 0)
-                g_pm08 = 0;
+            g_marn = g_planets[pl].pop_cur / 8 - g_plans[pl].ships[0];
+            g_carn = g_marn;
+            if (g_marn > budget / g_costs[23] + g_plans[pl].army_new)
+                g_marn = budget / g_costs[23] + g_plans[pl].army_new;
+            if (g_marn < 0)
+                g_marn = 0;
         }
     } else
-        g_pm08 = 0;
+        g_marn = 0;
     if (g_advanced) {
-        g_pm10 = 0;
-        g_pon10 = 0;
+        g_msct = 0;
+        g_csct = 0;
     } else {
-        g_pm10 = 5;
-        g_pon10 = 5;
+        g_msct = 5;
+        g_csct = 5;
         if (g_plans[pl].ships[1] + budget / g_costs[24] < 5)
-            g_pm10 = g_plans[pl].ships[1] + budget / g_costs[24];
+            g_msct = g_plans[pl].ships[1] + budget / g_costs[24];
     }
-    if (g_pm10 < 0)
-        g_pm10 = 0;
-    g_pm11 = budget / (g_plans[pl].mult * g_costs[25]) + g_plans[pl].ships[2];
-    if (g_pm11 > g_plans[pl].ships[2] + avail)
-        g_pm11 = g_plans[pl].ships[2] + avail;
-    if (g_pm11 < 0)
-        g_pm11 = 0;
-    g_pon11 = g_pm11;
+    if (g_msct < 0)
+        g_msct = 0;
+    g_mmk1 = budget / (g_plans[pl].mult * g_costs[25]) + g_plans[pl].ships[2];
+    if (g_mmk1 > g_plans[pl].ships[2] + avail)
+        g_mmk1 = g_plans[pl].ships[2] + avail;
+    if (g_mmk1 < 0)
+        g_mmk1 = 0;
+    g_cmk1 = g_mmk1;
     if (techv > 0) {
-        g_pm12 = budget / (g_plans[pl].mult * g_costs[26]) + g_plans[pl].ships[3];
-        if (g_pm12 > g_plans[pl].ships[3] + avail)
-            g_pm12 = g_plans[pl].ships[3] + avail;
-        if (g_pm12 < 0)
-            g_pm12 = 0;
+        g_mmk2 = budget / (g_plans[pl].mult * g_costs[26]) + g_plans[pl].ships[3];
+        if (g_mmk2 > g_plans[pl].ships[3] + avail)
+            g_mmk2 = g_plans[pl].ships[3] + avail;
+        if (g_mmk2 < 0)
+            g_mmk2 = 0;
     } else
-        g_pm12 = 0;
-    g_pon12 = g_pm12;
+        g_mmk2 = 0;
+    g_cmk2 = g_mmk2;
     if (techv > 1) {
-        g_pm13 = budget / (g_plans[pl].mult * g_costs[27]) + g_plans[pl].ships[4];
-        if (g_pm13 > g_plans[pl].ships[4] + avail)
-            g_pm13 = g_plans[pl].ships[4] + avail;
-        if (g_pm13 < 0)
-            g_pm13 = 0;
+        g_mmk3 = budget / (g_plans[pl].mult * g_costs[27]) + g_plans[pl].ships[4];
+        if (g_mmk3 > g_plans[pl].ships[4] + avail)
+            g_mmk3 = g_plans[pl].ships[4] + avail;
+        if (g_mmk3 < 0)
+            g_mmk3 = 0;
     } else
-        g_pm13 = 0;
-    g_pon13 = g_pm13;
+        g_mmk3 = 0;
+    g_cmk3 = g_mmk3;
     if (techv > 2) {
-        g_pm14 = budget / (g_plans[pl].mult * g_costs[28]) + g_plans[pl].ships[5];
-        if (g_pm14 > g_plans[pl].ships[5] + avail)
-            g_pm14 = g_plans[pl].ships[5] + avail;
-        if (g_pm14 < 0)
-            g_pm14 = 0;
+        g_mmk4 = budget / (g_plans[pl].mult * g_costs[28]) + g_plans[pl].ships[5];
+        if (g_mmk4 > g_plans[pl].ships[5] + avail)
+            g_mmk4 = g_plans[pl].ships[5] + avail;
+        if (g_mmk4 < 0)
+            g_mmk4 = 0;
     } else
-        g_pm14 = 0;
-    g_pon14 = g_pm14;
+        g_mmk4 = 0;
+    g_cmk4 = g_mmk4;
     st = 0;
     nt = 0;
     itx = 0;
@@ -1285,45 +1285,45 @@ int pl;
             nt += g_plans[i0].nav_tech;
             itx += g_plans[i0].ind_tech;
         }
-    g_pon15 = 0;
+    g_cstc = 0;
     if (g_players[g_cur_player].tech_ship > 2)
-        g_pm15 = 0;
+        g_mstc = 0;
     else {
-        g_pm15 = g_costs[5] - g_players[g_planets[pl].owner].ship_rps + g_plans[pl].ship_tech - st;
-        g_pon15 = g_pm15;
-        if (g_pm15 > budget / g_plans[pl].mult + g_plans[pl].ship_tech)
-            g_pm15 = budget / g_plans[pl].mult + g_plans[pl].ship_tech;
-        if (g_pm15 > 100)
-            g_pm15 = 100;
+        g_mstc = g_costs[5] - g_players[g_planets[pl].owner].ship_rps + g_plans[pl].ship_tech - st;
+        g_cstc = g_mstc;
+        if (g_mstc > budget / g_plans[pl].mult + g_plans[pl].ship_tech)
+            g_mstc = budget / g_plans[pl].mult + g_plans[pl].ship_tech;
+        if (g_mstc > 100)
+            g_mstc = 100;
     }
-    g_pon16 = 0;
-    g_pon17 = 0;
+    g_cntc = 0;
+    g_citc = 0;
     if (g_advanced) {
         if (g_players[g_cur_player].tech_r > 2)
-            g_pm16 = 0;
+            g_mntc = 0;
         else {
-            g_pm16 = g_costs[9] - g_players[g_planets[pl].owner].nav_rps + g_plans[pl].nav_tech - nt;
-            g_pon16 = g_pm16;
-            if (g_pm16 > budget / g_plans[pl].mult + g_plans[pl].nav_tech)
-                g_pm16 = budget / g_plans[pl].mult + g_plans[pl].nav_tech;
-            if (g_pm16 > 100)
-                g_pm16 = 100;
+            g_mntc = g_costs[9] - g_players[g_planets[pl].owner].nav_rps + g_plans[pl].nav_tech - nt;
+            g_cntc = g_mntc;
+            if (g_mntc > budget / g_plans[pl].mult + g_plans[pl].nav_tech)
+                g_mntc = budget / g_plans[pl].mult + g_plans[pl].nav_tech;
+            if (g_mntc > 100)
+                g_mntc = 100;
         }
         if (g_players[g_cur_player].tech_i > 2)
-            g_pm17 = 0;
+            g_mitc = 0;
         else {
-            g_pm17 = g_costs[13] - g_players[g_planets[pl].owner].ind_rps + g_plans[pl].ind_tech - itx;
-            g_pon17 = g_pm17;
-            if (g_pm17 > budget / g_plans[pl].mult + g_plans[pl].ind_tech)
-                g_pm17 = budget / g_plans[pl].mult + g_plans[pl].ind_tech;
-            if (g_pm17 > 100)
-                g_pm17 = 100;
+            g_mitc = g_costs[13] - g_players[g_planets[pl].owner].ind_rps + g_plans[pl].ind_tech - itx;
+            g_citc = g_mitc;
+            if (g_mitc > budget / g_plans[pl].mult + g_plans[pl].ind_tech)
+                g_mitc = budget / g_plans[pl].mult + g_plans[pl].ind_tech;
+            if (g_mitc > 100)
+                g_mitc = 100;
             if (g_plans[pl].mult == 2)
-                g_pm17 = 0;
+                g_mitc = 0;
         }
     } else {
-        g_pm16 = 0;
-        g_pm17 = 0;
+        g_mntc = 0;
+        g_mitc = 0;
     }
 }
 
@@ -1448,7 +1448,7 @@ void plan_rphead()
 
     win_current(&w);
     win_select(g_prodwin);
-    sfx_hook_032E(1);
+    hook_bold(1);
     x = 0x43;
     row = 13;
     gotoxy(x - 11, row++);

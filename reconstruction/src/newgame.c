@@ -18,12 +18,12 @@ int     g_typed_len;    /* DGROUP:2D92 */
 int     g_yinc;         /* DGROUP:2D96 */
 int     g_plan_max;     /* DGROUP:2D98 */
 int     g_tasksel;      /* DGROUP:2DA8 */
-int     g_pon06;        /* DGROUP:2DAC */
-int     g_pm02;         /* DGROUP:2DE4 */
-int     g_pm10;         /* DGROUP:2E62 */
-int     g_pm17;         /* DGROUP:2E68 */
+int     g_cpdn;        /* DGROUP:2DAC */
+int     g_msoc;         /* DGROUP:2DE4 */
+int     g_msct;         /* DGROUP:2E62 */
+int     g_mitc;         /* DGROUP:2E68 */
 int     g_ftop;         /* DGROUP:2F0E */
-int     g_pm04;         /* DGROUP:2F10 */
+int     g_msvc;         /* DGROUP:2F10 */
 
 /* DGROUP:08C4 -- star positions of the standard map (row, column) */
 int g_star_pos[54][2] = {

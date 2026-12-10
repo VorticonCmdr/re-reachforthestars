@@ -15,20 +15,20 @@
  * not have the same effect). */
 int     g_early_attacker; /* DGROUP:1FA0 */
 int     g_focus_ch;         /* DGROUP:2956 */
-int     g_pm05;         /* DGROUP:2958 */
+int     g_mpdm;         /* DGROUP:2958 */
 int     g_edit_orig;    /* DGROUP:295A */
-int     g_pm06;         /* DGROUP:295E */
+int     g_mpdn;         /* DGROUP:295E */
 int     g_sound_on;     /* DGROUP:2998 */
-int     g_pm09;         /* DGROUP:2A06 */
-int     g_pm01;         /* DGROUP:2AB2 */
+int     g_mcol;         /* DGROUP:2A06 */
+int     g_mind;         /* DGROUP:2AB2 */
 int     g_edit_val;     /* DGROUP:2CF2 */
-int     g_pon02;        /* DGROUP:2CF6 */
+int     g_csoc;        /* DGROUP:2CF6 */
 int     g_speed_transports; /* DGROUP:2D6A */
-int     g_pon03;        /* DGROUP:2D76 */
+int     g_cenv;        /* DGROUP:2D76 */
 int     g_attr_btn;         /* DGROUP:2D78 */
 int     g_plan_item;    /* DGROUP:2D7C */
 int     g_col_ships;    /* DGROUP:2D8E */
-int     g_pm03;         /* DGROUP:2D90 */
+int     g_menv;         /* DGROUP:2D90 */
 
 extern int    g_quit;           /* DGROUP:5802 (newgame.c) */
 extern WINDOW *g_pmenu;         /* DGROUP:58D6 Change Param menu (newgame.c) */
@@ -76,7 +76,7 @@ main()
     int i;
 
     game_setup();
-    sfx_hook_02F6(game_setup);
+    hook_restart(game_setup);
     g_idle_hook_on = 0;
     g_quit = 0;
     do {
@@ -483,7 +483,7 @@ void player_pick()
         win_puts("Production");
     } else
         win_puts("Movement Only");
-    sfx_hook_034A();
+    hook_ready();
     win_drawitems(wpx);
     win_raise(wpx);
     win_getkey(wpx, -1);
@@ -501,7 +501,7 @@ void player_pick()
     } while (waiting);
     win_close(wpx);
     win_select(g_mapwin);
-    sfx_hook_033C();
+    hook_back();
 }
 
 /* 0000:0CB4 -- a human player's turn: the event loop until End Turn */
@@ -513,7 +513,7 @@ void human_turn()
     WINDOW *wx;
     int u7, keyv, u6, u5, u4, foundp, sw, u3, u2, u1;
 
-    sfx_hook_034A();
+    hook_ready();
     g_end_turn = 0;
     for (; !g_game_over && !g_end_turn; idle_hook()) {
         if (!(g_curwin->flags & 0x10))
@@ -589,7 +589,7 @@ void human_turn()
                 }
                 if (!g_map_drawn && g_nav_up)
                     map_draw_adv(g_cur_player, g_show_fleets);
-                sfx_hook_034A();
+                hook_ready();
                 break;
             }
     }
@@ -680,7 +680,7 @@ WINDOW *w;
         task_close();
     else if (g_mapwin == w)
         reports_close();
-    sfx_hook_033C();
+    hook_back();
 }
 
 /* 0000:12BA -- other keys: Enter on the map, keys for the front window */
@@ -1219,15 +1219,15 @@ int p;
     else
         msgs = "Movement Only";
     hp = 2;
-    sfx_hook_032E(1);
+    hook_bold(1);
     w2 = str_len(g_names[p]) + str_len(": Turn 999:") + 3;
     if (str_len(msgs) + 3 > w2)
         w2 = str_len(msgs) + 3;
-    sfx_hook_032E(0);
+    hook_bold(0);
     wpw = win_create(&win, 0, 0, 0, 0, w2, hp, w2, hp, 0, 0x1f, 1, 0, g_page ? 1 : 0, -1);
     win_select(wpw);
-    sfx_hook_0304(9);
-    sfx_hook_032E(1);
+    hook_style(9);
+    hook_bold(1);
     gotoxy(0, 0);
     sprintf(g_tmp, " %s Turn %3d", g_names[p], g_turn);
     win_puts(g_tmp);
@@ -1243,7 +1243,7 @@ int p;
     }
     win_close(wpw);
     win_select(g_mapwin);
-    sfx_hook_033C();
+    hook_back();
 }
 
 /* 0000:264B -- the end of the game: who won, End Game or Continue Play */
@@ -1300,7 +1300,7 @@ int ow, p;
     win_close(wp2);
     vp_close();
     win_select(g_mapwin);
-    sfx_hook_033C();
+    hook_back();
 }
 
 /* 0000:284B -- novas (option 1): an unstable star may explode, destroying
