@@ -821,7 +821,7 @@ int fl, pl;
                     g_planets[pl]._0c--;
                     if (g_planets[pl]._0c < 1) {
                         g_players[g_fleets[fl].owner].destruct += g_planets[pl]._10 * 4;
-                        f_1420_387E(pl);
+                        planet_kill(pl);
                     }
                     break;
                 case 3:
@@ -830,7 +830,7 @@ int fl, pl;
                         g_planets[pl]._14 = 0;
                         g_players[g_fleets[fl].owner].destruct += g_planets[pl]._0c * 4
                                                                 + g_planets[pl]._10 * 4;
-                        f_1420_387E(pl);
+                        planet_kill(pl);
                     }
                     break;
                 case 4:

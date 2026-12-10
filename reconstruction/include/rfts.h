@@ -195,7 +195,7 @@ typedef struct planet {         /* 26 bytes */
     int  star;                  /* +00 */
     int  _02;
     unsigned klass : 2;         /* +04 index into g_planet_class */
-    unsigned : 1;
+    unsigned flag : 1;          /*     cleared after production */
     unsigned event : 3;         /*     1 riots, 2 rebels, 3 quakes, 4 pollution, 5 plague */
     unsigned : 10;
     int  owner;                 /* +06 */
@@ -217,7 +217,7 @@ typedef struct player {         /* 22 bytes */
     unsigned w_con : 3;
     unsigned w_des : 3;
     unsigned tech_d : 2;        /*     planet defence type: ships[1..3] */
-    unsigned : 2;               /* +14 */
+    unsigned tech_i : 2;        /* +14 industry tech level, 3 counts as 4 */
     unsigned tech_r : 2;
     unsigned : 12;
 } PLAYER;
@@ -225,7 +225,24 @@ typedef struct player {         /* 22 bytes */
 extern STAR   g_stars[];                /* DGROUP:5166 */
 extern FLEET  g_fleets[];               /* DGROUP:200E */
 extern PLANET g_planets[];              /* DGROUP:457E */
-extern int    g_32E0[][21];             /* DGROUP:32E0 per planet, 42 bytes */
+typedef struct plan {           /* 42 bytes: a planet's orders for this turn */
+    int  _00;                   /* +00 RPs left, added to the owner's PLAYER._02 */
+    int  _02;
+    int  industry;              /* +04 added to PLANET._10 */
+    int  social;                /* +06 social environment, PLANET._12 */
+    int  envir;                 /* +08 planet environment, PLANET._14 */
+    int  service;               /* +0A service population */
+    int  pdb_maint, pdb_new;    /* +0C planetary defence bases (PLANET._16) */
+    int  army_maint, army_new;  /* +10 armies (PLANET._18), option 10 only */
+    int  ships[6];              /* +14 colonists, scouts, Mark 1-4 */
+    int  ship_tech;             /* +20 RPs added to PLAYER._04 */
+    int  nav_tech;              /* +22 PLAYER._08, option 10 only */
+    int  ind_tech;              /* +24 PLAYER._06, option 10 only */
+    int  _26;
+    int  mult;                  /* +28 cost multiplier */
+} PLAN;
+
+extern PLAN   g_plans[];                /* DGROUP:32D6 per planet, saved whole (0x11B8 bytes) */
 extern PLAYER g_players[];              /* DGROUP:5088 */
 extern int    g_starfleet[][5];         /* DGROUP:58DE fleet of player p at star s */
 extern int    g_grid[][23];             /* DGROUP:5BB6 star at each hex */
@@ -306,13 +323,12 @@ extern WINDOW *g_2D74;                  /* DGROUP:2D74 */
 extern WINDOW *g_2D94;                  /* DGROUP:2D94 */
 extern int    g_2AB6;                   /* DGROUP:2AB6 */
 extern int    g_61DA;                   /* DGROUP:61DA */
-extern char   g_32D6[];                 /* DGROUP:32D6 saved, 0x11B8 bytes */
 extern char   g_3206[];                 /* DGROUP:3206 saved, 0x82 bytes */
 typedef struct mark {           /* 6 bytes: highlighted map cell */
     int  y, x, on;
 } MARK;
 extern MARK   g_marks[];                /* DGROUP:2E56 two marks, saved */
-extern char   g_2F48[];                 /* DGROUP:2F48 saved, 0x3E bytes */
+extern int    g_costs[];                /* DGROUP:2F48 production costs, saved (31 words) */
 extern int    g_587E;                   /* DGROUP:587E */
 extern int    g_2AB4;                   /* DGROUP:2AB4 */
 extern int    g_03F8;                   /* DGROUP:03F8 */
@@ -503,7 +519,6 @@ void config_load();     /* 1BFD:0B0E */
 void f_0F96_29F4();     /* 0F96:29F4 (drive letter?) */
 void f_0000_14E1();     /* 0000:14E1 */
 void f_0000_1512();     /* 0000:1512 */
-void f_1420_1B83();     /* 1420:1B83 */
 void f_0720_0C77();     /* 0720:0C77 */
 void f_0720_198A();     /* 0720:198A */
 void f_0720_2058();     /* 0720:2058 */
@@ -534,6 +549,87 @@ void f_0A4C_166A();     /* 0A4C:166A (player, owner, planet) */
 void bombard_ask();     /* 1828:23CD (fleet, planet) */
 int  planet_attack();   /* 1828:1AF5 (fleet, planet) */
 int  combat_more();     /* 1828:1FA7 */
-void f_1420_387E();     /* 1420:387E (planet) */
+void planet_kill();     /* 1420:387E (planet) */
+/* prod.c -- segment 1420 */
+void plan_produce();    /* 1420:0001 (planet) */
+void f_1420_0201();     /* 1420:0201 */
+void plan_set();        /* 1420:024E (item, old, new) */
+void plan_key();        /* 1420:0510 (key) */
+void plan_field();      /* 1420:0811 (item, int *old, int *val, int *max) */
+void plan_draw();       /* 1420:0A5F (planet) */
+void plan_limits();     /* 1420:15AD (planet) */
+void plan_rpshow();     /* 1420:3B7B */
+void plan_labels();     /* 1420:1917 */
+void plan_redraw();     /* 1420:1B56 (planet) */
+void plan_open();       /* 1420:1B83 */
+void plan_select();     /* 1420:1CD6 (planet) */
+void plan_init();       /* 1420:1E32 (planet) */
+int  plan_button();     /* 1420:20B8 (event) */
+void planet_turn();     /* 1420:233A (planet) */
+extern int    g_5152;                   /* DGROUP:5152 random events on */
+void plan_endturn();    /* 1420:2207 (player) */
+void f_0A4C_1777();     /* 0A4C:1777 (planet) */
+void sfx_warble();      /* 12A1:0048 */
+void ev_push();         /* 0F96:1477 (type, a, b) */
+extern int    g_58D8;                   /* DGROUP:58D8 nav tech went up */
+void plan_calc();       /* 1420:2E46 (planet) */
+void plan_buttons();    /* 1420:37EA */
+int  plan_svcost();     /* 1420:38EF (planet) */
+void plan_begin();      /* 1420:3982 (planet) */
+void plan_end();        /* 1420:39B3 */
+void plan_charge();     /* 1420:39D3 (planet, cost) */
+void plan_rphead();     /* 1420:3ABA */
+extern int    g_57BA;                   /* DGROUP:57BA production window open */
+void plan_unmark();     /* 1420:4061 */
+void plan_refresh();     /* 1420:4040 */
+void f_0000_01A9();     /* 0000:01A9 (WINDOW *) */
+void win_raise();       /* 0F96:0A63 */
+extern WINDOW g_2AB8;                   /* DGROUP:2AB8 the Prod Orders window */
+extern WINDOW *g_57FA;                  /* DGROUP:57FA */
+extern int    g_5B7A;                   /* DGROUP:5B7A */
+extern int    g_plan_edit;              /* DGROUP:31E8 a number is being typed */
+extern int    g_plan_item;              /* DGROUP:2D7C field 1..17 */
+extern int    g_plan_old;               /* DGROUP:4546 its value before editing */
+extern int    g_plan_val;               /* DGROUP:57F8 the value typed */
+extern int    g_plan_max;               /* DGROUP:2D98 the most allowed */
+extern RECT   g_plan_rect;              /* DGROUP:5144 where the field is */
+extern int    g_pm01;                   /* DGROUP:2AB2 limit of plan field 1 */
+extern int    g_pm02;                   /* DGROUP:2DE4 limit of plan field 2 */
+extern int    g_pm03;                   /* DGROUP:2D90 limit of plan field 3 */
+extern int    g_pm04;                   /* DGROUP:2F10 limit of plan field 4 */
+extern int    g_pm05;                   /* DGROUP:2958 limit of plan field 5 */
+extern int    g_pm06;                   /* DGROUP:295E limit of plan field 6 */
+extern int    g_pm07;                   /* DGROUP:44CE limit of plan field 7 */
+extern int    g_pm08;                   /* DGROUP:31EE limit of plan field 8 */
+extern int    g_pm09;                   /* DGROUP:2A06 limit of plan field 9 */
+extern int    g_pm10;                   /* DGROUP:2E62 limit of plan field 10 */
+extern int    g_pm11;                   /* DGROUP:5B6A limit of plan field 11 */
+extern int    g_pm12;                   /* DGROUP:5B6C limit of plan field 12 */
+extern int    g_pm13;                   /* DGROUP:5B72 limit of plan field 13 */
+extern int    g_pm14;                   /* DGROUP:5B76 limit of plan field 14 */
+extern int    g_pm15;                   /* DGROUP:328C limit of plan field 15 */
+extern int    g_pm16;                   /* DGROUP:31A6 limit of plan field 16 */
+extern int    g_pm17;                   /* DGROUP:2E68 limit of plan field 17 */
+extern char  *g_blanks[];               /* DGROUP:10C8 */
+extern int    g_pon01;                  /* DGROUP:5B4E plan field 1 shown */
+extern int    g_pon02;                  /* DGROUP:2CF6 plan field 2 shown */
+extern int    g_pon03;                  /* DGROUP:2D76 plan field 3 shown */
+extern int    g_pon05;                  /* DGROUP:31A0 plan field 5 shown */
+extern int    g_pon06;                  /* DGROUP:2DAC plan field 6 shown */
+extern int    g_pon07;                  /* DGROUP:31AA plan field 7 shown */
+extern int    g_pon08;                  /* DGROUP:2F8E plan field 8 shown */
+extern int    g_pon09;                  /* DGROUP:5840 plan field 9 shown */
+extern int    g_pon10;                  /* DGROUP:44C8 plan field 10 shown */
+extern int    g_pon11;                  /* DGROUP:5082 plan field 11 shown */
+extern int    g_pon12;                  /* DGROUP:50F6 plan field 12 shown */
+extern int    g_pon13;                  /* DGROUP:50FA plan field 13 shown */
+extern int    g_pon14;                  /* DGROUP:50FC plan field 14 shown */
+extern int    g_pon15;                  /* DGROUP:5B52 plan field 15 shown */
+extern int    g_pon16;                  /* DGROUP:57FC plan field 16 shown */
+extern int    g_pon17;                  /* DGROUP:4544 plan field 17 shown */
+extern int    g_5B4A;                   /* DGROUP:5B4A */
+extern int    g_5B66;                   /* DGROUP:5B66 */
+extern int    g_5B68;                   /* DGROUP:5B68 */
+extern char   g_plan_col[][17];         /* DGROUP:10CC screen line of each field */
 void sfx_steps2();      /* 12A1:0241 */
 void win_close();       /* 0F96:0476 */

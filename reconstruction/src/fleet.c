@@ -133,11 +133,11 @@ void fleets_move()
                         planet += g_stars[g_fleets[i].star].first_planet;
                         if (g_planets[planet]._08 == player) {
                             g_planets[planet]._0c += g_fleets[i].ships[1];
-                            g_32E0[planet][0] += g_fleets[i].ships[1];
+                            g_plans[planet].service += g_fleets[i].ships[1];
                         } else {
                             if (g_planets[planet]._0c == 0) {
                                 g_planets[planet]._0c = g_fleets[i].ships[1];
-                                g_32E0[planet][0] = g_planets[planet]._0c;
+                                g_plans[planet].service = g_planets[planet]._0c;
                                 g_planets[planet].owner = player;
                                 g_planets[planet]._08 = player;
                                 g_players[player].home = g_planets[planet].star;
