@@ -137,7 +137,7 @@ void colonise()
                         nf = fleet_new(g_cur_star, g_cur_player, 0, itx->value, 0, 0, 0, 0);
                         invade(nf, pl);
                     } else {
-                        f_0A4C_166A(g_cur_player, g_planets[pl].owner, pl);
+                        ai_hit(g_cur_player, g_planets[pl].owner, pl);
                         g_planets[pl]._16 = itx->value;
                         g_planets[pl].owner = g_cur_player;
                         sys_refresh(g_cur_star);

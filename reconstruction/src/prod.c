@@ -867,7 +867,7 @@ int ev;
         ev_push(3, 0, -1);
     } else {
         plan_key(13);
-        f_0A4C_1777(g_cur_planet);
+        ai_produce(g_cur_planet);
         plan_limits(g_cur_planet);
         plan_draw(g_cur_planet);
         plan_key(-1);

@@ -27,7 +27,7 @@ void game_save()
         && write(fd0, g_planets, 0xaf8) != -1
         && write(fd0, g_plans, 0x11b8) != -1
         && write(fd0, g_players, 0x6e) != -1
-        && write(fd0, g_3206, 0x82) != -1
+        && write(fd0, g_ai, 0x82) != -1
         && write(fd0, g_fleets, 0x948) != -1
         && write(fd0, g_marks, 0xc) != -1
         && write(fd0, g_options, 0x18) != -1
@@ -202,7 +202,7 @@ void game_load()
             && read(fd0, g_planets, 0xaf8) != -1
             && read(fd0, g_plans, 0x11b8) != -1
             && read(fd0, g_players, 0x6e) != -1
-            && read(fd0, g_3206, 0x82) != -1
+            && read(fd0, g_ai, 0x82) != -1
             && read(fd0, g_fleets, 0x948) != -1
             && read(fd0, g_marks, 0xc) != -1
             && read(fd0, g_options, 0x18) != -1

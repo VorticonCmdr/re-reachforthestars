@@ -2,7 +2,7 @@
 
 The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from the shipped executable, so that the original compiler turns it back into **byte-identical** code.
 
-**Progress:** 212 of ~294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
+**Progress:** 237 of ~294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
 
 - all C code in segment 0F96 (window, menu and dialog library, file chooser, timer);
 - segment 12A1 (sound effects);
@@ -14,7 +14,8 @@ The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from
 - segment 12DD (drawing the hex map, star twinkle, map cursor);
 - segment 1A7C (Victory Points, Exploration Report, Task Report, Full Map, cursor keys);
 - segment 1828 (space combat, planet attacks, invasions, bombardment);
-- segment 1420 (production orders, RP budget, planet growth and events).
+- segment 1420 (production orders, RP budget, planet growth and events);
+- segment 0A4C (the computer players).
 
 Run `tools/verify.sh` to recheck.
 
@@ -113,6 +114,11 @@ Other tools:
 - **`if (x < 1) { … }` versus `if (x >= 1) break; …`** inside a `switch` case decides whether the planet pointer stays in SI for the rest of the case (`planet_attack`).
 - **Bottom-tested search loops.** A search loop entered by a jump to its test at the bottom (`jmp test; body: …; jl exit; inc di; test: cmp di,3; jl body`) is not what MSC 4.0 makes of `for` or `while`, which both test at the top. Only `goto t; do { if (…) break; lev++; t:; } while (lev < 3);` reproduces it (`plan_rpshow`). The original may have used a different construct that gives the same code.
 - **Fixups hide field mistakes.** The byte comparison masks relocated words, so a wrong struct field on a global array (`g_planets[pl]._0a` for `_0c`) can pass `fcheck` and is caught only by the reference check in `verify.sh`.
+- **Very large functions are not optimised.** `ai_fleet_turn` (2,821 bytes) comes out with jumps over jumps, `mov ax,0` pushes, word-wide bitfield updates and `cmp si,0`, unlike everything else in its module. Our compiler does the same with plain C, so this is C2 giving up on size, not a different flag or pragma.
+- **Bitfield compares cannot stay in place.** `tech_d < 1` on a 2-bit field compiles to `shr`/`and`. The original's `and ax,0xc000; cmp ax,0x4000` needs the raw word, `(((unsigned *)&g_players[o])[9] & 0xc000) < 0x4000`; the byte form `and al,0xc0; cmp al,0x40` likewise (`ai_attack`).
+- **Operand order of `==`/`!=` decides what is loaded.** `g_fleets[f].star != g_ai[o].base` loads the star into a register and compares the AI field in memory; the reverse order does the opposite (`ai_fleet_move`, `ai_colonize`).
+- **An `else` that ends in `return`** lets cross-jumping merge it with an identical statement further down; without the `return` the block stays separate (`ai_retreat`). Similarly `if (a || b) f();` gives a different layout from `if (a) f(); else if (b) f();`, whose second `f()` is merged (`ai_combat`, `ai_turn`).
+- **`x = x;`** compiles to a dead load: C2 drops the store but keeps the load (`ai_hold`).
 - **Floating point** uses the emulator. Each 8087 instruction is emitted as `FWAIT`+ESC with an `FIxRQQ` fixup, which LINK turns into `INT 34h`–`3Dh`. Double constants go in `CONST`.
 
 
@@ -134,9 +140,7 @@ Segments are found as far-call targets; "C functions" counts `__chkstk` prologue
 | 0774 | 0x07740–0x0875F | 4,128 | 6 | 2 | random map, planet generation |
 | 0876 | 0x08760–0x09B6F | 5,136 | 17 | 1 | |
 | **09B7** | 0x09B77–0x0A4CC | 2,390 | 4 | 9 | **start-up, menus, map window: byte-exact (`src/setup.c`)** |
-| 0A4C | 0x0A4C0–0x0AB7F | 1,728 | 3 | 46 | |
-| 0AB8 | 0x0AB80–0x0F74F | 19,408 | 20 | 1 | largest module |
-| 0F75 | 0x0F750–0x0F95F | 528 | 2 | 1 | |
+| **0A4C** | 0x0A4CD–0x0F95F | 21,651 | 25 | 48 | **computer players: byte-exact (`src/ai.c`)**. The earlier rows "0AB8" and "0F75" were parts of this module |
 | **0F96** | 0x0F960–0x12A0F | 12,464 | 42 | 1442 | shared library. **C part byte-exact** (`src/win.c`, `src/timer.c`); asm part (0x115D3–0x12A0F) pending |
 | **12A1** | 0x12A10–0x12DCF | 960 | 25 | 59 | **sound effects: byte-exact (`src/sfx.c`)** |
 | **12DD** | 0x12DD0–0x14200 | 5,169 | 15 | 82 | **map drawing: byte-exact (`src/map.c`)** |
@@ -157,6 +161,7 @@ The notes in the right-hand column are first impressions from string references,
 | `src/timer.c` | 0F96:1BBD–1C62: `delay`, `tone`, `str_len2` | **Exact**: 166/166 bytes, 12/12 refs |
 | `src/map.c` | segment 12DD, all 15 functions: hexes, stars with fleet markers, star names, twinkle, full redraws, cursor | **Exact**: 5169/5169 bytes, 319/319 refs, no data |
 | `src/prod.c` | segment 1420, all 26 functions: the Prod Orders window, field limits, RP charging, the RP summary, per-planet growth and events | **Exact**: 16518/16518 bytes, 1872/1872 refs, `_DATA` 719 bytes |
+| `src/ai.c` | segment 0A4C, all 25 functions: the computer players' strategy, production wishes, attack and colony targets, fleet orders, retreat from battle | **Exact**: 21651/21651 bytes, 1320/1320 refs, no data |
 | `src/combat.c` | segment 1828, all 22 functions: space battles, planet attacks, invasions, bombardment, the battle window, Withdraw | **Exact**: 9538/9538 bytes, 749/749 refs, `_DATA` 199 bytes, `CONST` 8 bytes |
 | `src/report.c` | segment 1A7C, all 22 functions: Victory Points, Exploration and Task Reports, Full Map, cursor keys, window centring | **Exact**: 6158/6158 bytes, 603/603 refs, `_DATA` 459 bytes |
 | `src/save.c` | segment 1BFD, all 11 functions: save and restore, the error box, RFTS.INI, HGC.FNT, disk prompts | **Exact**: 3326/3326 bytes, 289/289 refs, `_DATA` 583 bytes |
@@ -185,6 +190,7 @@ Things the pilot established:
 - **Planet attacks** (`planet_attack`): a defended planet fights back with its defence value as ship type 1, 2 or 3, according to a 2-bit field of the owner (PLAYER +0x12 bits 14–15). An undefended planet is bombarded. The fleet's bombardment strength is 4, 6, 10 and 20 per warship of types 2 to 5. It runs down in steps of 10, 5 or 1, and each step has a 10% chance of a hit. A hit is worth 4 destruction points and costs the planet industry, population, environment or (with option 10 only) troops. A planet whose population or environment reaches zero is wiped out, which earns 4 points per remaining population and industry; when its troops run out it returns to its original owner. Human players are asked first ("Bombard Planet n"). **Invasions** (`invade`) pit transports against troops, and the planet changes hands if any transports survive.
 - **Production** (`plan_open`, `plan_calc`, `plan_charge`): each planet has a 42-byte order record (DGROUP:32D6) for industry, social and planet environment, service population, PDB maintenance and new PDBs, army maintenance and new armies, colonists, scouts, Mark 1–4 warships and ship, nav and industry tech. Orders are paid from the planet's RPs first, then from the player's global pool (at most 25,000 counts), and refunds go back the same way. A computer player's planet costs double (`mult` = 2). `plan_calc` caps every field by what the planet can afford and by physical limits: ships by population/8 minus ships already ordered (option 10), warship types by the defence-tech level, techs at 100 and at the next level's cost (`g_costs`, DGROUP:2F48). End Production is greyed until every planet has been looked at. With option 10 the cost of service population rises with the social environment (1 to 4 RPs) and nav/industry tech can be bought.
 - **Planet turn** (`planet_turn`) applies the orders and runs growth and the five planet events (riots, rebels, quakes, pollution, plague); `planet_kill` wipes out a dead colony. The RP summary shows global and planet RPs, GPP (population × social environment / 16 + 2 × industry, plus 25 % per industry-tech level with option 10) and for each tech the RPs spent, the level and the RPs needed for the next level.
+- **Computer players** (`ai_turn`, once per turn each) keep a 26-byte record (DGROUP:3206): a 2-bit mode (build up, colonise, attack), wait counters, defence/range/industry tech ambitions, an attack target star, the base it gathers at, its home base and a grudge per rival. `ai_assess` sums up the empire (weak, growing and grown planets, enemy strength nearby, the best attack and colony targets). `ai_want` turns this into a wish list per planet, which `ai_produce` writes into the production orders. Each fleet then gets orders: gather at the base (`ai_fleet_move`), attack when its strength reaches the record's threshold (`_02`) and half the strength of all other fleets at the target (`ai_attack`, preferring planets with high industry and weak defence), colonise free planets (`ai_colonize`, `ai_settle`, 15 colonists per good planet), and escort colony fleets with one warship per ten colonists (`ai_escort`). In battle (`ai_combat`) a computer side facing more strength than its own retreats to its base, its home or the nearest safe star (`ai_retreat`, `ai_refuge`), or at least sends its scouts away. Players with the best tech_b level never retreat. Attacks raise the victim's grudge (`ai_hit`).
 - **Fleets** are 108 slots of 22 bytes at DGROUP:200E: star, a 3-bit owner and 5-bit state (idle/ordered/moving), position, destination (star, or −1…−3 for planets of the current star), and six ship counts. The fleet's speed is that of its slowest ship type (DGROUP:2D68). The range from a colony depends on a 2-bit tech level: 3, 4, 5 or 7 hexes (`g_range`).
 
 ## Conventions

@@ -13,3 +13,4 @@ map       12DD0   segment 12DD: hex map drawing, star twinkle, cursor (complete 
 report    1A7C9   segment 1A7C: Victory Points, Exploration and Task Reports, Full Map (complete segment)
 combat    18287   segment 1828: space combat, planet attack, invasion, bombardment (complete segment)
 prod      14201   segment 1420: production orders, RP budgeting, planet growth and events (complete segment)
+ai        0A4CD   segment 0A4C: computer players: strategy, production wishes, fleet orders, combat retreat (complete segment)

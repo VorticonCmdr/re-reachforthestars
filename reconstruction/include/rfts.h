@@ -219,7 +219,9 @@ typedef struct player {         /* 22 bytes */
     unsigned tech_d : 2;        /*     planet defence type: ships[1..3] */
     unsigned tech_i : 2;        /* +14 industry tech level, 3 counts as 4 */
     unsigned tech_r : 2;
-    unsigned : 12;
+    unsigned _b4 : 1;
+    unsigned _b5 : 1;           /*     cleared after the AI's production */
+    unsigned : 10;
 } PLAYER;
 
 extern STAR   g_stars[];                /* DGROUP:5166 */
@@ -323,7 +325,22 @@ extern WINDOW *g_2D74;                  /* DGROUP:2D74 */
 extern WINDOW *g_2D94;                  /* DGROUP:2D94 */
 extern int    g_2AB6;                   /* DGROUP:2AB6 */
 extern int    g_61DA;                   /* DGROUP:61DA */
-extern char   g_3206[];                 /* DGROUP:3206 saved, 0x82 bytes */
+typedef struct ai {             /* 26 bytes, g_ai[5]: computer player state */
+    unsigned mode : 2;          /* +00 0 idle, 1 build up, 2 attack */
+    unsigned wait : 4;          /*     turns left in attack mode */
+    unsigned lv_d : 2;          /*     wanted tech levels: ships, */
+    unsigned lv_r : 2;          /*     range, */
+    unsigned lv_i : 2;          /*     industry */
+    unsigned wait2 : 4;         /*     turns left in build-up mode */
+    int  _02;                   /* +02 */
+    int  target;                /* +04 star to attack */
+    int  base;                  /* +06 star the attack starts from */
+    int  _08;                   /* +08 star */
+    int  _0a[5];                /* +0A per player */
+    int  ships;                 /* +14 ships of type 0 (type 2 with option 10) */
+    int  _16, _18;              /* +16 */
+} AI;
+extern AI     g_ai[];                   /* DGROUP:3206 saved, 0x82 bytes */
 typedef struct mark {           /* 6 bytes: highlighted map cell */
     int  y, x, on;
 } MARK;
@@ -501,8 +518,8 @@ void sfx_hook_0304();   /* 12A1:0304 */
 void sfx_hook_033C();   /* 12A1:033C */
 void sfx_hook_034A();   /* 12A1:034A */
 int  f_0F96_2A06();     /* 0F96:2A06 (n) random? */
-void f_0A4C_2981();     /* 0A4C:2981 */
-void f_0A4C_2E54();     /* 0A4C:2E54 (star, player) */
+void ai_combat();     /* 0A4C:2981 */
+void ai_attack();     /* 0A4C:2E54 (star, player) */
 void rect_invert();     /* 0F96:2191 (RECT *) */
 void f_0F96_226D();     /* 0F96:226D */
 void f_0000_16A9();     /* 0000:16A9 */
@@ -545,7 +562,6 @@ void colonise();        /* 03C5:0261 */
 void colonise_check();  /* 03C5:06E9 */
 void f_0000_1099();     /* 0000:1099 (WINDOW *) */
 void invade();          /* 1828:211F (fleet, planet) */
-void f_0A4C_166A();     /* 0A4C:166A (player, owner, planet) */
 void bombard_ask();     /* 1828:23CD (fleet, planet) */
 int  planet_attack();   /* 1828:1AF5 (fleet, planet) */
 int  combat_more();     /* 1828:1FA7 */
@@ -568,7 +584,7 @@ int  plan_button();     /* 1420:20B8 (event) */
 void planet_turn();     /* 1420:233A (planet) */
 extern int    g_5152;                   /* DGROUP:5152 random events on */
 void plan_endturn();    /* 1420:2207 (player) */
-void f_0A4C_1777();     /* 0A4C:1777 (planet) */
+void ai_produce();      /* 0A4C:1777 (planet) */
 void sfx_warble();      /* 12A1:0048 */
 void ev_push();         /* 0F96:1477 (type, a, b) */
 extern int    g_58D8;                   /* DGROUP:58D8 nav tech went up */
@@ -633,3 +649,31 @@ extern int    g_5B68;                   /* DGROUP:5B68 */
 extern char   g_plan_col[][17];         /* DGROUP:10CC screen line of each field */
 void sfx_steps2();      /* 12A1:0241 */
 void win_close();       /* 0F96:0476 */
+
+/* ---- segment 0A4C: computer players (src/ai.c) ---- */
+void view_refresh();    /* 043D:0CF7 */
+extern int    g_515A;                   /* DGROUP:515A */
+extern int    g_2D6A;                   /* DGROUP:2D6A */
+void ai_scouts();       /* 0A4C:000D (player) */
+void ai_scouts10();     /* 0A4C:025E (player) */
+extern int    g_1FA0;                   /* DGROUP:1FA0 player whose early attack is under way */
+void ai_turn();         /* 0A4C:0449 (player) */
+void ai_hold();         /* 0A4C:0BF1 (sit, player) */
+void ai_assess();       /* 0A4C:0E71 (sit, player) */
+void ai_pick_base();     /* 0A4C:1BCE (player) */
+void ai_grudge();     /* 0A4C:2717 (player) */
+int  ai_near_own();     /* 0A4C:51C0 (planet, player) */
+int  ai_near_strong();  /* 0A4C:5237 (planet; callers pass a second argument) */
+extern int    g_5880[];                 /* DGROUP:5880 per player */
+void ai_hit();          /* 0A4C:166A (player, owner, planet) */
+void ai_production();   /* 0A4C:16E6 (player) */
+void ai_want();     /* 0A4C:1D86 (planet, want) */
+void ai_fleets();       /* 0A4C:267B (player) */
+void ai_fleet_turn();     /* 0A4C:4616 (fleet) */
+void ai_fleet_move();     /* 0A4C:34BC (fleet) */
+void ai_colonize();     /* 0A4C:3AF8 (fleet) */
+void ai_settle();     /* 0A4C:40D9 (fleet) */
+void ai_retreat();      /* 0A4C:2AF2 (side) */
+void ai_scouts_out();   /* 0A4C:2CC2 (side) */
+int  ai_refuge();     /* 0A4C:53FF (star, player) */
+void ai_escort();     /* 0A4C:52B0 (fleet, newfleet) */

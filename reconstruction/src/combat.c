@@ -58,7 +58,7 @@ void combat_space()
                 while (combat_check(star)) {
                     combat_round();
                     sfx_zap();
-                    f_0A4C_2981();
+                    ai_combat();
                     if (g_combat_open) {
                         combat_draw(star);
                         combat_buttons();
@@ -132,7 +132,7 @@ void combat_planets()
                 fleets_cancel();
                 colonise_check();
             } else
-                f_0A4C_2E54(g_cur_star, g_cur_player);
+                ai_attack(g_cur_star, g_cur_player);
             f_0000_1512();
             star_redraw(g_cur_star, 1);
         }
@@ -969,7 +969,7 @@ int fl, pl;
     int u2, p, us;
 
     if (g_planets[pl]._18 < 1) {
-        f_0A4C_166A(g_fleets[fl].owner, g_planets[pl].owner, pl);
+        ai_hit(g_fleets[fl].owner, g_planets[pl].owner, pl);
         g_planets[pl]._18 = g_fleets[fl].ships[1];
         g_planets[pl].owner = g_fleets[fl].owner;
         sys_refresh(g_planets[pl].star);
@@ -1022,7 +1022,7 @@ int fl, pl;
             sfx_hook_033C();
         }
         if (g_fleets[fl].ships[1] > 0) {
-            f_0A4C_166A(g_fleets[fl].owner, g_planets[pl].owner, pl);
+            ai_hit(g_fleets[fl].owner, g_planets[pl].owner, pl);
             g_planets[pl]._18 = g_fleets[fl].ships[1];
             g_planets[pl].owner = g_fleets[fl].owner;
             g_players[g_fleets[fl].owner].home = g_planets[pl].star;
