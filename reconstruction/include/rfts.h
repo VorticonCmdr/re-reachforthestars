@@ -255,6 +255,30 @@ extern int    g_0368;                   /* DGROUP:0368 attribute */
 extern char  *g_31E2;                   /* DGROUP:31E2 */
 extern int    g_1662;                   /* DGROUP:1662 */
 extern int    g_31EC;                   /* DGROUP:31EC */
+extern char  *g_savename;               /* DGROUP:1660 -> "01234567.RFS" at 1622 */
+extern int    g_floppy;                 /* DGROUP:44D6 program and saves on drive A/B: prompt for disks */
+extern char  *g_curdir;                 /* DGROUP:5B00 directory at start */
+extern char  *g_savedir;                /* DGROUP:2F8C from RFTS.INI */
+extern WINDOW g_busywin;                /* DGROUP:2D32 "Saving game..." */
+extern char  *g_names[];                /* DGROUP:0350 player names [1..4] */
+extern int    g_2E54;                   /* DGROUP:2E54 */
+extern WINDOW *g_2F0C;                  /* DGROUP:2F0C */
+extern WINDOW *g_2D74;                  /* DGROUP:2D74 */
+extern WINDOW *g_2D94;                  /* DGROUP:2D94 */
+extern int    g_2AB6;                   /* DGROUP:2AB6 */
+extern int    g_61DA;                   /* DGROUP:61DA */
+extern char   g_32D6[];                 /* DGROUP:32D6 saved, 0x11B8 bytes */
+extern char   g_3206[];                 /* DGROUP:3206 saved, 0x82 bytes */
+extern char   g_2E56[];                 /* DGROUP:2E56 saved, 0x0C bytes */
+extern char   g_2F48[];                 /* DGROUP:2F48 saved, 0x3E bytes */
+extern int    g_587E;                   /* DGROUP:587E */
+extern int    g_2AB4;                   /* DGROUP:2AB4 */
+extern int    g_03F8;                   /* DGROUP:03F8 */
+extern int    g_5B78;                   /* DGROUP:5B78 */
+extern int    g_587C;                   /* DGROUP:587C */
+extern int    g_58DC;                   /* DGROUP:58DC */
+extern unsigned char g_5804;            /* DGROUP:5804 */
+extern int    g_5AFC;                   /* DGROUP:5AFC */
 extern WINDOW g_colwin_s;               /* DGROUP:2DE8 */
 extern int    g_col_ships;              /* DGROUP:2D8E transports available to land */
 extern int    g_syswin_open;            /* DGROUP:328A */
@@ -337,11 +361,29 @@ void f_1A7C_10E5();     /* 1A7C:10E5 */
 void rect_invert();     /* 0F96:2191 (RECT *) */
 void f_0F96_226D();     /* 0F96:226D */
 void f_0000_16A9();     /* 0000:16A9 */
+void game_save();       /* 1BFD:0007 */
+void err_box();         /* 1BFD:0284 (msg, detail or 0 for strerror) */
+void game_save_as();    /* 1BFD:03C7 */
+void game_save_quick(); /* 1BFD:0450 */
+void game_restore();    /* 1BFD:0477 */
+void save_name_set();   /* 1BFD:05D2 */
+void game_load();       /* 1BFD:05F7 */
+void busy_show();       /* 1BFD:08A4 */
+void disk_prompt();     /* 1BFD:0949 */
+void config_load();     /* 1BFD:0B0E */
+void f_1A7C_0009();     /* 1A7C:0009 (int *, int *, int *flags, w, h) */
+void f_0F96_29F4();     /* 0F96:29F4 (drive letter?) */
+void f_0000_14E1();     /* 0000:14E1 */
+void f_0000_1512();     /* 0000:1512 */
+void f_1420_1B83();     /* 1420:1B83 */
+void f_0720_0C77();     /* 0720:0C77 */
+void f_0720_198A();     /* 0720:198A */
+void f_0720_2058();     /* 0720:2058 */
+void f_0720_18D8();     /* 0720:18D8 */
 void colors_init();     /* 09B7:0007 */
 void game_setup();      /* 09B7:00F4 */
 void view_init();       /* 09B7:07F9 */
 void speeds_init();     /* 09B7:0925 */
-void f_1BFD_0B0E();     /* 1BFD:0B0E */
 void f_0720_17CC();     /* 0720:17CC */
 void f_0F96_2A1C();     /* 0F96:2A1C */
 void f_0F96_3095();     /* 0F96:3095 */

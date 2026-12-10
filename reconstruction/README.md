@@ -2,12 +2,13 @@
 
 The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from the shipped executable, so that the original compiler turns it back into **byte-identical** code.
 
-**Progress:** 116 of ~294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
+**Progress:** 127 of ~294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
 
 - all C code in segment 0F96 (window, menu and dialog library, file chooser, timer);
 - segment 12A1 (sound effects);
 - segment 030E (star-system report window);
 - segment 09B7 (start-up: colours, menus, map window, ship speeds);
+- segment 1BFD (save / restore, RFTS.INI, disk prompts);
 - segment 03C5 (colonise / invade dialog);
 - segment 043D (fleets, hex-map movement and the fleet window).
 
@@ -93,7 +94,9 @@ Other tools:
   - **Rotation.** C2 rotates loops whose test sits at the top, moving the test to the bottom, unless the loop is inside a `switch` case or a `continue` jumps to the increment. A loop that keeps a top test plus `jmp top` therefore points to one of those.
 - **Blocks that end in a jump move.** In `if (c) { x; continue; } y;`, the `x` block is placed after the loop's back jump and the branch is inverted. Write the source in the order the *unmoved* code would have.
 - **Lost common subexpressions.** Sometimes C2 recomputes `i*22` for the last of a run of `g_fleets[i].f += …` statements, though the same code compiled alone keeps it in SI. A label just before that statement reproduces the recompute. The real cause is not known yet (`fleet_list_draw`, `fleet_command`).
-- **Data order.** String literals go into `_DATA` as each function is compiled. An initialised global is placed after the strings of the function that *follows* its definition, so `int g_flags_0F5C = 0;` sits above `win_init` in the source but after its strings in memory.
+- **Data order.** String literals go into `_DATA` as soon as they are parsed, including those in initialisers. Initialised variables are held back and written after the strings of the next function definition: `char *p = "x"; void f() { puts("y"); }` gives `"x"`, `"y"`, then `p`. So data that comes before the first function's strings must be a string literal, not an array (`g_savename` in `save.c`).
+- **`x = f(); if (x == -1)`** compiles to `cmp ax,0xffff`; **`if ((x = f()) == -1)`** and `if (f() == -1)` compile to `inc ax`. A test against −1 tells you whether the assignment was a separate statement.
+- **`do … while (++i < n)`** is the loop shape with no test before the first pass and `inc; cmp; jl` at the bottom, when a `for` with an `if … break` at its end would be laid out differently.
 - **Dead tests come from empty statements.** A `test` with no jump after it is what `if (x) ;` compiles to (`sys_draw`).
 - **Floating point** uses the emulator. Each 8087 instruction is emitted as `FWAIT`+ESC with an `FIxRQQ` fixup, which LINK turns into `INT 34h`–`3Dh`. Double constants go in `CONST`.
 
@@ -126,7 +129,7 @@ Segments are found as far-call targets; "C functions" counts `__chkstk` prologue
 | 16B8 | 0x16B80–0x1827F | 5,888 | 11 | 1 | |
 | 1828 | 0x18280–0x1A7BF | 9,536 | 22 | 69 | |
 | 1A7C | 0x1A7C0–0x1BFCF | 6,160 | 22 | 54 | |
-| 1BFD | 0x1BFD0–0x1CCCF | 3,328 | 11 | 25 | |
+| **1BFD** | 0x1BFD7–0x1CCD4 | 3,326 | 11 | 25 | **save / restore, RFTS.INI: byte-exact (`src/save.c`)** |
 | 1CCD | 0x1CCD0–0x233BF | 26,352 | (12) | 525 | Microsoft C runtime + 8087 emulator: library, not reconstructed |
 
 The notes in the right-hand column are first impressions from string references, not conclusions.
@@ -138,6 +141,7 @@ The notes in the right-hand column are first impressions from string references,
 | `src/sfx.c` | segment 12A1, all 25 functions | **Exact**: 960/960 bytes, 56/56 refs |
 | `src/win.c` | 0F96:0000–1BBC, 39 functions: windows, items, dialogs, events, file chooser | **Exact**: 7101/7101 bytes, 348/348 refs |
 | `src/timer.c` | 0F96:1BBD–1C62: `delay`, `tone`, `str_len2` | **Exact**: 166/166 bytes, 12/12 refs |
+| `src/save.c` | segment 1BFD, all 11 functions: save and restore, the error box, RFTS.INI, HGC.FNT, disk prompts | **Exact**: 3326/3326 bytes, 289/289 refs, `_DATA` 583 bytes |
 | `src/setup.c` | segment 09B7, all 4 functions: colour scheme per adapter, File/Status/Quit menus, command bar, Options dialog, map window, ship speeds | **Exact**: 2390/2390 bytes, 267/267 refs, `_DATA` 339 bytes |
 | `src/sysrep.c` | segment 030E, all 6 functions: the star-system report window | **Exact**: 2917/2917 bytes, 283/283 refs, `_DATA` 416 bytes (pointer table relocated) |
 | `src/colony.c` | segment 03C5, all 4 functions: the colonise / invade dialog and the check that opens it | **Exact**: 1929/1929 bytes, 189/189 refs, `_DATA` 112 bytes |
@@ -152,6 +156,7 @@ Things the pilot established:
 - The title screen waits 108 ticks (~5.9 s) or until a key or mouse event, unless bit 1 of DGROUP:0F5C is set.
 - `bios_ticks()` corrects for midnight rollover.
 - **The map** is a 23 × 34 hex grid that wraps on both axes (`hex_step`, `star_dist`). Odd and even rows step differently, and `hex_dir` picks a direction with a 1.5 slope test.
+- **Saved games** (version 8) are raw dumps of the game tables in a fixed order, followed by the four player names. Loading reads the word that saving took from the current player (DGROUP:2DAA) into DGROUP:58DC instead. `game_restore` compares an uninitialised local with DGROUP:5162 to decide whether to rebuild the windows. On a floppy system (program and saves both on drive A: or B:) every save or load asks for the disks to be swapped.
 - **Start-up** (`game_setup`) seeds `rand()` from the BIOS tick count. The map window shows at most 34 × 23 hexes, sized to the screen. Ship speeds by type are 10, 5, 5, 8, 12, 17 (`speeds_init`). Option 10 (DGROUP:5162) greys out options 6 and 7.
 - **The star-system report** shows each planet's number, class (Primary, Sec, Tert'ry, Hostile), owner and original owner, population, industry, environment, defence and current event (riots, rebels, quakes, pollution, plague). Where the player has no presence, population, industry and environment are rounded down to multiples of 5 and owner and defence are hidden. Unstable stars and nova remnants get a warning line instead of the spectral class.
 - **Colonising** pools all transports at the star, lets the player spread them over its planets (at most 50 per planet unless DGROUP:5162 is set), and either sends them as fleets with destination −1…−3 (colonise) or lands them at once (invade). The "Invade" button label is computed but never used: the button always says "Done".

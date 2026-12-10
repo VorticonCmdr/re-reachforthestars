@@ -50,7 +50,7 @@ void game_setup()
     long t0;
     int u2v, w, row, u1;
 
-    f_1BFD_0B0E();
+    config_load();
     f_0F96_2A1C();
     win_init();
     if (g_card == 3)
