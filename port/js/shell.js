@@ -238,6 +238,9 @@ export function createShell(S, scr, requestRedraw) {
       { label: 'VP Report', run: () => openReport('vp') },
       { label: 'Task Force Report', run: () => openReport('task') },
       { label: 'Explored Systems', run: () => openReport('exp') },
+      { label: 'Options', run: () => openOptionsView() },
+      { label: 'Production Costs', run: () => openNumberView('Production Costs', costRows()) },
+      { label: 'Movement Points', run: () => openNumberView('Movement Points', moveRows()) },
     ]);
   }
   function openFileMenu() {
@@ -246,6 +249,57 @@ export function createShell(S, scr, requestRedraw) {
       { label: 'Restore Game', run: () => { if (S.hooks.restore_game) S.hooks.restore_game(S); } },
       { label: 'End Game', run: () => flash('End Game arrives with the turn cycle.') },
     ]);
+  }
+
+  // ---- Status-menu read-only views: Options / Costs / Movement -------------
+  // (main.c statmenu cases 4-6: open g_optwin / g_costwin / g_movewin.) The
+  // originals double as the setup editors; here we show the data read-only,
+  // mirroring the setup.c / newgame.c item layout. A number field is shown as
+  // ITEM_TEXT (label + value) since the editing bounds have no meaning here.
+  const OPT_NAMES = [
+    'Tutorial Game', 'Novas', 'Natural Disasters', 'Xenophobes',
+    'Solar Debris effects', 'Random star map', 'Task Force set up',
+    'Automatic explorer move', 'Hidden victory points', 'Enhanced Veterans',
+    'Advanced Rules', 'Variable victory points',
+  ];
+  function costRows() {
+    const C = S.costs, adv = S.options[10], div100 = (v) => (v / 100) | 0;
+    const r = [['Industry', C[0]], ['Social Env', C[29]], ['Planet Env', C[30]]];
+    if (!adv) r.push(['Scouts', C[24]]);
+    r.push(['Transports', C[1]], ['Mark 1s', C[25]], ['Mark 2s', C[26]], ['Mark 3s', C[27]], ['Mark 4s', C[28]], ['Mk 1 PDBs', C[18]]);
+    if (!adv) r.push(['Mk 2 PDBs', C[19]], ['Mk 3 PDBs', C[20]]);
+    if (adv) r.push(['Army', C[23]]);
+    r.push(['Mk 2 Tech', div100(C[3])], ['Mk 3 Tech', div100(C[4])], ['Mk 4 Tech', div100(C[5])]);
+    if (adv) r.push(['Nav 2 Tech', div100(C[7])], ['Nav 3 Tech', div100(C[8])], ['Nav 4 Tech', div100(C[9])],
+      ['Ind 2 Tech', div100(C[11])], ['Ind 3 Tech', div100(C[12])], ['Ind 4 Tech', div100(C[13])]);
+    r.push(['Initial RPs', ((S.init_rps || 200) / 100) | 0]);
+    return r;
+  }
+  function moveRows() {
+    const V = S.speed, r = [];
+    if (!S.options[10]) r.push(['Scouts', V[0]]);
+    r.push(['Transports', V[1]], ['Mark 1s', V[2]], ['Mark 2s', V[3]], ['Mark 3s', V[4]], ['Mark 4s', V[5]]);
+    return r;
+  }
+  function showWindow(w) {
+    win.winShow(w); win.winDrawItems(w); requestRedraw();
+    overlays.push({ name: 'statview', onKey() { win.winClose(w); overlays.pop(); requestRedraw(); return true; } });
+  }
+  function openOptionsView() {
+    const cols = 28, left = (scr.cols - (cols + 2)) >> 1;
+    const w = new win.WINDOW(2, left, 12, cols, 'Optional Rules', 0x1f, 1);
+    win.winSelect(w);
+    OPT_NAMES.forEach((name, i) =>
+      win.itemAdd(w, 3, i, name, (S.options[i] ? win.ITEM_TICK : 0) | win.ITEM_DOT | win.ITEM_BRIGHT));
+    showWindow(w);
+  }
+  function openNumberView(title, rows) {
+    const cols = 32, left = (scr.cols - (cols + 2)) >> 1;
+    const w = new win.WINDOW(2, left, rows.length, cols, title, 0x1f, 1);
+    win.winSelect(w);
+    rows.forEach(([label, value], i) =>
+      win.itemAdd(w, 28, i, label, win.ITEM_TEXT | win.ITEM_BRIGHT, String(value)));
+    showWindow(w);
   }
 
   // ---- scrolling reports as modal overlays ----
