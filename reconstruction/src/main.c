@@ -1337,20 +1337,34 @@ void novas()
                     g_starfleet[cand][pv] = 0;
                 }
             g_1EE4 = 0;
-        } else if (f_0F96_2A06(100) < (6 - g_1EE4) * 5 + 10) {
-            g_stars[cand]._1c == 0;     /* sic: meant to calm the star */
-            g_1EE4 = 0;
-        } else
+        } else for (;;) {          /* a loop only to leave with break: C2 then
+                                     * moves "g_1EE4--" out of line and keeps
+                                     * this branch's "g_1EE4 = 0", as the
+                                     * original has it */
+            if (f_0F96_2A06(100) < (6 - g_1EE4) * 5 + 10) {
+                g_stars[cand]._1c == 0;     /* sic: meant to calm the star */
+                g_1EE4 = 0;
+                break;
+            }
             g_1EE4--;
+            break;
+        }
     }
     do
         s = f_0F96_2A06(54) - 1;
     while (g_stars[s]._1c == 2);
     chance = g_587E / 10;
-    for (plx = g_stars[s].first_planet;
-         plx < g_stars[s].first_planet + g_stars[s].nplanets && plx > 0; plx++)
+    plx = g_stars[s].first_planet;  /* the for loop, written out: after the
+                                     * for (;;) above C2 no longer inverts it */
+    goto test;
+    do {
+        if (plx <= 0)
+            break;
         if (g_players[g_planets[plx].owner].tech_d > 1)
             chance += g_587E / 10 + 10;
+        plx++;
+test:   ;
+    } while (plx < g_stars[s].first_planet + g_stars[s].nplanets);
     if (f_0F96_2A06(100) < chance) {
         g_stars[s]._1c = 1;
         g_1EE4 = 5;
