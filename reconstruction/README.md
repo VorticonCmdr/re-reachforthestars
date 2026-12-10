@@ -2,7 +2,7 @@
 
 The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from the shipped executable, so that the original compiler turns it back into **byte-identical** code.
 
-**Progress:** 292 of 294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
+**Progress:** 293 of 294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
 
 - all C code in segment 0F96 (window, menu and dialog library, file chooser, timer);
 - segment 12A1 (sound effects);
@@ -17,7 +17,7 @@ The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from
 - segment 1420 (production orders, RP budget, planet growth and events);
 - segment 0A4C (the computer players);
 - segment 0720 (new game: set-up screen, galaxy generation, cost and victory-point dialogs);
-- segment 0000 (main loop, turn sequence, end of turn, novas, xenophobes, end of game): 30 of its 32 functions. `turn_begin` and `novas` are still off, by one value kept in SI and by which copy of a statement cross-jumping keeps.
+- segment 0000 (main loop, turn sequence, end of turn, novas, xenophobes, end of game): 31 of its 32 functions. `novas` is still off: 107 bytes, by which copy of a statement cross-jumping keeps.
 
 Run `tools/verify.sh` to recheck.
 
@@ -133,6 +133,7 @@ Other tools:
 - **`{ …; continue; }` in a loop body** keeps a `for` in its plain top-tested shape (`xeno_move`). A `for` whose body starts with `if (found) break;` instead needed `goto test; do { … test:; } while (…)` (`star_select`).
 - **Register variables take frame slots** in the same walk order as the other locals, though they live in SI/DI (`star_select`, `turn_end`).
 - **Operand order of `==` is invisible to `fcheck`.** `g_mapwin == g_curwin` and `g_curwin == g_mapwin` differ only in which global is loaded, and both addresses are relocated, so only the reference check in `verify.sh` tells them apart (`key_other`, `arrow_key`).
+- **Dead code ends a common subexpression.** In `turn_begin` the original computes `g_cur_player * 22` into SI for two statements and then again for the third. Only a statement that compiles to nothing between them (`if (0) i = 0;`) reproduces that, together with the plain bit-field test `tech_b == 3` instead of the byte cast used elsewhere. The original presumably had a disabled debug line or an empty macro there. `fcheck` masks operands, so it is worth confirming first that a recomputed value really uses the same global.
 - **Floating point** uses the emulator. Each 8087 instruction is emitted as `FWAIT`+ESC with an `FIxRQQ` fixup, which LINK turns into `INT 34h`–`3Dh`. Double constants go in `CONST`.
 
 
@@ -142,7 +143,7 @@ Segments are found as far-call targets; "C functions" counts `__chkstk` prologue
 
 | Segment | Image range | Size | C functions | Far calls into it | Notes |
 |---|---|---|---|---|---|
-| **0000** | 0x00000–0x030EB | 12,524 | 32 | 109 | **main loop, turns, end of turn, end of game: 30 of 32 byte-exact (`src/main.c`)**. The earlier rows "0007", "0016", "001A" and "001E" were parts of this module |
+| **0000** | 0x00000–0x030EB | 12,524 | 32 | 109 | **main loop, turns, end of turn, end of game: 31 of 32 byte-exact (`src/main.c`)**. The earlier rows "0007", "0016", "001A" and "001E" were parts of this module |
 | **030E** | 0x030EC–0x03C50 | 2,917 | 6 | 18 | **star-system report: byte-exact (`src/sysrep.c`)**. The earlier row "0377" was part of this module |
 | **03C5** | 0x03C51–0x043D9 | 1,929 | 4 | 5 | **colonise / invade dialog: byte-exact (`src/colony.c`)** |
 | **043D** | 0x043DA–0x07200 | 11,815 | 35 | 178 | **fleets, hex movement, fleet window: byte-exact (`src/fleet.c`)**. Earlier rows "0575"/"0576" were parts of this module |
@@ -171,7 +172,7 @@ The notes in the right-hand column are first impressions from string references,
 | `src/prod.c` | segment 1420, all 26 functions: the Prod Orders window, field limits, RP charging, the RP summary, per-planet growth and events | **Exact**: 16518/16518 bytes, 1872/1872 refs, `_DATA` 719 bytes |
 | `src/ai.c` | segment 0A4C, all 25 functions: the computer players' strategy, production wishes, attack and colony targets, fleet orders, retreat from battle | **Exact**: 21651/21651 bytes, 1320/1320 refs, no data |
 | `src/newgame.c` | segment 0720, all 25 functions: new game, the set-up screen, standard and random galaxy, planets, home stars, Options, Production Costs, Movement Points and Victory Point Multipliers dialogs, the set-up picture | **Exact**: 10614/10614 bytes, 834/834 refs, `_DATA` 1356 bytes |
-| `src/main.c` | segment 0000, all 32 functions: `main`, the menus and command bar, a player's turn and its keys, map cursor and scrolling, the end of a turn, novas, xenophobes, variable victory points, the end of the game | **30 of 32 exact**, `_DATA` 1299 bytes identical. `turn_begin` keeps a player pointer in SI one statement too long (9 bytes short, so everything after it shifts); `novas` merges the two `g_1EE4 = 0` the other way round |
+| `src/main.c` | segment 0000, all 32 functions: `main`, the menus and command bar, a player's turn and its keys, map cursor and scrolling, the end of a turn, novas, xenophobes, variable victory points, the end of the game | **31 of 32 exact**, `_DATA` 1299 bytes identical. `novas` has the same instructions but merges the two `g_1EE4 = 0` the other way round, which moves one block (107 bytes differ, same size) |
 | `src/combat.c` | segment 1828, all 22 functions: space battles, planet attacks, invasions, bombardment, the battle window, Withdraw | **Exact**: 9538/9538 bytes, 749/749 refs, `_DATA` 199 bytes, `CONST` 8 bytes |
 | `src/report.c` | segment 1A7C, all 22 functions: Victory Points, Exploration and Task Reports, Full Map, cursor keys, window centring | **Exact**: 6158/6158 bytes, 603/603 refs, `_DATA` 459 bytes |
 | `src/save.c` | segment 1BFD, all 11 functions: save and restore, the error box, RFTS.INI, HGC.FNT, disk prompts | **Exact**: 3326/3326 bytes, 289/289 refs, `_DATA` 583 bytes |

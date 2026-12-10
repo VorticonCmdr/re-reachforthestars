@@ -385,9 +385,12 @@ void turn_begin()
             if (g_fleets[i].owner == g_cur_player)
                 found = 1;
         } while (++i < 108);
-        if (found && (((unsigned char *)&g_players[g_cur_player])[18] & 0xc0) == 0xc0) {
+        if (found && g_players[g_cur_player].tech_b == 3) {
             g_32D4 = 1;
             star = g_players[g_cur_player].home;
+            if (0) i = 0;       /* placeholder: a statement that compiles to nothing
+                                 * stood here (a disabled debug line?); without it
+                                 * the player index stays in SI for the next test */
             if (!g_players[g_cur_player]._b5) {
                 if (g_options[7])
                     ai_scouts(g_cur_player);
