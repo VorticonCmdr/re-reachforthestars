@@ -2,7 +2,7 @@
 
 The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from the shipped executable, so that the original compiler turns it back into **byte-identical** code.
 
-**Progress:** 27 of ~294 game C functions byte-exact: segment 12A1 (complete) and `delay`/`tone` from 0F96. Run `tools/verify.sh` to recheck.
+**Progress:** 67 of ~294 game C functions byte-exact, with every call, global and string reference checked: all C code in segment 0F96 (window, menu and dialog library, file chooser, timer) and segment 12A1 (sound effects). Run `tools/verify.sh` to recheck.
 
 ## Microsoft C 4.0 in a nutshell
 
@@ -29,7 +29,7 @@ Microsoft C 4.0 (1986) is a DOS command-line compiler (`CL.EXE` driving the pass
 
 `compiler/msc40/` (git-ignored) holds the MSC 4.0 distribution, unpacked from the eight floppy images: `CL`/`MSC`/`C1`/`C2`/`C3`, `LINK` 3.51, `EXEPACK` 4.03, headers and libraries. It has been verified as the toolchain RFTS.EXE was built with: 55 runtime library modules match the game's runtime byte for byte (see `maps/runtime.txt` and `docs/compiler.md`).
 
-Build target: **medium model, default optimisation: `CL /AM /c`** and nothing else. This was confirmed by byte-identical output.
+Build flags: **`CL /AM /J /c`**: medium model, `char` unsigned by default, default optimisation, nothing else. Byte-identical output confirmed them. `/J` shows in the binary as zero `cbw` instructions after byte loads anywhere in the game code; every `/O` variant breaks functions that otherwise match.
 
 ### Setup (one-time)
 
@@ -53,6 +53,18 @@ tools/mscc.sh sfx          # just compile → build/sfx.obj (~0.1 s)
 2. Run `tools/verify.sh <module>`. Linker-filled bytes are masked; every other byte must match. The output lists each function as `ok` or `BAD`, with the first differing bytes.
 3. Adjust the source until everything is `ok`.
 
+`verify.sh` checks two things. The **bytes** must be identical, with linker-filled addresses masked. Every **reference** must also resolve: each far call must point to the function of that name in `maps/symbols.txt`, each global to its `DGROUP:xxxx` address in `include/rfts.h`, and each string literal must match the text in the original data segment. So a call to the wrong function, or a misspelled string, fails even though its bytes are masked.
+
+Other tools:
+
+| Tool | Use |
+|---|---|
+| `tools/fcheck.sh mod [-v]` | per-function compare while a module is incomplete or out of order (addresses by name) |
+| `tools/fdiff.py obj func` | side-by-side disassembly diff of one function (run with `compiler/venv/bin/python`) |
+| `tools/annotate.py SEG:OFF` | disassembly of the original with symbol names |
+| `tools/slots.py type:name ...` | predicts the stack-frame layout of a function's locals |
+| `tools/variants.py obj IMG len` | which of several candidate functions in a test file matches |
+
 `tools/omf.py match` finds any module's code in the image without a known address. It is how the runtime map was made, and it works on reconstructed modules too.
 
 ### MSC 4.0 quirks learned so far
@@ -60,6 +72,12 @@ tools/mscc.sh sfx          # just compile → build/sfx.obj (~0.1 s)
 - **Unused locals still take stack space.** The `mov ax,N` before `__chkstk` counts every declared local, used or not (`sfx_ping` declares an unused `int`).
 - **Stack slots follow the symbol-table hash, not declaration order.** Renaming a local can swap its slot with another, and that is the only difference in the code. If two locals are swapped, try other names (`t`, `a`, `start`…). A side effect: the layout reveals a little about the original names.
 - Constants passed to `long` parameters are written `1L` (the compiler emits `mov ax,1 / cwd`).
+- **Frame layout rule (exact):** bucket = (sum of the name's characters) mod 11. Buckets are walked in ascending order, the later declaration first within a bucket, and each variable gets the next slot below BP. `register` variables take part in the walk and get a slot even though they live in SI/DI. The first declared `register` variable gets SI. Variables in nested blocks get slots of their own; sibling blocks do not share.
+- **Cross-jumping:** C2 merges identical statement tails, so a jump into the middle of other code usually means the source repeated those statements, not that it used `goto`. Keep both copies; the compiler removes one (see `win_dialog`). Cross-jumping also leaves a dead byte test when both arms of an `if` are identical (`win_select`).
+- **Common subexpressions** are kept in SI only when both uses are in one block: `if (a[i]) { a[i] = k; }`, not `if (!a[i]) break; a[i] = k;`.
+- **Evaluation order shows:** `if (++i >= top + 8)` loads `top` first, while `i++; if (i >= top + 8)` increments first. `a[--n & 0x7f]` keeps the pointer in BX, while `n--; a[n & 0x7f]` reloads it.
+- **Returns:** `return k == -1 ? k : k & ~0x2000;` and `if (k != -1) k &= ~0x2000; return k;` compile differently.
+- With `/J`, character constants such as `'0'` are unsigned, so comparisons against them become unsigned jumps (`jb`/`ja`). Code with signed `jl`/`jg` was written with numbers (`0x30`).
 
 
 ## Code segment map
@@ -86,7 +104,7 @@ Segments are found as far-call targets; "C functions" counts `__chkstk` prologue
 | 0A4C | 0x0A4C0–0x0AB7F | 1,728 | 3 | 46 | |
 | 0AB8 | 0x0AB80–0x0F74F | 19,408 | 20 | 1 | largest module |
 | 0F75 | 0x0F750–0x0F95F | 528 | 2 | 1 | |
-| 0F96 | 0x0F960–0x12A0F | 12,464 | 42 | 1442 | shared library: windows, input, timer, speaker (C + asm) |
+| **0F96** | 0x0F960–0x12A0F | 12,464 | 42 | 1442 | shared library. **C part byte-exact** (`src/win.c`, `src/timer.c`); asm part (0x115D3–0x12A0F) pending |
 | **12A1** | 0x12A10–0x12DCF | 960 | 25 | 59 | **sound effects: byte-exact (`src/sfx.c`)** |
 | 12DD | 0x12DD0–0x141FF | 5,168 | 15 | 82 | |
 | 1420 | 0x14200–0x16B7F | 10,624 | 15 | 77 | |
@@ -102,8 +120,9 @@ The notes in the right-hand column are first impressions from string references,
 
 | File | Original | Status |
 |---|---|---|
-| `src/sfx.c` | segment 12A1, all 25 functions | **Exact**: 960/960 bytes |
-| `src/timer.c` | `delay` 0F96:1BBD, `tone` 0F96:1C08 | **Exact**: 131/131 bytes |
+| `src/sfx.c` | segment 12A1, all 25 functions | **Exact**: 960/960 bytes, 56/56 refs |
+| `src/win.c` | 0F96:0000–1BBC, 39 functions: windows, items, dialogs, events, file chooser | **Exact**: 7101/7101 bytes, 348/348 refs |
+| `src/timer.c` | 0F96:1BBD–1C62: `delay`, `tone`, `str_len2` | **Exact**: 166/166 bytes, 12/12 refs |
 | `src/speaker.asm` | 0F96:29BA–29E0 | Same instructions as the original, by inspection. Not assembled: MASM is not part of MSC 4.0 |
 | `include/rfts.h` | shared declarations | Names are ours |
 

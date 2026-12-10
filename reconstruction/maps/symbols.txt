@@ -174,3 +174,6 @@
 0F96:1477  ev_push
 0F96:14EC  ev_get
 0F96:0AFF  win_dialog
+0F96:1583  file_choose
+0F96:2964  dir_list
+DDDD:18D6  _iob       ; C runtime FILE table (stderr = &_iob[2])

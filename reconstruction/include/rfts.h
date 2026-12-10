@@ -6,6 +6,8 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <direct.h>
 
 /* ---- window library types (segment 0F96). Fields named _xx are not
  * understood yet; the number is the byte offset. */
@@ -107,6 +109,10 @@ void item_add();        /* 0F96:06E3 */
 
 /* ---- window assembly routines (segment 0F96) */
 void scr_init();        /* 0F96:22AF */
+int  dir_list();        /* 0F96:2964  (char names[][9], int *n, char *pattern) */
+void win_pad();         /* 0F96:06A5 */
+void rect_set();        /* 0F96:1427 */
+void rect_clear();      /* 0F96:064D */
 void gotoxy();          /* 0F96:1C73  (int x, int y) */
 void win_putc();        /* 0F96:1D09  (int c) */
 void win_putca();       /* 0F96:1D49  (int c, int attr) */
@@ -142,7 +148,8 @@ extern unsigned char g_card;        /* DGROUP:5076 display: 0..4, 2 = Hercules *
 extern unsigned char g_2AAC;        /* DGROUP:2AAC */
 extern int g_scr_cols;              /* DGROUP:5B5C 40/80/90 */
 extern int g_scr_rows;              /* DGROUP:5B5A 24/25 */
-extern int g_5B56, g_5B58;          /* DGROUP:5B56, 5B58 */
+extern int g_5B56;                  /* DGROUP:5B56 */
+extern int g_5B58;                  /* DGROUP:5B58 */
 extern RECT g_scr;                  /* DGROUP:5B5E */
 extern int g_2956;                  /* DGROUP:2956 */
 extern char *g_hgcbuf;              /* DGROUP:44D0 */

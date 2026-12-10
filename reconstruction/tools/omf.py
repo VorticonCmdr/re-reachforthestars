@@ -30,6 +30,7 @@ class Segment:
         self.data = bytearray(length)
         self.mask = bytearray(length)      # 1 = defined byte, 2 = fixup (don't compare)
         self.publics = []                  # (name, offset)
+        self.fixups = []
 
     def __repr__(self):
         return f'<{self.name}/{self.cls} {self.length}B>'
@@ -52,6 +53,7 @@ def parse_module(d, p):
     """Parse one module starting at d[p]. Returns (Module, position after MODEND)."""
     m = Module()
     last = None  # (seg, base offset, positions written) for FIXUPP
+    frame_threads, target_threads = {}, {}
     while p < len(d):
         typ = d[p]
         ln = struct.unpack_from('<H', d, p + 1)[0]
@@ -145,33 +147,51 @@ def parse_module(d, p):
             while q < len(body):
                 b = body[q]
                 if not (b & 0x80):                        # THREAD
+                    is_frame = bool(b & 0x40)
                     method = (b >> 2) & 7
+                    num = b & 3
                     q += 1
-                    if (b & 0x40 and method < 3) or (not b & 0x40 and method < 3):
-                        _, q = _idx(body, q)
-                    elif not b & 0x40 and method == 3:
+                    datum = None
+                    if method < 3:
+                        datum, q = _idx(body, q)
+                    elif not is_frame and method == 3:
                         q += 2
+                    (frame_threads if is_frame else target_threads)[num] = (method, datum)
                     continue
                 locat = (b << 8) | body[q + 1]
                 q += 2
                 loc = (locat >> 10) & 0x0F
+                seg_rel = bool(locat & 0x4000)
                 drec = locat & 0x3FF
                 fixdat = body[q]
                 q += 1
-                if not fixdat & 0x80:                     # explicit frame
+                if fixdat & 0x80:
+                    fm, fd = frame_threads.get((fixdat >> 4) & 3, (None, None))
+                else:
                     fm = (fixdat >> 4) & 7
+                    fd = None
                     if fm < 3:
-                        _, q = _idx(body, q)
-                if not fixdat & 0x08:                     # explicit target
+                        fd, q = _idx(body, q)
+                if fixdat & 0x08:
+                    tm, td = target_threads.get(fixdat & 3, (None, None))
+                    tm = (tm or 0) & 3
+                else:
                     tm = fixdat & 3
-                    _, q = _idx(body, q)
-                if not fixdat & 0x04:                     # displacement present
+                    td, q = _idx(body, q)
+                disp = 0
+                if not fixdat & 0x04:
+                    disp = struct.unpack_from('<H', body, q)[0]
                     q += 2
                 if last:
                     seg, base = last
-                    for i in range(FIX_LEN.get(loc, 2)):
-                        if base + drec + i < seg.length:
-                            seg.mask[base + drec + i] = 2
+                    pos = base + drec
+                    n = FIX_LEN.get(loc, 2)
+                    addend = int.from_bytes(bytes(seg.data[pos:pos + min(n, 2)]), 'little')
+                    seg.fixups.append(dict(pos=pos, loc=loc, seg_rel=seg_rel, frame=(fm, fd),
+                                           tm=tm, td=td, disp=disp, addend=addend))
+                    for i in range(n):
+                        if pos + i < seg.length:
+                            seg.mask[pos + i] = 2
         elif typ in (0x8A, 0x8B):                         # MODEND
             return m, p
     return m, p
@@ -193,6 +213,81 @@ def read_file(path):
             m, p = parse_module(d, p)
             mods.append(m)
     return mods
+
+
+DG_PARA = 0x233C
+
+
+def load_symbols(here=None):
+    """Code symbols from maps/symbols.txt (SEG:OFF name; DDDD = DGROUP data)
+    plus data symbols from include/rfts.h comments ("DGROUP:XXXX")."""
+    import os
+    import re
+    here = here or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    syms = {}
+    for line in open(os.path.join(here, 'maps', 'symbols.txt')):
+        line = line.split(';')[0].strip()
+        if line and not line.startswith('#'):
+            a, n = line.split()[:2]
+            sg, o = a.split(':')
+            syms[n] = (int(sg, 16), int(o, 16))
+    for m in re.finditer(r'^extern[^;]*?\b(\w+)(\[\])?;\s*/\*\s*DGROUP:([0-9A-Fa-f]{4})',
+                         open(os.path.join(here, 'include', 'rfts.h')).read(), re.M):
+        syms[m.group(1)] = (0xDDDD, int(m.group(3), 16))
+    return syms
+
+
+def lookup(syms, name):
+    for n in (name, name[1:] if name.startswith('_') else None):
+        if n and n in syms:
+            return syms[n]
+    return None
+
+
+def check_fixups(image, m, seg, base, syms, code_seg):
+    """Resolve every fixup of code segment seg (placed at image offset base,
+    frame paragraph code_seg) and compare with what the linker put in the
+    image. Returns a list of problem strings (empty = all references agree)."""
+    probs = []
+    w = lambda p: struct.unpack_from('<H', image, base + p)[0]
+    for f in seg.fixups:
+        pos, loc, add = f['pos'], f['loc'], f['addend'] + f['disp']
+        tm, td = f['tm'], f['td']
+        if tm == 2:
+            name = m.externs[td]
+            t = lookup(syms, name)
+            if t is None:
+                got = (f'{w(pos + 2):04X}:{w(pos):04X}' if loc == 3 else f'{w(pos):04X}')
+                probs.append(f'+{pos:04X} {name}: unknown symbol (image has {got})')
+                continue
+            tseg, toff = t
+            if tseg == 0xDDDD:
+                tseg = DG_PARA
+            want = {3: [(0, (toff + add) & 0xFFFF), (2, tseg)], 1: [(0, (toff + add) & 0xFFFF)],
+                    5: [(0, (toff + add) & 0xFFFF)], 2: [(0, tseg)]}.get(loc, [])
+            for d, v in want:
+                if w(pos + d) != v:
+                    probs.append(f'+{pos:04X} {name}: image has {w(pos + d):04X}, expected {v:04X}')
+        elif tm == 0:
+            ts = m.segs[td]
+            if ts.cls == 'CODE':
+                want = {3: [(0, (base - code_seg * 16 + add) & 0xFFFF), (2, code_seg)],
+                        1: [(0, (base - code_seg * 16 + add) & 0xFFFF)], 2: [(0, code_seg)]}.get(loc, [])
+                for d, v in want:
+                    if w(pos + d) != v:
+                        probs.append(f'+{pos:04X} {ts.name}+{add:X}: image has {w(pos + d):04X}, expected {v:04X}')
+            elif loc in (1, 5):
+                # data in our _DATA/CONST: compare the bytes (string literals)
+                ours = bytes(ts.data[add:])
+                ours = ours[:ours.index(0) + 1] if 0 in ours else ours[:16]
+                dg = DG_PARA * 16 + w(pos)
+                theirs = image[dg:dg + len(ours)]
+                if ours != theirs:
+                    probs.append(f'+{pos:04X} {ts.name}+{add:X}: {ours!r} vs image {theirs!r}')
+        elif tm == 1 and loc == 2:
+            if w(pos) != DG_PARA:
+                probs.append(f'+{pos:04X} DGROUP: image has {w(pos):04X}')
+    return probs
 
 
 def masked_find(image, seg, lo=0, hi=None):
@@ -307,8 +402,20 @@ def main():
                 diffs = [i for i in range(s.length) if s.mask[i] == 1 and image[base + i] != s.data[i]]
                 fix = sum(1 for i in range(s.length) if s.mask[i] == 2)
                 pubs = sorted(s.publics, key=lambda x: x[1])
+                syms = load_symbols()
+                first = min(s.publics, key=lambda x: x[1]) if s.publics else None
+                cs = (syms.get(first[0].lstrip('_'), (base // 16, 0))[0]) if first else base // 16
+                probs = check_fixups(image, m, s, base, syms, cs)
+                unknown = [p for p in probs if 'unknown symbol' in p]
+                wrong = [p for p in probs if 'unknown symbol' not in p]
+                for p in probs:
+                    print('      ' + ('?    ' if 'unknown' in p else 'REF  ') + p)
+                if wrong:
+                    status = 1
                 if not diffs:
-                    print(f'OK    {m.name} {s.name}: {s.length} bytes identical ({fix} fixup bytes masked) at {base:05X}')
+                    print(f'{"OK  " if not wrong else "REFS"}  {m.name} {s.name}: {s.length} bytes identical, '
+                          f'{len(s.fixups) - len(probs)}/{len(s.fixups)} references resolved'
+                          f'{f", {len(unknown)} unknown" if unknown else ""}{f", {len(wrong)} WRONG" if wrong else ""} at {base:05X}')
                 else:
                     status = 1
                     print(f'DIFF  {m.name} {s.name}: {len(diffs)} differing bytes, first at +{diffs[0]:04X} (image {base + diffs[0]:05X})')

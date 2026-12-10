@@ -362,6 +362,45 @@ ITEM *it;
         win_putca(' ', a);
 }
 
+/* 0F96:0865 -- draw one item in the current window */
+void item_draw(it)
+ITEM *it;
+{
+    register int a;
+
+    a = g_curwin->attr;
+    if (it->flags & ITEM_BUTTON) {
+        if (g_page)
+            g_curwin->attr = (it->flags & ITEM_BRIGHT) ? 0xf : 7;
+        else
+            g_curwin->attr = (it->flags & ITEM_BRIGHT) ? g_attr_hi : g_attr_lo;
+    } else if (!(it->flags & ITEM_BRIGHT))
+        g_curwin->attr = ((g_page ? 7 : g_attr_lo) & 0xf) + (g_curwin->attr & 0xf0);
+    if (it->flags & ITEM_TEXT) {
+        gotoxy(it->x - str_len2(it->label) - 1, it->y);
+        win_puts(it->label);
+        gotoxy(it->x, it->y);
+        win_puts((char *)it->value);
+    } else if (it->flags & ITEM_NUMBER) {
+        if (!(it->flags & ITEM_NOLIMITS)) {
+            gotoxy(it->x - str_len2(it->label) - 12, it->y);
+            win_puts(it->label);
+            sprintf(g_tmp, " (%3d-", it->min);
+            win_puts(g_tmp);
+            sprintf(g_tmp, "%3d)", it->max);
+            win_puts(g_tmp);
+        }
+        gotoxy(it->x, it->y);
+        sprintf(g_tmp, "%3d", it->value);
+        win_puts(g_tmp);
+    } else {
+        gotoxy(it->x, it->y);
+        win_puts(it->label);
+    }
+    item_mark(it);
+    g_curwin->attr = a;
+}
+
 /* 0F96:0A15 -- draw all items of w */
 void win_drawitems(w)
 WINDOW *w;
@@ -410,232 +449,6 @@ int pg;
         scr_23C2(pg);
         g_page = pg;
     }
-}
-
-/* 0F96:0CD7 -- empty callback */
-void win_nop()
-{
-}
-
-/* 0F96:0CE5 -- read input in w without a callback; strips bit 0x2000 */
-int win_getkey(w, a)
-WINDOW *w;
-int a;
-{
-    register int k;
-
-    k = win_input(w, a, win_nop);
-    return k == -1 ? k : k & ~0x2000;
-}
-
-/* 0F96:11AA -- clamp the selected item's value (flag 0x4000) */
-void item_clamp(w)
-WINDOW *w;
-{
-    ITEM *p;
-
-    p = w->cur;
-    if ((p->flags & ITEM_NUMBER) && p->value < p->min) {
-        p->value = p->min;
-        buzz(1);
-    }
-}
-
-/* 0F96:1427 */
-void rect_set(r, left, top, right, bottom)
-RECT *r;
-int left, top, right, bottom;
-{
-    r->left = left;
-    r->top = top;
-    r->bottom = bottom;
-    r->right = right;
-}
-
-/* 0F96:1458 */
-void point_set(p, x, y)
-POINT *p;
-int x, y;
-{
-    p->x = x;
-    p->y = y;
-}
-
-/* 0F96:0865 -- draw one item in the current window */
-void item_draw(it)
-ITEM *it;
-{
-    register int a;
-
-    a = g_curwin->attr;
-    if (it->flags & ITEM_BUTTON) {
-        if (g_page)
-            g_curwin->attr = (it->flags & ITEM_BRIGHT) ? 0xf : 7;
-        else
-            g_curwin->attr = (it->flags & ITEM_BRIGHT) ? g_attr_hi : g_attr_lo;
-    } else if (!(it->flags & ITEM_BRIGHT))
-        g_curwin->attr = ((g_page ? 7 : g_attr_lo) & 0xf) + (g_curwin->attr & 0xf0);
-    if (it->flags & ITEM_TEXT) {
-        gotoxy(it->x - str_len2(it->label) - 1, it->y);
-        win_puts(it->label);
-        gotoxy(it->x, it->y);
-        win_puts((char *)it->value);
-    } else if (it->flags & ITEM_NUMBER) {
-        if (!(it->flags & ITEM_NOLIMITS)) {
-            gotoxy(it->x - str_len2(it->label) - 12, it->y);
-            win_puts(it->label);
-            sprintf(g_tmp, " (%3d-", it->min);
-            win_puts(g_tmp);
-            sprintf(g_tmp, "%3d)", it->max);
-            win_puts(g_tmp);
-        }
-        gotoxy(it->x, it->y);
-        sprintf(g_tmp, "%3d", it->value);
-        win_puts(g_tmp);
-    } else {
-        gotoxy(it->x, it->y);
-        win_puts(it->label);
-    }
-    item_mark(it);
-    g_curwin->attr = a;
-}
-
-/* 0F96:11E6 -- flash a button twice, then trill */
-void item_flash(it)
-ITEM *it;
-{
-    int i;
-
-    if (it->flags & ITEM_BUTTON) {
-        for (i = 0; i < 2; i++) {
-            item_hilite(it, 1);
-            delay(2L);
-            item_hilite(it, 0);
-            delay(2L);
-        }
-        sfx_trill();
-    }
-}
-
-/* 0F96:1558 */
-int point_eq(a, b)
-POINT *a, *b;
-{
-    return a->x == b->x && a->y == b->y;
-}
-
-/* 0F96:124B -- find the next (dir != 0) or previous selectable item */
-void item_next(pit, w, dir)
-ITEM **pit;
-WINDOW *w;
-int dir;
-{
-    ITEM *p, *q;
-
-    if (dir) {
-        q = w->cur;
-        do {
-            if (q == 0)
-                q = w->items;
-            else
-                q = q->next;
-            if (q && (q->flags & ITEM_BRIGHT)
-                && ((q->flags & ITEM_BUTTON) != 0) == w->btnmode)
-                break;
-        } while (w->cur != q);
-    } else {
-        p = w->cur;
-        do {
-            if ((p->flags & ITEM_BRIGHT)
-                && ((p->flags & ITEM_BUTTON) != 0) == w->btnmode)
-                q = p;
-            if ((p = p->next) == 0)
-                p = w->items;
-        } while (w->cur != p);
-    }
-    *pit = q;
-}
-
-/* 0F96:1308 -- draw an item highlighted (on) or normal */
-void item_hilite(it, on)
-ITEM *it;
-int on;
-{
-    int old, i;
-
-    old = g_curwin->attr;
-    gotoxy(it->x, it->y);
-    if (it->flags & (ITEM_TEXT | ITEM_NUMBER)) {
-        if (on)
-            it->flags &= ~ITEM_OFF;
-        else
-            it->flags |= ITEM_OFF;
-    }
-    if (it->flags & ITEM_BUTTON) {
-        if (on)
-            g_curwin->attr = (g_page && !g_3296) ? 0x4f : g_2D78;
-        else
-            g_curwin->attr = g_page ? 0xf : g_attr_hi;
-    } else
-        g_curwin->attr = on ? 0x9f : old;
-    if (it->flags & ITEM_TEXT) {
-        if (on) {
-            for (i = 0; i < (it->flags & 0x7f); i++)
-                win_putc(((char *)it->value)[i]);
-            win_puts((char *)it->value + i);
-        } else
-            win_puts((char *)it->value);
-    } else if (it->flags & ITEM_NUMBER) {
-        sprintf(g_tmp, "%3d", it->value);
-        win_puts(g_tmp);
-    } else
-        win_puts(it->label);
-    g_curwin->attr = old;
-}
-
-/* 0F96:1477 -- append an event to the queue */
-void ev_push(type, key, a2)
-int type, key, a2;
-{
-    EVENT *p, *last;
-
-    p = g_evq;
-    last = 0;
-    while (p) {
-        last = p;
-        p = p->next;
-    }
-    p = (EVENT *)malloc(sizeof(EVENT));
-    if (last == 0)
-        g_evq = p;
-    else
-        last->next = p;
-    p->type = type;
-    p->key = key;
-    p->_02 = a2;
-    p->next = 0;
-}
-
-/* 0F96:14EC -- next event: queued first, else poll the keyboard */
-int ev_get(ev)
-EVENT *ev;
-{
-    int k;
-
-    if (g_evq == 0) {
-        if (poll_event(&k)) {
-            ev->type = 1;
-            ev->key = k;
-        } else {
-            ev->type = 0;
-            return 0;
-        }
-    } else {
-        *ev = *g_evq;
-        free(g_evq);
-        g_evq = ev->next;
-    }
-    return 1;
 }
 
 /* 0F96:0AFF -- run a dialog: select item n, then handle keys until a
@@ -706,6 +519,22 @@ int n;
             }
         }
     }
+}
+
+/* 0F96:0CD7 -- empty callback */
+void win_nop()
+{
+}
+
+/* 0F96:0CE5 -- read input in w without a callback; strips bit 0x2000 */
+int win_getkey(w, a)
+WINDOW *w;
+int a;
+{
+    register int k;
+
+    k = win_input(w, a, win_nop);
+    return k == -1 ? k : k & ~0x2000;
 }
 
 /* 0F96:0D16 -- handle one key in dialog w. Returns an item code
@@ -875,4 +704,373 @@ int (*cb)();
     if (w->cur != it)
         w->cur = it;
     return -1;
+}
+
+/* 0F96:11AA -- clamp the selected item's value (flag 0x4000) */
+void item_clamp(w)
+WINDOW *w;
+{
+    ITEM *p;
+
+    p = w->cur;
+    if ((p->flags & ITEM_NUMBER) && p->value < p->min) {
+        p->value = p->min;
+        buzz(1);
+    }
+}
+
+/* 0F96:11E6 -- flash a button twice, then trill */
+void item_flash(it)
+ITEM *it;
+{
+    int i;
+
+    if (it->flags & ITEM_BUTTON) {
+        for (i = 0; i < 2; i++) {
+            item_hilite(it, 1);
+            delay(2L);
+            item_hilite(it, 0);
+            delay(2L);
+        }
+        sfx_trill();
+    }
+}
+
+/* 0F96:124B -- find the next (dir != 0) or previous selectable item */
+void item_next(pit, w, dir)
+ITEM **pit;
+WINDOW *w;
+int dir;
+{
+    ITEM *p, *q;
+
+    if (dir) {
+        q = w->cur;
+        do {
+            if (q == 0)
+                q = w->items;
+            else
+                q = q->next;
+            if (q && (q->flags & ITEM_BRIGHT)
+                && ((q->flags & ITEM_BUTTON) != 0) == w->btnmode)
+                break;
+        } while (w->cur != q);
+    } else {
+        p = w->cur;
+        do {
+            if ((p->flags & ITEM_BRIGHT)
+                && ((p->flags & ITEM_BUTTON) != 0) == w->btnmode)
+                q = p;
+            if ((p = p->next) == 0)
+                p = w->items;
+        } while (w->cur != p);
+    }
+    *pit = q;
+}
+
+/* 0F96:1308 -- draw an item highlighted (on) or normal */
+void item_hilite(it, on)
+ITEM *it;
+int on;
+{
+    int old, i;
+
+    old = g_curwin->attr;
+    gotoxy(it->x, it->y);
+    if (it->flags & (ITEM_TEXT | ITEM_NUMBER)) {
+        if (on)
+            it->flags &= ~ITEM_OFF;
+        else
+            it->flags |= ITEM_OFF;
+    }
+    if (it->flags & ITEM_BUTTON) {
+        if (on)
+            g_curwin->attr = (g_page && !g_3296) ? 0x4f : g_2D78;
+        else
+            g_curwin->attr = g_page ? 0xf : g_attr_hi;
+    } else
+        g_curwin->attr = on ? 0x9f : old;
+    if (it->flags & ITEM_TEXT) {
+        if (on) {
+            for (i = 0; i < (it->flags & 0x7f); i++)
+                win_putc(((char *)it->value)[i]);
+            win_puts((char *)it->value + i);
+        } else
+            win_puts((char *)it->value);
+    } else if (it->flags & ITEM_NUMBER) {
+        sprintf(g_tmp, "%3d", it->value);
+        win_puts(g_tmp);
+    } else
+        win_puts(it->label);
+    g_curwin->attr = old;
+}
+
+/* 0F96:1427 */
+void rect_set(r, left, top, right, bottom)
+RECT *r;
+int left, top, right, bottom;
+{
+    r->left = left;
+    r->top = top;
+    r->bottom = bottom;
+    r->right = right;
+}
+
+/* 0F96:1458 */
+void point_set(p, x, y)
+POINT *p;
+int x, y;
+{
+    p->x = x;
+    p->y = y;
+}
+
+/* 0F96:1477 -- append an event to the queue */
+void ev_push(type, key, a2)
+int type, key, a2;
+{
+    EVENT *p, *last;
+
+    p = g_evq;
+    last = 0;
+    while (p) {
+        last = p;
+        p = p->next;
+    }
+    p = (EVENT *)malloc(sizeof(EVENT));
+    if (last == 0)
+        g_evq = p;
+    else
+        last->next = p;
+    p->type = type;
+    p->key = key;
+    p->_02 = a2;
+    p->next = 0;
+}
+
+/* 0F96:14EC -- next event: queued first, else poll the keyboard */
+int ev_get(ev)
+EVENT *ev;
+{
+    int k;
+
+    if (g_evq == 0) {
+        if (poll_event(&k)) {
+            ev->type = 1;
+            ev->key = k;
+        } else {
+            ev->type = 0;
+            return 0;
+        }
+    } else {
+        *ev = *g_evq;
+        free(g_evq);
+        g_evq = ev->next;
+    }
+    return 1;
+}
+
+/* 0F96:1558 */
+int point_eq(a, b)
+POINT *a, *b;
+{
+    return a->x == b->x && a->y == b->y;
+}
+
+/* 0F96:1583 -- "Choose File" dialog. Lists the files matching pattern
+ * (dir_list fills up to 40 names of 8 characters), 8 per page, with an
+ * editable name field. On Enter stores the chosen name in *pname and
+ * returns 0; returns -1 if cancelled, or dir_list's error code. */
+int file_choose(pname, pattern)
+char **pname;
+char *pattern;
+{
+    RECT r;
+    char fnames[40][9];
+    int redraw;
+    int index, kc, pos;
+    register int v, k;
+    ITEM *ip;
+    int total;
+    char *cursor;
+    char cwd[32];
+
+    if (v = dir_list(fnames, &total, pattern))
+        return v;
+    g_filewin.next = g_winlist;
+    g_winlist = &g_filewin;
+    if (g_page) {
+        g_filewin.flags = 1;
+        g_filewin.frame.left = (g_scr.right - g_filewin.view.right - 2) / 2;
+        g_filewin.frame.top = (g_scr.bottom - g_filewin.view.bottom) / 2;
+    } else {
+        g_filewin.flags = 0;
+        g_filewin.frame.left = (g_scr_cols - g_filewin.view.right - 2) / 2;
+        g_filewin.frame.top = (g_scr_rows - g_filewin.view.bottom) / 2;
+    }
+    g_filewin.frame.right = g_filewin.frame.left + g_filewin.view.right
+                            - g_filewin.view.left + 2;
+    g_filewin.frame.bottom = g_filewin.frame.top + g_filewin.view.bottom
+                             - g_filewin.view.top + 2;
+    win_select(&g_filewin);
+    gotoxy(2, 1);
+    if (getcwd(cwd, 30))
+        win_puts(cwd);
+    win_drawitems(&g_filewin);
+    win_show(&g_filewin);
+
+    /* preselect the current name, if it is in the list */
+    index = 0;
+    kc = 0;
+    for (v = 0; kc == 0 && v < total; v++) {
+        kc = 1;
+        for (k = 0; kc && k < 8; k++)
+            if (fnames[v][k] != (*pname)[k])
+                kc = 0;
+        if (kc)
+            index = v;
+    }
+    pos = index / 8 * 8;
+    g_filewin.items->value = (int)strdup(total ? fnames[index] : "        ");
+    g_filewin.items->flags &= 0x7f80;
+    g_filewin.btnmode = 0;
+    item_hilite(g_filewin.items, 1);
+    win_pad(15);
+
+    kc = -1;
+    for (;;) {
+        redraw = -1;
+        if (kc == 0x1b) {
+            item_hilite(g_filewin.cur, 0);
+            if (g_filewin.btnmode) {
+                g_filewin.btnmode = 0;
+                g_filewin.cur = g_filewin.items;
+                item_hilite(g_filewin.items, 1);
+            } else {
+                g_filewin.cur = 0;
+                win_getkey(&g_filewin, -1);
+            }
+        } else if (kc == 0x153) {
+            win_unlink(&g_filewin);
+            return -1;
+        } else if (!g_filewin.btnmode && (kc > 0x13c || kc < 0x13b)) {
+            ip = g_filewin.items;
+            if (kc == 0x0d) {
+                *pname = (char *)g_filewin.items->value;
+                win_unlink(&g_filewin);
+                return 0;
+            }
+            if (kc == 8 && (ip->flags & ITEM_OFF)) {
+                if ((ip->flags & 0x7f) > 0) {
+                    *(char *)(ip->value + (--ip->flags & 0x7f)) = ' ';
+                    item_hilite(ip, 0);
+                }
+            } else if (kc == -1)
+                redraw = 1;
+            else if (kc >= 0x20 && kc < 0x7f) {
+                if (ip->flags & ITEM_OFF) {
+                    cursor = (char *)(ip->value + (ip->flags & 0x7f));
+                    if (*cursor) {
+                        *cursor = kc;
+                        ip->flags++;
+                        item_hilite(ip, 0);
+                    }
+                } else {
+                    ip->flags = (ip->flags & 0x7f80) + 1;
+                    *(char *)ip->value = kc;
+                    for (v = 1; ((char *)ip->value)[v]; v++)
+                        ((char *)ip->value)[v] = ' ';
+                    item_hilite(ip, 0);
+                }
+            } else
+                switch (kc) {
+                case 8:
+                case 0x149:             /* PgUp */
+                    if ((pos -= 8) < 0)
+                        pos = 0;
+                    redraw = 0;
+                    break;
+                case 0x147:             /* Home */
+                    pos = 0;
+                    redraw = 0;
+                    break;
+                case 2:
+                case 0x151:             /* PgDn */
+                    if ((pos += 8) < total)
+                        redraw = 0;
+                    else
+                        pos -= 8;
+                    break;
+                case 0x14f:             /* End */
+                    if ((pos = total - 8) < 0)
+                        pos = 0;
+                    if ((index = total - 1) < 0)
+                        index = 0;
+                    redraw = 1;
+                    break;
+                case 0x148:             /* Up */
+                    if (index > 0) {
+                        if (--index < pos) {
+                            pos--;
+                            redraw = 1;
+                        } else
+                            redraw = 2;
+                    }
+                    break;
+                case 0x150:             /* Down */
+                    if (index < total - 1) {
+                        index++;
+                        if (index >= pos + 8) {
+                            pos++;
+                            redraw = 1;
+                        } else
+                            redraw = 3;
+                    }
+                    break;
+                }
+            switch (redraw) {
+            case 0:                     /* new page: select its first entry */
+                index = pos;
+            case 1:                     /* redraw the list */
+                for (v = pos, k = 0; k < 8 && v < total; v++, k++) {
+                    gotoxy(4, k + 5);
+                    win_puts("  ");
+                    win_puts(fnames[v]);
+                    win_pad(15);
+                }
+                rect_set(&r, 4, k + 5, 15, 13);
+                rect_clear(&r);
+                gotoxy(4, index - pos + 5);
+                win_puts(total > 0 ? "->" : "  No Files");
+                break;
+            case 2:                     /* moved up one line */
+                gotoxy(4, index - pos + 5);
+                win_puts("->");
+                gotoxy(4, index - pos + 6);
+                win_puts("  ");
+                break;
+            case 3:                     /* moved down one line */
+                gotoxy(4, index - pos + 4);
+                win_puts("  ");
+                gotoxy(4, index - pos + 5);
+                win_puts("->");
+                break;
+            }
+            if (redraw >= 0 && total > 0) {
+                free((char *)g_filewin.items->value);
+                g_filewin.items->value = (int)strdup(fnames[index]);
+                item_hilite(g_filewin.items, 1);
+                win_pad(15);
+            }
+        } else if ((kc = win_getkey(&g_filewin, kc)) == 1) {
+            *pname = (char *)g_filewin.items->value;
+            win_unlink(&g_filewin);
+            return 0;
+        } else if (kc == 2) {
+            win_unlink(&g_filewin);
+            return -1;
+        }
+        while (!poll_event(&kc))
+            ;
+    }
 }
