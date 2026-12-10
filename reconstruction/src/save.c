@@ -145,11 +145,11 @@ void game_restore()
             game_load();
             if (g_idle_hook_on) {
                 g_2E54 = 0;
-                f_0000_14E1();
+                wins_close();
                 page_lists(0);
                 page_set(0);
                 stars_redraw();
-                f_0000_1512();
+                ai_done();
                 /* adv is never set: the windows are rebuilt at random */
                 if (adv != g_5162) {
                     win_close(g_2F0C);

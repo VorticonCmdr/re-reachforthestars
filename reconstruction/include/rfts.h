@@ -268,7 +268,8 @@ extern WINDOW g_mapwin_s;               /* DGROUP:2A3E */
 extern WINDOW *g_optwin;                /* DGROUP:61D6 Options dialog */
 extern WINDOW g_optwin_s;               /* DGROUP:448E */
 extern char  *g_optnames[];             /* DGROUP:03FA option labels */
-extern char  *g_opttitle;               /* DGROUP:041A */
+extern char  *g_opttitle[];             /* DGROUP:041A */
+extern char  *g_levels[];               /* DGROUP:0412 */
 extern int    g_options[];              /* DGROUP:514E option flags ([10] is g_5162) */
 extern int    g_map_cols;               /* DGROUP:44CC hexes shown across */
 extern int    g_map_rows;               /* DGROUP:44CA hexes shown down */
@@ -344,13 +345,16 @@ extern AI     g_ai[];                   /* DGROUP:3206 saved, 0x82 bytes */
 typedef struct mark {           /* 6 bytes: highlighted map cell */
     int  y, x, on;
 } MARK;
-extern MARK   g_marks[];                /* DGROUP:2E56 two marks, saved */
+extern MARK   g_marks[];                /* DGROUP:2E56 the two xenophobe fleets, saved */
 extern int    g_costs[];                /* DGROUP:2F48 production costs, saved (31 words) */
 extern int    g_587E;                   /* DGROUP:587E */
 extern int    g_2AB4;                   /* DGROUP:2AB4 */
 extern int    g_03F8;                   /* DGROUP:03F8 */
 extern int    g_5B78;                   /* DGROUP:5B78 */
 extern int    g_587C;                   /* DGROUP:587C */
+extern int    g_1EE4;                   /* DGROUP:1EE4 turns until an unstable star calms down */
+extern int    g_5A36;                   /* DGROUP:5A36 tutorial: fleet removed on turn 8 */
+extern int    g_5A5E;                   /* DGROUP:5A5E tutorial: fleet removed on turn 6 */
 extern int    g_58DC;                   /* DGROUP:58DC */
 extern unsigned char g_5804;            /* DGROUP:5804 */
 extern int    g_5AFC;                   /* DGROUP:5AFC */
@@ -426,8 +430,6 @@ void fleet_close();     /* 043D:2BAD */
 void fleet_init();      /* 043D:2BD4 */
 
 /* ---- other segments, not yet reconstructed */
-void f_0000_152A();     /* 0000:152A (star, 0) */
-void f_0000_2347();     /* 0000:2347 (int *, int *, player, star) */
 void map_nop();         /* 12DD:0000 */
 int  odd_row();         /* 12DD:000E (y) */
 void hex_putc();        /* 12DD:0030 */
@@ -467,6 +469,7 @@ void fullmap_close();   /* 1A7C:14FF */
 void cursor_key();      /* 1A7C:1622 */
 void fullmap_cell();    /* 1A7C:16E2 */
 void sfx_hook_0320();   /* 12A1:0320 */
+void sfx_growl();       /* 12A1:010B */
 void sfx_hook_032E();   /* 12A1:032E */
 void f_0F96_253A();     /* 0F96:253A */
 void f_0F96_227A();     /* 0F96:227A */
@@ -505,15 +508,6 @@ int  planet_attackable(); /* 1828:19D3 (star) */
 extern int    g_32D4;                   /* DGROUP:32D4 fleet window opened from combat */
 void win_focus();       /* 0F96:05F9 */
 int  ev_get();          /* 0F96:14EC (EVENT *) */
-void f_0000_0519();     /* 0000:0519 */
-void f_0000_1012();     /* 0000:1012 (key) */
-void f_0000_115F();     /* 0000:115F */
-void f_0000_11BD();     /* 0000:11BD (WINDOW *) */
-void f_0000_12BA();     /* 0000:12BA (key) */
-void f_0000_1312();     /* 0000:1312 */
-void f_0000_1334();     /* 0000:1334 (key) */
-void f_0000_138F();     /* 0000:138F */
-void f_0000_146D();     /* 0000:146D (EVENT *) */
 void sfx_hook_0304();   /* 12A1:0304 */
 void sfx_hook_033C();   /* 12A1:033C */
 void sfx_hook_034A();   /* 12A1:034A */
@@ -522,7 +516,6 @@ void ai_combat();     /* 0A4C:2981 */
 void ai_attack();     /* 0A4C:2E54 (star, player) */
 void rect_invert();     /* 0F96:2191 (RECT *) */
 void f_0F96_226D();     /* 0F96:226D */
-void f_0000_16A9();     /* 0000:16A9 */
 void game_save();       /* 1BFD:0007 */
 void err_box();         /* 1BFD:0284 (msg, detail or 0 for strerror) */
 void game_save_as();    /* 1BFD:03C7 */
@@ -534,8 +527,6 @@ void busy_show();       /* 1BFD:08A4 */
 void disk_prompt();     /* 1BFD:0949 */
 void config_load();     /* 1BFD:0B0E */
 void f_0F96_29F4();     /* 0F96:29F4 (drive letter?) */
-void f_0000_14E1();     /* 0000:14E1 */
-void f_0000_1512();     /* 0000:1512 */
 void opt_items();       /* 0720:0C77 */
 int  costs_window();    /* 0720:198A (buttons) */
 int  moves_window();    /* 0720:2058 (buttons) */
@@ -554,13 +545,11 @@ void sys_draw();        /* 030E:0199 */
 void sys_close();       /* 030E:0A1A */
 void sys_mark();        /* 030E:0A4D */
 void sys_hilite();      /* 030E:0ACA */
-void f_0000_23C9();     /* 0000:23C9 (int *, int *, player, star) */
 void f_0F96_2186();     /* 0F96:2186 (RECT *, attr) */
 void colon_header();    /* 03C5:0001 */
 int  colon_update();    /* 03C5:00DD */
 void colonise();        /* 03C5:0261 */
 void colonise_check();  /* 03C5:06E9 */
-void f_0000_1099();     /* 0000:1099 (WINDOW *) */
 void invade();          /* 1828:211F (fleet, planet) */
 void bombard_ask();     /* 1828:23CD (fleet, planet) */
 int  planet_attack();   /* 1828:1AF5 (fleet, planet) */
@@ -598,7 +587,6 @@ void plan_rphead();     /* 1420:3ABA */
 extern int    g_57BA;                   /* DGROUP:57BA production window open */
 void plan_unmark();     /* 1420:4061 */
 void plan_refresh();     /* 1420:4040 */
-void f_0000_01A9();     /* 0000:01A9 (WINDOW *) */
 void win_raise();       /* 0F96:0A63 */
 extern WINDOW g_2AB8;                   /* DGROUP:2AB8 the Prod Orders window */
 extern WINDOW *g_57FA;                  /* DGROUP:57FA */
@@ -682,7 +670,6 @@ void ai_escort();     /* 0A4C:52B0 (fleet, newfleet) */
 void ai_init();         /* 0A4C:511B */
 int  f_0F96_2B45();     /* 0F96:2B45 (card, name) shows a PCX picture: -1/-2 on failure */
 void f_0F96_3081();     /* 0F96:3081 */
-void f_0000_01ED();     /* 0000:01ED (WINDOW *menu) pull-down menu */
 int  str_len();         /* 0F96:03A4 */
 void item_setflags();   /* 0F96:0782 (win, index, flags) */
 void game_new();        /* 0720:0001 */
@@ -705,3 +692,39 @@ void vp_edit();         /* 0720:2408 (player) */
 void homes_random();    /* 0720:26AB */
 void pcx_show();        /* 0720:27FB */
 void pcx_done();        /* 0720:291D */
+
+/* ---- segment 0000: main loop (src/main.c) ---- */
+void win_open();        /* 0000:01A9 (WINDOW *) */
+void menu_run();        /* 0000:01ED (WINDOW *menu) pull-down menu */
+void cmd_key();         /* 0000:0519 */
+void turn_begin();      /* 0000:067C */
+void player_pick();     /* 0000:0A6B */
+void human_turn();      /* 0000:0CB4 */
+void btn_key();         /* 0000:1012 (key) */
+void win_raise2();      /* 0000:1099 (WINDOW *) */
+void win_cycle();       /* 0000:115F */
+void win_del();         /* 0000:11BD (WINDOW *) */
+void key_other();       /* 0000:12BA (key) */
+void ins_key();         /* 0000:1312 */
+void arrow_key();       /* 0000:1334 (key) */
+void page_toggle();     /* 0000:138F */
+void mouse_event();     /* 0000:146D (EVENT *) */
+void reports_close();   /* 0000:147B */
+void wins_close();      /* 0000:14E1 */
+void ai_done();         /* 0000:1512 */
+void map_goto();        /* 0000:152A (star, centre) */
+void star_select();     /* 0000:16A9 */
+void map_key();         /* 0000:195A (key) */
+void wins_end();        /* 0000:1C8B */
+void turn_end();        /* 0000:1D02 */
+void player_at();       /* 0000:2347 (int *, int *, player, star) */
+void player_at2();      /* 0000:23C9 (int *, int *, player, star) */
+void ai_announce();     /* 0000:248C (player) */
+void game_over();       /* 0000:264B */
+void novas();           /* 0000:284B */
+void vp_vary();         /* 0000:2AE0 */
+void xeno_turn();       /* 0000:2D0F */
+void xeno_move();       /* 0000:2E8D (i) */
+void sfx_hook_02F6();   /* 12A1:02F6 (far function pointer) */
+void f_0F96_2A38();     /* 0F96:2A38 restores the screen before exit */
+void exit();

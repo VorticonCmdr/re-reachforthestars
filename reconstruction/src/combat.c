@@ -16,7 +16,7 @@ void combat_space()
     for (star = 0; star < 54; star++) {
         drawn = 0;
         if (combat_check(star)) {
-            f_0000_152A(star, 0);
+            map_goto(star, 0);
             drawn = 1;
             star_redraw(star, 0);
             sfx_high_ping();
@@ -110,7 +110,7 @@ void combat_planets()
                         + g_fleets[fl0].ships[4] + g_fleets[fl0].ships[5] > 0)
                         g_cur_player = p;
                 }
-            f_0000_152A(g_cur_star, 1);
+            map_goto(g_cur_star, 1);
             star_redraw(g_cur_star, 0);
             sfx_ping();
             if (g_players[g_cur_player].tech_b == 3) {
@@ -133,7 +133,7 @@ void combat_planets()
                 colonise_check();
             } else
                 ai_attack(g_cur_star, g_cur_player);
-            f_0000_1512();
+            ai_done();
             star_redraw(g_cur_star, 1);
         }
     }
@@ -207,7 +207,7 @@ int kind;
     char *title;
     int u4, u3, u2, u1, w2v;
 
-    f_0000_1512();
+    ai_done();
     hs = 19;
     sfx_hook_032E(1);
     w10 = str_len("W ");
@@ -707,44 +707,44 @@ void fleet_modal()
                 win_current(&w);
                 keys = ev.key;
                 if (keys == 0x144 && g_31EC)
-                    f_0000_138F();
+                    page_toggle();
                 else if (keys == 0x2d)
-                    f_0000_115F();
+                    win_cycle();
                 else if (keys == 0x153)
-                    f_0000_11BD(w);
+                    win_del(w);
                 else if (keys <= 0x270 && keys >= 0x268)
-                    f_0000_0519(keys - 0x12d);
+                    cmd_key(keys - 0x12d);
                 else if (w != g_winlist && (keys == 0x2b || keys == 0x3d)) {
                     if (w == g_mapwin || w == g_cmdbar)
                         buzz(1);
                     else
-                        f_0000_1099(w);
+                        win_raise2(w);
                 } else if (w->btnmode) {
                     if (keys == 0x1b) {
                         win_getkey(w, -1);
                         gotoxy(w->_30, w->_2e);
                     } else
-                        f_0000_1012(keys);
+                        btn_key(keys);
                 } else if (keys == 0x152)
-                    f_0000_1312();
+                    ins_key();
                 else if ((w->flags & 8)
                          && (keys == 0x148 || keys == 0x150 || keys == 0x14b || keys == 0x14d
                              || keys == 8 || keys == 2 || keys == 4
                              || (keys == 6 | keys == 0x149) || keys == 0x151 || keys == 0x14f
                              || keys == 0x147))
-                    f_0000_1334(keys);
+                    arrow_key(keys);
                 else if (w == g_winlist || w == g_mapwin) {
                     if (keys == 0x1b && w->items) {
                         *(long *)&w->_2e = *(long *)&w->row;
                         win_getkey(w, -1);
                     } else if (keys >= 0x13b && keys <= 0x143)
-                        f_0000_1012(keys);
+                        btn_key(keys);
                     else
-                        f_0000_12BA(keys);
+                        key_other(keys);
                 }
                 break;
             case 2:
-                f_0000_146D(&ev);
+                mouse_event(&ev);
                 break;
             }
         idle_hook();

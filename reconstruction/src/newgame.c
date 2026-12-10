@@ -273,14 +273,14 @@ void setup_screen()
             keyw = win_getkey(g_mapwin, keyw);
             switch (keyw) {
             case 0x15:                          /* File */
-                f_0000_01ED(g_filemenu);
+                menu_run(g_filemenu);
                 player_items();
                 g_mapwin->cur = curv;
                 g_mapwin->btnmode = 0;
                 item_hilite(g_mapwin->cur, 1);
                 break;
             case 0x16:                          /* Option */
-                f_0000_01ED(g_58D6);
+                menu_run(g_58D6);
                 g_mapwin->cur = curv;
                 g_mapwin->btnmode = 0;
                 item_hilite(g_mapwin->cur, 1);

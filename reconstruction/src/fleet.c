@@ -40,7 +40,7 @@ int star, player, a, b, c, d, e, f, redraw;
         if (redraw)
             star_mark(star, player);
     } else {
-        f_0000_152A(star, 0);
+        map_goto(star, 0);
         star_mark(star, player);
         cursor_hide(g_2E64, g_2E66);
         sfx_zap();
@@ -388,7 +388,7 @@ int star, player;
 {
     int last, i, rangew, av, found, bp;
 
-    f_0000_2347(&av, &bp, player, star);
+    player_at(&av, &bp, player, star);
     if (bp)
         return 1;
     rangew = g_range[g_players[player].tech_r];
@@ -1248,8 +1248,8 @@ int arg;
             g_cur_fleet = 0;
             g_2F0E = 0;
             g_cur_star = best_starv;
-            f_0000_152A(best_starv, 1);
-            f_0000_16A9(1);
+            map_goto(best_starv, 1);
+            star_select(1);
             redraw = 0;
         } else if (ks == 4) {
             colonise();

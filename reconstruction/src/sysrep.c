@@ -117,7 +117,7 @@ int star, x, y, w, h;
         win_puts("  Env");
         gotoxy(x + 1, rowi++);
         win_puts("  Def");
-        f_0000_23C9(&nas, &nb0, g_cur_player, star);
+        player_at2(&nas, &nb0, g_cur_player, star);
         if (nas || nb0) {
             /* the player has a presence here: full figures */
             plw = g_stars[star].first_planet;

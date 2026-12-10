@@ -80,7 +80,7 @@ void colonise()
     int totalp;
 
     if ((g_card == 1 || g_card == 3) && !g_2AAC && g_syswin_open)
-        f_0000_1099(g_syswin);
+        win_raise2(g_syswin);
     if (g_2CF0 == 0)
         title0 = "Colonise Planets";
     else
@@ -174,7 +174,7 @@ void colonise()
     }
     win_free(g_colwin);
     if ((g_card == 1 || g_card == 3) && !g_2AAC && g_fleetwin_open)
-        f_0000_1099(g_fleetwin);
+        win_raise2(g_fleetwin);
 }
 
 /* 03C5:06E9 -- open the invade dialog when the star has an undefended

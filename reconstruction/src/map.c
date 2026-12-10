@@ -308,7 +308,7 @@ int player, show;
                 ch = 0;
                 mask0 = 0;
                 if (show) {
-                    f_0000_23C9(&as, &b0, player, v2);
+                    player_at2(&as, &b0, player, v2);
                     if (as || b0) {
                         for (kv = 4; kv > 0; kv--)
                             mask0 = (g_starfleet[v2][kv] > 0) + mask0 * 2;
@@ -377,7 +377,7 @@ int player, show;
                 chw = 0;
                 mask0 = 0;
                 if (show) {
-                    f_0000_23C9(&as, &b0, player, v2);
+                    player_at2(&as, &b0, player, v2);
                     if (as || b0) {
                         for (k2 = 4; k2 > 0; k2--)
                             mask0 = (g_starfleet[v2][k2] > 0) + mask0 * 2;

@@ -96,7 +96,7 @@ void vp_open()
     int pg, pxs, py0, h, ws;
 
     if (g_vp_open)
-        f_0000_1099(g_vpwin);
+        win_raise2(g_vpwin);
     else {
         h = 15;
         ws = str_len(" 9999999 9999999 9999999 9999999 9999999") + str_len(g_names[1]);
@@ -326,7 +326,7 @@ void exp_draw()
             row0++;
         } else {
             xx = c1p;
-            f_0000_2347(&av, &bs, g_cur_player, st2);
+            player_at(&av, &bs, g_cur_player, st2);
             for (pl2 = g_stars[st2].first_planet;
                  pl2 < g_stars[st2].first_planet + g_stars[st2].nplanets;
                  xx = 0, ++row0, pl2++) {
@@ -595,7 +595,7 @@ void fullmap_open()
         fullmap_draw(g_cur_player);
         win_show(g_31E6);
     } else
-        f_0000_1099(g_31E6);
+        win_raise2(g_31E6);
     if (g_583E)
         for (p = g_winlist; p != g_mapwin; p = p->next)
             win_show(p);
@@ -629,7 +629,7 @@ void fullmap_close()
         g_2F8A = 0;
         v = g_grid[g_2E66][g_2E64];
         if (v > -1 && v < 55)
-            f_0000_152A(v, 1);
+            map_goto(v, 1);
         if (g_583E) {
             cursor_hide(g_2E64, g_2E66);
             g_583E = 0;
@@ -693,7 +693,7 @@ int key;
     else if (g_2E64 >= 23)
         g_2E64 -= 23;
     cursor_show(g_2E64, g_2E66);
-    f_0000_16A9(0);
+    star_select(0);
 }
 
 /* 1A7C:16E2 -- one hex of the Full Map: pass 1 the star (fleet markers
@@ -710,7 +710,7 @@ int x, y, player, pass;
             gotoxy(x * 2, y);
     } else {
         v = g_grid[x][y];
-        f_0000_23C9(&a2, &bs, player, v);
+        player_at2(&a2, &bs, player, v);
         if (pass) {
             masks = 0;
             if (a2 || bs) {

@@ -2,7 +2,7 @@
 
 The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from the shipped executable, so that the original compiler turns it back into **byte-identical** code.
 
-**Progress:** 262 of ~294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
+**Progress:** 292 of 294 game C functions byte-exact, with every call, global and string reference checked and each module's data segment compared whole, including pointers stored in it. Done so far:
 
 - all C code in segment 0F96 (window, menu and dialog library, file chooser, timer);
 - segment 12A1 (sound effects);
@@ -16,7 +16,8 @@ The goal is to rebuild C source for *Reach for the Stars* v3.01 (SSG, 1988) from
 - segment 1828 (space combat, planet attacks, invasions, bombardment);
 - segment 1420 (production orders, RP budget, planet growth and events);
 - segment 0A4C (the computer players);
-- segment 0720 (new game: set-up screen, galaxy generation, cost and victory-point dialogs).
+- segment 0720 (new game: set-up screen, galaxy generation, cost and victory-point dialogs);
+- segment 0000 (main loop, turn sequence, end of turn, novas, xenophobes, end of game): 30 of its 32 functions. `turn_begin` and `novas` are still off, by one value kept in SI and by which copy of a statement cross-jumping keeps.
 
 Run `tools/verify.sh` to recheck.
 
@@ -126,6 +127,12 @@ Other tools:
 - **`ok = 0; while (!ok)` loses its first test** (entry threading). The original kept it; a label and `if`/`goto` loop does too (`stars_scatter`).
 - **Unoptimised functions show their source shape**: a `break` at the end of the last `switch` case leaves one more jump; work done in a `for` increment (`buf[j++] = 0, j++`) sits before the body's jump (`setup_screen`).
 - **`x = x;`** compiles to a dead load: C2 drops the store but keeps the load (`ai_hold`).
+- **"Too large for post-optimizer"** (warning 63) is not about code size. `turn_end` (1,605 bytes unoptimised) was compiled without optimisation in the original; our text of it gives the same code but C2 optimises it. Unused labels push it over the limit (about 90 are needed), empty `{}` count once per line, blank lines and empty statements not at all, and splitting an expression over lines changes nothing. Our `turn_end` ends with 100 unused labels; what made the original larger is unknown. Below the post-optimizer limit there is a second one: "procedure too large, skipping loop inversion".
+- **One call with a ternary argument versus two calls.** `item_setflags(w, 2, a && b ? x : y)` and `if (a && b) item_setflags(w, 2, x); else item_setflags(w, 2, y);` differ only in that cross-jumping merges the two calls, but the second keeps the player pointer in SI across the `&&` tests, as the original does (`turn_begin`).
+- **Where a loop's tail lands.** In `human_turn` the statement after the `switch` (`idle_hook()`, the loop's last) is placed after the first branch that leaves the `switch`. Only a `break` in the first `if` of the key chain, with the rest an `else if` chain, puts it where the original has it.
+- **`{ …; continue; }` in a loop body** keeps a `for` in its plain top-tested shape (`xeno_move`). A `for` whose body starts with `if (found) break;` instead needed `goto test; do { … test:; } while (…)` (`star_select`).
+- **Register variables take frame slots** in the same walk order as the other locals, though they live in SI/DI (`star_select`, `turn_end`).
+- **Operand order of `==` is invisible to `fcheck`.** `g_mapwin == g_curwin` and `g_curwin == g_mapwin` differ only in which global is loaded, and both addresses are relocated, so only the reference check in `verify.sh` tells them apart (`key_other`, `arrow_key`).
 - **Floating point** uses the emulator. Each 8087 instruction is emitted as `FWAIT`+ESC with an `FIxRQQ` fixup, which LINK turns into `INT 34h`–`3Dh`. Double constants go in `CONST`.
 
 
@@ -135,11 +142,7 @@ Segments are found as far-call targets; "C functions" counts `__chkstk` prologue
 
 | Segment | Image range | Size | C functions | Far calls into it | Notes |
 |---|---|---|---|---|---|
-| 0000 | 0x00000–0x0006F | 112 | 1 | 99 | |
-| 0007 | 0x00070–0x0015F | 240 | 0 | 7 | |
-| 0016 | 0x00160–0x0019F | 64 | 0 | 1 | |
-| 001A | 0x001A0–0x001DF | 64 | 1 | 1 | |
-| 001E | 0x001E0–0x030DF | 12,032 | 30 | 1 | turn display, player setup |
+| **0000** | 0x00000–0x030EB | 12,524 | 32 | 109 | **main loop, turns, end of turn, end of game: 30 of 32 byte-exact (`src/main.c`)**. The earlier rows "0007", "0016", "001A" and "001E" were parts of this module |
 | **030E** | 0x030EC–0x03C50 | 2,917 | 6 | 18 | **star-system report: byte-exact (`src/sysrep.c`)**. The earlier row "0377" was part of this module |
 | **03C5** | 0x03C51–0x043D9 | 1,929 | 4 | 5 | **colonise / invade dialog: byte-exact (`src/colony.c`)** |
 | **043D** | 0x043DA–0x07200 | 11,815 | 35 | 178 | **fleets, hex movement, fleet window: byte-exact (`src/fleet.c`)**. Earlier rows "0575"/"0576" were parts of this module |
@@ -168,6 +171,7 @@ The notes in the right-hand column are first impressions from string references,
 | `src/prod.c` | segment 1420, all 26 functions: the Prod Orders window, field limits, RP charging, the RP summary, per-planet growth and events | **Exact**: 16518/16518 bytes, 1872/1872 refs, `_DATA` 719 bytes |
 | `src/ai.c` | segment 0A4C, all 25 functions: the computer players' strategy, production wishes, attack and colony targets, fleet orders, retreat from battle | **Exact**: 21651/21651 bytes, 1320/1320 refs, no data |
 | `src/newgame.c` | segment 0720, all 25 functions: new game, the set-up screen, standard and random galaxy, planets, home stars, Options, Production Costs, Movement Points and Victory Point Multipliers dialogs, the set-up picture | **Exact**: 10614/10614 bytes, 834/834 refs, `_DATA` 1356 bytes |
+| `src/main.c` | segment 0000, all 32 functions: `main`, the menus and command bar, a player's turn and its keys, map cursor and scrolling, the end of a turn, novas, xenophobes, variable victory points, the end of the game | **30 of 32 exact**, `_DATA` 1299 bytes identical. `turn_begin` keeps a player pointer in SI one statement too long (9 bytes short, so everything after it shifts); `novas` merges the two `g_1EE4 = 0` the other way round |
 | `src/combat.c` | segment 1828, all 22 functions: space battles, planet attacks, invasions, bombardment, the battle window, Withdraw | **Exact**: 9538/9538 bytes, 749/749 refs, `_DATA` 199 bytes, `CONST` 8 bytes |
 | `src/report.c` | segment 1A7C, all 22 functions: Victory Points, Exploration and Task Reports, Full Map, cursor keys, window centring | **Exact**: 6158/6158 bytes, 603/603 refs, `_DATA` 459 bytes |
 | `src/save.c` | segment 1BFD, all 11 functions: save and restore, the error box, RFTS.INI, HGC.FNT, disk prompts | **Exact**: 3326/3326 bytes, 289/289 refs, `_DATA` 583 bytes |
@@ -198,6 +202,12 @@ Things the pilot established:
 - **Planet turn** (`planet_turn`) applies the orders and runs growth and the five planet events (riots, rebels, quakes, pollution, plague); `planet_kill` wipes out a dead colony. The RP summary shows global and planet RPs, GPP (population × social environment / 16 + 2 × industry, plus 25 % per industry-tech level with option 10) and for each tech the RPs spent, the level and the RPs needed for the next level.
 - **Computer players** (`ai_turn`, once per turn each) keep a 26-byte record (DGROUP:3206): a 2-bit mode (build up, colonise, attack), wait counters, defence/range/industry tech ambitions, an attack target star, the base it gathers at, its home base and a grudge per rival. `ai_assess` sums up the empire (weak, growing and grown planets, enemy strength nearby, the best attack and colony targets). `ai_want` turns this into a wish list per planet, which `ai_produce` writes into the production orders. Each fleet then gets orders: gather at the base (`ai_fleet_move`), attack when its strength reaches the record's threshold (`_02`) and half the strength of all other fleets at the target (`ai_attack`, preferring planets with high industry and weak defence), colonise free planets (`ai_colonize`, `ai_settle`, 15 colonists per good planet), and escort colony fleets with one warship per ten colonists (`ai_escort`). In battle (`ai_combat`) a computer side facing more strength than its own retreats to its base, its home or the nearest safe star (`ai_retreat`, `ai_refuge`), or at least sends its scouts away. Players with the best tech_b level never retreat. Attacks raise the victim's grudge (`ai_hit`).
 - **A new game** (`setup_screen`) shows a picture behind the set-up screen (EGA.PCX, CGA.PCX or HGC.PCX by adapter; CGA switches to 40 columns) and falls back to the title screen when it is missing (`pcx_show`). Each of the four players is Human, Beginner, Experienced or Veteran (the 2-bit `tech_b`: 3, 0, 1, 2); player 1 starts as Human. Game Length is 40–150 turns. "Change Param" opens Production Costs, Victory Conditions, Movement Points and Optional Rules. A human player's four victory-point multipliers range 1–4 and must total 8 before Done is enabled (`vp_callback`). With option 11, computer players get random multipliers, adjusted to total 8. Option 0 seeds `rand()` with 23, so the galaxy is the same every time. The standard map has 54 fixed star positions and 35 nebula hexes (`g_star_pos`, `g_neb`); option 5 scatters the stars at random instead, off the nebulae and at least 2 hexes apart (`stars_scatter`). Option 6 puts each home at a random star at least 6 hexes from the earlier ones, removes that star's planets and gives the player 4 scouts, 40 transports and 2 Mark 1s; Initial RPs of 200 are then doubled (`homes_random`).
+- **A turn** (`main`): players 1–4 each move once. While a human player has not moved, a dialog asks which one moves next (`player_pick`); computer players move after a two-second banner, "Movement and Production" or "Movement Only" (`ai_announce`). Turns alternate between the two kinds (DGROUP:5B78). A human player's turn is an event loop over the windows (`human_turn`): F10 switches display pages, `-` cycles the focus, Del closes a window, `+`/`=` raises one, and the cursor keys go to whichever window has the focus.
+- **The end of a turn** (`turn_end`) moves the fleets, runs every planet (`planet_turn`), fights (`combat_space`, `combat_planets`), then novas and xenophobes. Each planet still held by its original owner adds (population + industry) / 16 to development points; a conquered one adds population / 4 + industry / 8 + defence / 16 to conquest points. With option 9, Veteran computer players get 200 RPs a turn; with option 10, Experienced and Veteran ones get 50; without option 10 every player earns 1/16 interest on unspent RPs. The game ends at the set length, or from turn 16 (26 with option 10) when one player's weighted score exceeds the others' together and DGROUP:587C is set ("Overwhelming victory"). "Continue Play" adds 100 turns (`game_over`).
+- **The tutorial** (option 0) scripts turns 4–8: player 2's fleets bound for star 34 are redirected to 35, player 1 gets 21 RPs on turn 4 and 14 on turn 6, two fleets are created on turn 5 (`fleet_add`), the fleets recorded at DGROUP:5A5E and 5A36 are freed on turns 6 and 8, player 2's planets get defence 20 on turn 6, and on turn 7 player 2's fleet at each of its planets' stars gets 4 ships of type 2.
+- **Novas** (option 1, `novas`): one star at a time is unstable. Each turn it explodes with a chance of turn/10 + 5 × (6 − DGROUP:1EE4) + 8 percent, the counter starting at 5 and dropping each turn, destroying its planets and the fleets there. Otherwise it may calm down, but the statement meant to reset it is `g_stars[cand]._1c == 0;`, a comparison, so an unstable star stays unstable until it explodes. Then another random star may become unstable, more likely when its planets belong to players with a planet-defence level (`tech_d`) above 1.
+- **Xenophobes** (option 3, `xeno_turn`, `xeno_move`): two roaming hostile fleets (DGROUP:2E56) each appear or vanish with 15% chance a turn and wander towards stars that are near and have many owned planets, avoiding each other.
+- **Variable victory points** (option 11, `vp_vary`): at the end of the game, if the leader is human, the current player's multipliers are reset to the combination totalling 8 that maximises their score. The variable meant to pick a combination at random is never set.
 - **Fleets** are 108 slots of 22 bytes at DGROUP:200E: star, a 3-bit owner and 5-bit state (idle/ordered/moving), position, destination (star, or −1…−3 for planets of the current star), and six ship counts. The fleet's speed is that of its slowest ship type (DGROUP:2D68). The range from a colony depends on a 2-bit tech level: 3, 4, 5 or 7 hexes (`g_range`).
 
 ## Conventions

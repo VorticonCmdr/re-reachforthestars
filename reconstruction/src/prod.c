@@ -63,10 +63,10 @@ void f_1420_0201()
     if (g_2E54) {
         plan_key(13);
         g_2E54 = 0;
-        f_0000_14E1();
+        wins_close();
         page_lists(0);
         page_set(0);
-        f_0000_14E1();
+        wins_close();
         g_curwin = g_winlist;
     }
 }
@@ -743,9 +743,9 @@ int pl;
         break;
     }
     if (!w)
-        f_0000_01A9(g_2F0C);
+        win_open(g_2F0C);
     else
-        f_0000_1099(g_2F0C);
+        win_raise2(g_2F0C);
     win_select(g_cmdbar);
     gotoxy(0x42, g_scr_rows - 1);
     oldw = g_cmdbar->attr;

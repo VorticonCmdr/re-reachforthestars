@@ -108,7 +108,7 @@ void game_setup()
 
     w = str_len(g_optnames[7]) + 4;
     win_select(g_optwin = win_create(&g_optwin_s, 0, 0, 0, 0, w, 12, w, 14, 0, 31, 1,
-                                     g_opttitle, 0, (WINDOW *)-1));
+                                     g_opttitle[0], 0, (WINDOW *)-1));
     item_add(g_optwin, 3, 0, g_optnames[0], (g_options[0] ? 0x200 : 0) + 0x1100);
     item_add(g_optwin, 3, 1, g_optnames[1], (g_options[1] ? 0x200 : 0) + 0x1100);
     item_add(g_optwin, 3, 2, g_optnames[2], (g_options[2] ? 0x200 : 0) + 0x1100);

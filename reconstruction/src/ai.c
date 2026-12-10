@@ -275,7 +275,7 @@ int p;
             g_ai[p]._08 = g_players[p].home;
         else
             g_ai[p]._08 = g_planets[sit.home_pl].star;
-    } else if (f_0000_2347(&as, &bs, p, g_ai[p]._08), !as) {
+    } else if (player_at(&as, &bs, p, g_ai[p]._08), !as) {
         if (g_planets[sit.home_pl].star < 0 || g_planets[sit.home_pl].star >= 54)
             g_ai[p]._08 = g_players[p].home;
         else
@@ -346,7 +346,7 @@ int p;
             j2 = 1;
             do {
                 if (j2 != p) {
-                    f_0000_2347(&ap, &bp, j2, g_planets[i].star);
+                    player_at(&ap, &bp, j2, g_planets[i].star);
                     if (bp)
                         vs += f_0F96_2A06(5) + 5;
                     if (ap)
@@ -413,7 +413,7 @@ int p;
             jx = 1;
             do {
                 if (jx != p) {
-                    f_0000_2347(&as, &bs, jx, g_planets[i].star);
+                    player_at(&as, &bs, jx, g_planets[i].star);
                     if (bs)
                         vv += f_0F96_2A06(5) + 5;
                     if (as)
@@ -471,7 +471,7 @@ int p;
                     vv = 0;
                 else if (g_players[g_planets[i].owner].tech_b == 3 && !g_options[0])
                     vv += 4;
-                f_0000_2347(&bs, &as, p, g_planets[i].star);
+                player_at(&bs, &as, p, g_planets[i].star);
                 if (as)
                     vv += 2;
                 jx = 1;
@@ -514,7 +514,7 @@ int p;
                     if (g_planets[i]._14 < 30)
                         vv -= 5;
                 }
-                f_0000_2347(&bs, &as, p, g_planets[i].star);
+                player_at(&bs, &as, p, g_planets[i].star);
                 if (as)
                     vv += 2;
                 if (g_587E < 40 && g_planets[i]._0e < 35 && g_players[p].tech_b > 0)
@@ -528,7 +528,7 @@ int p;
                     if (vv <= 0)
                         break;
                     if (jx != p) {
-                        f_0000_2347(&bs, &as, jx, g_planets[i].star);
+                        player_at(&bs, &as, jx, g_planets[i].star);
                         if (as && !g_options[0])
                             vv = 0;
                     }
@@ -1631,7 +1631,7 @@ int f;
     for (js = 1; js < 5 && !found; js++)
         if (js != o && g_starfleet[g_fleets[f].star][js] > 0) {
             found = 1;
-            f_0000_2347(&asw, &bsv, o, g_fleets[f].star);
+            player_at(&asw, &bsv, o, g_fleets[f].star);
         }
     if (found > 0 && (bsv || f_0F96_2A06(5) < 4)) {
         nfw = fleet_new(g_fleets[f].star, o, 0, 0, g_fleets[f].ships[2], g_fleets[f].ships[3],
