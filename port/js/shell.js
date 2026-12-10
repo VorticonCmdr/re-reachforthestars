@@ -1,0 +1,205 @@
+// shell.js -- the main-loop integration layer (from main.c / setup.c).
+//
+// Ties the ported modules together: the command bar and Status menu, the
+// star-system report on a star, the scrolling reports (Exploration, Task,
+// Victory Points, Full Map), and the S.hooks table that lets the modules call
+// back into map rendering / presence tests without importing each other.
+//
+// Interactive production, combat and the full end-of-turn sequence arrive with
+// the AI wave (ai.c); the command bar's End/Auto Turn are stubbed until then.
+
+import * as win from './win.js';
+import * as sysrep from './sysrep.js';
+import * as report from './report.js';
+
+// ---- main.c presence helpers (0000:2347 / 0000:23C9) --------------------
+export function player_at(S, p, s) {
+  const at_fl = S.starfleet[s][p] > 0 ? 1 : 0;
+  let at_pl = 0;
+  const st = S.stars[s];
+  for (let i = 0; i < st.nplanets; i++)
+    if (S.planets[st.first_planet + i].owner === p) at_pl = 1;
+  return { at_fl, at_pl };
+}
+export function player_at2(S, p, s) {
+  let at_fl = 0;
+  if (S.starfleet[s][p] > 0) at_fl = 1;
+  else for (let i = 1; !at_fl && i < 108; i++)
+    if (S.fleets[i].owner === p && S.fleets[i].star === s && S.fleets[i].state !== 2) at_fl = 1;
+  let at_pl = 0;
+  const st = S.stars[s];
+  for (let i = 0; i < st.nplanets; i++)
+    if (S.planets[st.first_planet + i].owner === p) at_pl = 1;
+  return { at_fl, at_pl };
+}
+
+// ---- a minimal fleet_row for the Task report (fleet.c UI not ported) -----
+// Draws the ship-count columns of one Task-report row into the current window.
+function fleet_row(S, row, col, state, dest, fleet, trn, sct, mk1, mk2, mk3, mk4) {
+  const f = S.fleets[fleet];
+  const counts = f ? [f.ships[1], f.ships[0], f.ships[2], f.ships[3], f.ships[4], f.ships[5]]
+                   : [trn, sct, mk1, mk2, mk3, mk4];
+  win.gotoxy(col, row);
+  win.winPuts(counts.map((n) => String(n).padStart(4)).join(''));
+}
+
+// =========================================================================
+//  Shell object
+// =========================================================================
+export function createShell(S, scr, requestRedraw) {
+  const CB_ROW = scr.rows - 1;              // command-bar row
+  const CB = [                               // label, column, hotkey
+    ['File', 1, 'f'], ['Status', 7, 's'], ['AutoExp', 14, 'x'],
+    ['EndTurn', 22, 'e'], ['AutoTurn', 30, 'a'],
+  ];
+
+  // overlay stack for modal reports/menus. Each: {name, onKey(key), close()}
+  const overlays = [];
+  let dialogActive = false;   // a win.js winDialog is awaiting keys
+
+  // ---- S.hooks: how the modules reach map/sfx/main helpers ----
+  S.hooks = {
+    player_at, player_at2,
+    sys_open: (s, star) => sysrep.sys_open(s, star),
+    sys_refresh: (s, star) => sysrep.sys_refresh(s, star),
+    sys_draw: (s, star, x, y, w, h) => sysrep.sys_draw(s, star, x, y, w, h),
+    sys_mark: (s, pl, x, y) => sysrep.sys_mark(s, pl, x, y),
+    fleet_row,
+    map_goto: (s, star, centre) => mapGoto(star, centre),
+    star_select: (s, open) => starSelect(open),
+    cursor_show: () => {}, cursor_hide: () => {},  // the redraw draws the cursor
+    star_redraw: () => requestRedraw(),
+    star_mark: () => requestRedraw(),
+    stars_redraw: () => requestRedraw(),
+    map_draw: () => requestRedraw(),
+    map_draw_adv: () => requestRedraw(),
+    star_label: (s, x, y, star) => { win.gotoxy(x, y); win.winPuts(S.starnames[star] || ''); },
+    // sounds + cosmetic page ops: no-ops for now
+    sfx_ping: () => {}, sfx_high_ping: () => {}, sfx_zap: () => {}, sfx_steps2: () => {},
+    sfx_warble: () => {}, hook_bold: () => {}, hook_style: () => {}, hook_back: () => {},
+    hook_ready: () => {}, hook_hline: () => {}, page_lists: () => {}, page_set: () => {},
+    win_raise: (s, w) => { win.winUnlink(w); win.pushWindow(w); win.winSelect(w); },
+    win_raise2: (s, w) => { win.winUnlink(w); win.pushWindow(w); win.winSelect(w); },
+  };
+
+  // ---- map navigation plumbing (subset of map.c map_goto) ----
+  function mapGoto(star, centre) {
+    const st = S.stars[star];
+    S.cursor_col = st.y; S.cursor_row = st.x;
+    requestRedraw();
+  }
+
+  // ---- star_select (main.c 0000:16A9), reports-only subset ----
+  function starSelect(open) {
+    const star = S.grid[S.cursor_col][S.cursor_row];
+    if (star > -1 && star < 55) {
+      S.cur_star = star;
+      if (S.syswin_open) sysrep.sys_refresh(S, star);
+      else sysrep.sys_open(S, star);
+    } else if (S.syswin_open) {
+      sysrep.sys_close(S);
+    }
+  }
+
+  // ---- command bar ----
+  function drawCommandBar() {
+    for (let x = 0; x < scr.cols; x++) scr.put(x, CB_ROW, 32, 0x07);
+    for (const [label, col] of CB) {
+      scr.text(col, CB_ROW, label, 0x0f);
+      scr.put(col, CB_ROW, label.charCodeAt(0), 0x0e); // highlight the hotkey letter
+    }
+  }
+
+  // ---- menus (main.c menu_run) via win.js winDialog ----
+  async function runMenu(title, top, left, entries) {
+    const w = new win.WINDOW(top, left, entries.length, 18, title, 0x1f, 1);
+    entries.forEach((e, i) => win.itemAdd(w, 0, i, e.label, 0x2100));
+    dialogActive = true;
+    requestRedraw();
+    const idx = await win.winDialog(w, null, 0);
+    dialogActive = false;
+    win.winClose(w);
+    requestRedraw();
+    if (idx >= 0 && entries[idx] && entries[idx].run) entries[idx].run();
+  }
+
+  function openStatusMenu() {
+    runMenu('Status Menu', CB_ROW - 6, 7, [
+      { label: 'Full Map', run: () => openReport('fullmap') },
+      { label: 'VP Report', run: () => openReport('vp') },
+      { label: 'Task Force Report', run: () => openReport('task') },
+      { label: 'Explored Systems', run: () => openReport('exp') },
+    ]);
+  }
+  function openFileMenu() {
+    runMenu('File Menu', CB_ROW - 5, 1, [
+      { label: 'Save / Restore…', run: () => flash('Save & restore arrive with the save/AI wave.') },
+      { label: 'End Game', run: () => flash('End Game arrives with the AI wave.') },
+    ]);
+  }
+
+  // ---- scrolling reports as modal overlays ----
+  function openReport(kind) {
+    let ov;
+    if (kind === 'exp') { report.exp_open(S); ov = scrollOverlay('exp', report.exp_key, () => report.exp_close(S)); }
+    else if (kind === 'task') { report.task_open(S); ov = scrollOverlay('task', report.task_key, () => report.task_close(S)); }
+    else if (kind === 'fullmap') { report.fullmap_open(S); ov = scrollOverlay('fullmap', report.cursor_key, () => report.fullmap_close(S)); }
+    else if (kind === 'vp') { report.vp_open(S); ov = staticOverlay('vp', () => report.vp_close(S)); }
+    overlays.push(ov);
+    requestRedraw();
+  }
+  function scrollOverlay(name, keyFn, closeFn) {
+    return {
+      name,
+      onKey(key) {
+        if (key === 'Escape' || key === 'Enter') { closeFn(); overlays.pop(); return true; }
+        const code = report.BROWSER_KEY && report.BROWSER_KEY[key];
+        if (code != null) { keyFn(S, code); return true; }
+        return true; // swallow other keys while open
+      },
+    };
+  }
+  function staticOverlay(name, closeFn) {
+    return { name, onKey() { closeFn(); overlays.pop(); return true; } };
+  }
+
+  let flashMsg = '', flashUntil = 0;
+  function flash(msg) { flashMsg = msg; flashUntil = Date.now() + 2600; requestRedraw(); }
+
+  // ---- public: draw the shell chrome over the map ----
+  function drawChrome() {
+    drawCommandBar();
+    if (flashMsg && Date.now() < flashUntil) {
+      scr.text(1, CB_ROW - 1, ' ' + flashMsg + ' ', 0x4f);
+    }
+  }
+
+  // ---- public: route a key. Returns true if the shell consumed it. ----
+  function routeKey(key) {
+    if (dialogActive) { win.handleKey(key); requestRedraw(); return true; }
+    if (overlays.length) { overlays[overlays.length - 1].onKey(key); requestRedraw(); return true; }
+    const cb = CB.find((c) => c[2] === key.toLowerCase());
+    if (cb) {
+      const label = cb[0];
+      if (label === 'File') openFileMenu();
+      else if (label === 'Status') openStatusMenu();
+      else if (label === 'AutoExp') flash('Auto-explore arrives with the AI wave.');
+      else if (label === 'EndTurn') flash('End-of-turn processing arrives with the AI wave.');
+      else if (label === 'AutoTurn') flash('Auto Turn arrives with the AI wave.');
+      return true;
+    }
+    if (key === 'Enter') { starSelect(1); requestRedraw(); return true; }
+    if (key === 'Escape' && S.syswin_open) { sysrep.sys_close(S); requestRedraw(); return true; }
+    return false;
+  }
+
+  // after the cursor moves on the map, refresh the open system report
+  function onCursorMoved() {
+    if (S.syswin_open) {
+      const star = S.grid[S.cursor_col][S.cursor_row];
+      if (star > -1 && star < 55) { S.cur_star = star; sysrep.sys_refresh(S, star); }
+    }
+  }
+
+  return { drawChrome, routeKey, onCursorMoved, overlaysOpen: () => overlays.length > 0 || dialogActive };
+}

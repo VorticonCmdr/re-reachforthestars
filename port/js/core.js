@@ -178,7 +178,16 @@ export function createState(assets, { seed = 1 } = {}) {
     // row0/cursor_row along the 23-tall x-axis.
     map_col0: 0, map_row0: 0,
     cursor_col: 0, cursor_row: 0,
-    cur_star: 0,
+    cur_star: 0, cur_planet: 0, cur_fleet: 0,
+    // UI / screen state the report + window modules read (colors_init/scr_init
+    // set these in the game; here are single-page EGA-ish defaults).
+    scr_rows: 25, scr_cols: 80, card: 4, hires: 1, page: 0, phase: 0,
+    show_fleets: 0, map_drawn: 0,
+    syswin_open: 0, exp_open: 0, task_open: 0, vp_open: 0, fullmap_open: 0,
+    optwin_open: 0, costwin_open: 0, movewin_open: 0, fleetwin_open: 0,
+    attr_dim: 0x08, attr_emph: 0x1e, attr_mark: 0x70, attr_alert: 0x4f,
+    exp_top: 0, exp_last: 0, exp_next: 0, tasksel: 0, game_over: 0,
+    idle_trn: 0, idle_sct: 0, idle_mk1: 0, idle_mk2: 0, idle_mk3: 0, idle_mk4: 0,
   };
   // Seed star positions and names from the EXE's own tables when available.
   if (assets && assets.stars) {
