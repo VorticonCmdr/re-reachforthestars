@@ -135,7 +135,7 @@ void colonise()
                     pl = g_stars[g_cur_star].first_planet + n;
                     if (g_5162) {
                         nf = fleet_new(g_cur_star, g_cur_player, 0, itx->value, 0, 0, 0, 0);
-                        f_1828_211F(nf, pl);
+                        invade(nf, pl);
                     } else {
                         f_0A4C_166A(g_cur_player, g_planets[pl].owner, pl);
                         g_planets[pl]._16 = itx->value;

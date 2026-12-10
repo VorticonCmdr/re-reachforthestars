@@ -216,7 +216,7 @@ typedef struct player {         /* 22 bytes */
     unsigned tech_b : 2;
     unsigned w_con : 3;
     unsigned w_des : 3;
-    unsigned : 2;
+    unsigned tech_d : 2;        /*     planet defence type: ships[1..3] */
     unsigned : 2;               /* +14 */
     unsigned tech_r : 2;
     unsigned : 12;
@@ -438,6 +438,55 @@ void sfx_hook_032E();   /* 12A1:032E */
 void f_0F96_253A();     /* 0F96:253A */
 void f_0F96_227A();     /* 0F96:227A */
 void f_0F96_2AE2();     /* 0F96:2AE2 (card) */
+
+/* ---- combat.c (segment 1828) */
+typedef struct combat {         /* 26 bytes, g_combat[5] at DGROUP:2E8A */
+    int  ships[5];              /* +00 ship types 1..5 */
+    int  lost[5];               /* +0A this round */
+    int  out;                   /* +14 */
+    int  active;                /* +16 still in the fight */
+    int  fleet;                 /* +18 */
+} COMBAT;
+extern COMBAT g_combat[];               /* DGROUP:2E8A */
+extern int    g_combat_open;            /* DGROUP:58CA */
+extern WINDOW *g_combatwin;             /* DGROUP:5B46 */
+extern WINDOW g_combatwin_s;            /* DGROUP:2A08 */
+void combat_space();    /* 1828:0007 */
+void combat_planets();  /* 1828:0277 */
+int  combat_check();    /* 1828:0454 (star) */
+void combat_scouts();   /* 1828:04E8 (star) */
+void combat_open();     /* 1828:064A (kind) */
+void combat_close();    /* 1828:081C */
+void combat_round();    /* 1828:0855 */
+void combat_end();      /* 1828:0E03 */
+void combat_buttons();  /* 1828:0E5F */
+void combat_draw();     /* 1828:0FA3 (star) */
+void combat_apply();    /* 1828:1107 */
+void combat_side();     /* 1828:12D5 (p, RECT *, POINT *) */
+void combat_num();      /* 1828:1518 (x, y, n) */
+void combat_wait();     /* 1828:155B */
+void combat_withdraw(); /* 1828:161E (p) */
+void combat_retreat();  /* 1828:2071 (p) */
+void fleet_modal();     /* 1828:171B */
+int  planet_attackable(); /* 1828:19D3 (star) */
+extern int    g_32D4;                   /* DGROUP:32D4 fleet window opened from combat */
+void win_focus();       /* 0F96:05F9 */
+int  ev_get();          /* 0F96:14EC (EVENT *) */
+void f_0000_0519();     /* 0000:0519 */
+void f_0000_1012();     /* 0000:1012 (key) */
+void f_0000_115F();     /* 0000:115F */
+void f_0000_11BD();     /* 0000:11BD (WINDOW *) */
+void f_0000_12BA();     /* 0000:12BA (key) */
+void f_0000_1312();     /* 0000:1312 */
+void f_0000_1334();     /* 0000:1334 (key) */
+void f_0000_138F();     /* 0000:138F */
+void f_0000_146D();     /* 0000:146D (EVENT *) */
+void sfx_hook_0304();   /* 12A1:0304 */
+void sfx_hook_033C();   /* 12A1:033C */
+void sfx_hook_034A();   /* 12A1:034A */
+int  f_0F96_2A06();     /* 0F96:2A06 (n) random? */
+void f_0A4C_2981();     /* 0A4C:2981 */
+void f_0A4C_2E54();     /* 0A4C:2E54 (star, player) */
 void rect_invert();     /* 0F96:2191 (RECT *) */
 void f_0F96_226D();     /* 0F96:226D */
 void f_0000_16A9();     /* 0000:16A9 */
@@ -480,7 +529,11 @@ int  colon_update();    /* 03C5:00DD */
 void colonise();        /* 03C5:0261 */
 void colonise_check();  /* 03C5:06E9 */
 void f_0000_1099();     /* 0000:1099 (WINDOW *) */
-void f_1828_211F();     /* 1828:211F (fleet, planet) */
+void invade();          /* 1828:211F (fleet, planet) */
 void f_0A4C_166A();     /* 0A4C:166A (player, owner, planet) */
-void f_1828_23CD();     /* 1828:23CD (fleet, planet) */
-void f_1828_1AF5();     /* 1828:1AF5 (fleet, planet) */
+void bombard_ask();     /* 1828:23CD (fleet, planet) */
+int  planet_attack();   /* 1828:1AF5 (fleet, planet) */
+int  combat_more();     /* 1828:1FA7 */
+void f_1420_387E();     /* 1420:387E (planet) */
+void sfx_steps2();      /* 12A1:0241 */
+void win_close();       /* 0F96:0476 */

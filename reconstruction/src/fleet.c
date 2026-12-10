@@ -1199,9 +1199,9 @@ int arg;
             if (plw[i]) {
                 sys_hilite(g_cur_planet = g_stars[g_cur_star].first_planet + i);
                 if (g_planets[g_cur_planet]._16 < 1)
-                    f_1828_23CD(plw[i], g_cur_planet);
+                    bombard_ask(plw[i], g_cur_planet);
                 else
-                    f_1828_1AF5(plw[i], g_cur_planet);
+                    planet_attack(plw[i], g_cur_planet);
             }
             i++;
         }
