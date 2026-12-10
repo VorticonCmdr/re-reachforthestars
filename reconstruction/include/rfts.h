@@ -89,6 +89,7 @@ void win_current();     /* 0F96:03EE */
 void item_draw();       /* 0F96:0865 */
 void item_mark();       /* 0F96:07EB */
 void item_hilite();     /* 0F96:1308  (ITEM *it, int on) */
+void item_flash();      /* 0F96:11E6 */
 void item_next();       /* 0F96:124B */
 void item_clamp();      /* 0F96:11AA */
 void win_drawitems();   /* 0F96:0A15 */

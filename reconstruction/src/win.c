@@ -707,3 +707,172 @@ int n;
         }
     }
 }
+
+/* 0F96:0D16 -- handle one key in dialog w. Returns an item code
+ * (flags & 0x7e00 | index) when a button is chosen, else -1.
+ * key < 0 toggles the selection on/off; F1..F9 (0x13B-0x143) pick
+ * the n-th button directly. */
+int win_input(w, key, cb)
+WINDOW *w;
+int key;
+int (*cb)();
+{
+    int n;
+    ITEM *it, *p;
+    int idx;
+
+    if (w->items == 0)
+        return -1;
+    if (key < 0) {
+        if (w->cur == 0) {
+            w->btnmode = 1;
+            item_next(&it, w, 1);
+            item_hilite(it, 1);
+            w->cur = it;
+        } else {
+            item_hilite(w->cur, 0);
+            w->cur = 0;
+            w->btnmode = 0;
+        }
+        return -1;
+    }
+    if (key <= 0x143 && key >= 0x13b) {
+        idx = key - 0x13b;
+        n = 0;
+        it = w->items;
+        do {
+            if (it->flags & ITEM_BUTTON)
+                idx--;
+            if (idx >= 0) {
+                it = it->next;
+                n++;
+            }
+        } while (idx >= 0 && it);
+        if (idx >= 0)
+            return -1;
+        if (!(it->flags & ITEM_BRIGHT))
+            return -1;
+        if (w->cur) {
+            item_clamp(w);
+            (*cb)(w, (w->cur->flags & 0x7e00) + idx);
+            item_hilite(w->cur, 0);
+        }
+        w->cur = 0;
+        item_flash(it);
+        w->btnmode = 0;
+        return (it->flags & 0x7e00) + n;
+    }
+    if (w->cur == 0) {
+        err_puts("Uninitialised Dialog Box");
+        return -1;
+    }
+    switch (key) {
+    case 0x0d:
+        item_flash(w->cur);
+        for (idx = 0, it = w->items; w->cur != it; idx++)
+            it = it->next;
+        switch (it->flags & (ITEM_TEXT | ITEM_ARROW | ITEM_DOT | ITEM_NUMBER)) {
+        default:
+            w->cur = 0;
+            w->btnmode = 0;
+            return (it->flags & 0x7e00) + idx;
+        case ITEM_NUMBER:
+            if (it->value < it->min) {
+                it->value = it->min;
+                buzz(1);
+            }
+            (*cb)(w, idx + 0x7e00);
+            item_next(&it, w, 1);
+            item_hilite(w->cur, 0);
+            item_hilite(it, 1);
+            break;
+        case ITEM_ARROW:
+            it->flags |= ITEM_TICK;
+            for (p = w->items; p; p = p->next)
+                if (p->flags == it->flags && p != it) {
+                    p->flags ^= ITEM_TICK;
+                    item_mark(p);
+                }
+            item_mark(it);
+            (*cb)(w, (it->flags & 0x7e00) + idx);
+            item_hilite(w->cur, 0);
+            item_hilite(it, 1);
+            break;
+        case ITEM_DOT:
+            it->flags ^= ITEM_TICK;
+            item_mark(it);
+            /* fall through */
+        case ITEM_TEXT:
+            (*cb)(w, (it->flags & 0x7e00) + idx);
+            item_next(&it, w, 1);
+            item_hilite(w->cur, 0);
+            item_hilite(it, 1);
+            break;
+        }
+        break;
+    case 8:
+        it = w->cur;
+        if ((it->flags & ITEM_TEXT) && (it->flags & ITEM_OFF)) {
+            if ((it->flags & 0x7f) > 0) {
+                ((char *)it->value)[--it->flags & 0x7f] = ' ';
+                item_hilite(it, 0);
+            }
+            break;
+        }
+        if ((it->flags & ITEM_NUMBER) && (it->flags & ITEM_OFF)) {
+            it->value /= 10;
+            item_hilite(it, 0);
+            break;
+        }
+        /* fall through */
+    case 0x148:
+    case 0x14b:
+        item_clamp(w);
+        (*cb)(w, (w->cur->flags & 0x7e00) + idx);
+        item_next(&it, w, 0);
+        item_hilite(w->cur, 0);
+        item_hilite(it, 1);
+        break;
+    case 9:
+    case 0x14d:
+    case 0x150:
+        item_clamp(w);
+        (*cb)(w, (w->cur->flags & 0x7e00) + idx);
+        item_next(&it, w, 1);
+        item_hilite(w->cur, 0);
+        item_hilite(it, 1);
+        break;
+    default:
+        it = w->cur;
+        if ((it->flags & ITEM_TEXT) && key >= 0x20 && key < 0x7f) {
+            if (it->flags & ITEM_OFF) {
+                if (((char *)it->value)[it->flags & 0x7f]) {
+                    ((char *)it->value)[it->flags & 0x7f] = key;
+                    it->flags++;
+                    item_hilite(it, 0);
+                }
+            } else {
+                it->flags = (it->flags & 0x7f80) + 1;
+                *(char *)it->value = key;
+                for (idx = 1; ((char *)it->value)[idx]; idx++)
+                    ((char *)it->value)[idx] = ' ';
+                item_hilite(it, 0);
+            }
+        } else if ((it->flags & ITEM_NUMBER) && key >= 0x30 && key <= 0x39) {
+            if (it->flags & ITEM_OFF) {
+                if (it->value * 10 + key - 0x30 <= it->max) {
+                    it->value = it->value * 10 + key - 0x30;
+                    item_hilite(it, 0);
+                }
+            } else if (key - 0x30 <= it->max) {
+                it->value = key - 0x30;
+                item_hilite(it, 0);
+            }
+        } else
+            buzz(1);
+        break;
+    }
+    if (w->cur != it)
+        w->cur = it;
+    return -1;
+}
