@@ -255,6 +255,21 @@ extern int    g_0368;                   /* DGROUP:0368 attribute */
 extern char  *g_31E2;                   /* DGROUP:31E2 */
 extern int    g_1662;                   /* DGROUP:1662 */
 extern int    g_31EC;                   /* DGROUP:31EC */
+extern int    g_map_y0;                 /* DGROUP:5084 map row shown at the top */
+extern int    g_map_x0;                 /* DGROUP:5086 map column shown at the left */
+extern int    g_twinkle;                /* DGROUP:1EE6 star animated last */
+extern long   g_twinkle_t;              /* DGROUP:1EE8 when */
+extern int    g_starglyph[][3];         /* DGROUP:036E by spectral class, 3 frames */
+extern int    g_starattr[];             /* DGROUP:0364 by spectral class */
+extern int    g_cellch[];               /* DGROUP:2E6A characters under the marks */
+extern int    g_cellattr[];             /* DGROUP:2E7A their attributes */
+extern int    g_2F88;                   /* DGROUP:2F88 */
+extern int    g_2F86;                   /* DGROUP:2F86 */
+extern int    g_5142;                   /* DGROUP:5142 */
+extern int    g_curattr[];              /* DGROUP:507A attributes under the cursor */
+extern int    g_513C;                   /* DGROUP:513C same, in the full map */
+extern int    g_2F8A;                   /* DGROUP:2F8A full map shown */
+extern WINDOW *g_31E6;                  /* DGROUP:31E6 full map window */
 extern char  *g_savename;               /* DGROUP:1660 -> "01234567.RFS" at 1622 */
 extern int    g_floppy;                 /* DGROUP:44D6 program and saves on drive A/B: prompt for disks */
 extern char  *g_curdir;                 /* DGROUP:5B00 directory at start */
@@ -269,7 +284,10 @@ extern int    g_2AB6;                   /* DGROUP:2AB6 */
 extern int    g_61DA;                   /* DGROUP:61DA */
 extern char   g_32D6[];                 /* DGROUP:32D6 saved, 0x11B8 bytes */
 extern char   g_3206[];                 /* DGROUP:3206 saved, 0x82 bytes */
-extern char   g_2E56[];                 /* DGROUP:2E56 saved, 0x0C bytes */
+typedef struct mark {           /* 6 bytes: highlighted map cell */
+    int  y, x, on;
+} MARK;
+extern MARK   g_marks[];                /* DGROUP:2E56 two marks, saved */
 extern char   g_2F48[];                 /* DGROUP:2F48 saved, 0x3E bytes */
 extern int    g_587E;                   /* DGROUP:587E */
 extern int    g_2AB4;                   /* DGROUP:2AB4 */
@@ -353,10 +371,20 @@ void fleet_init();      /* 043D:2BD4 */
 /* ---- other segments, not yet reconstructed */
 void f_0000_152A();     /* 0000:152A (star, 0) */
 void f_0000_2347();     /* 0000:2347 (int *, int *, player, star) */
+void map_nop();         /* 12DD:0000 */
 int  odd_row();         /* 12DD:000E (y) */
-void f_12DD_0E01();     /* 12DD:0E01 (star, player) */
-void f_12DD_0EDD();     /* 12DD:0EDD */
-void f_12DD_1261();     /* 12DD:1261 */
+void hex_putc();        /* 12DD:0030 */
+void hex_blank();       /* 12DD:00F2 */
+void star_draw();       /* 12DD:01AA */
+void map_cell();        /* 12DD:0330 */
+void star_label();      /* 12DD:0857 */
+void map_draw_adv();    /* 12DD:0955 */
+void map_draw();        /* 12DD:0C0E */
+void star_mark();       /* 12DD:0E01 (star, player) */
+void stars_redraw();    /* 12DD:0EDD */
+void star_redraw();     /* 12DD:0FE1 */
+void cursor_show();     /* 12DD:10A8 */
+void cursor_hide();     /* 12DD:1261 */
 void f_1A7C_10E5();     /* 1A7C:10E5 */
 void rect_invert();     /* 0F96:2191 (RECT *) */
 void f_0F96_226D();     /* 0F96:226D */

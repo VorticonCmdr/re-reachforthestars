@@ -29,7 +29,7 @@ void game_save()
         && write(fd0, g_players, 0x6e) != -1
         && write(fd0, g_3206, 0x82) != -1
         && write(fd0, g_fleets, 0x948) != -1
-        && write(fd0, g_2E56, 0xc) != -1
+        && write(fd0, g_marks, 0xc) != -1
         && write(fd0, g_options, 0x18) != -1
         && write(fd0, g_2F48, 0x3e) != -1
         && write(fd0, g_speed, 0xc) != -1
@@ -148,7 +148,7 @@ void game_restore()
                 f_0000_14E1();
                 page_lists(0);
                 page_set(0);
-                f_12DD_0EDD();
+                stars_redraw();
                 f_0000_1512();
                 /* adv is never set: the windows are rebuilt at random */
                 if (adv != g_5162) {
@@ -204,7 +204,7 @@ void game_load()
             && read(fd0, g_players, 0x6e) != -1
             && read(fd0, g_3206, 0x82) != -1
             && read(fd0, g_fleets, 0x948) != -1
-            && read(fd0, g_2E56, 0xc) != -1
+            && read(fd0, g_marks, 0xc) != -1
             && read(fd0, g_options, 0x18) != -1
             && read(fd0, g_2F48, 0x3e) != -1
             && read(fd0, g_speed, 0xc) != -1

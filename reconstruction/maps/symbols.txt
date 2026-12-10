@@ -209,9 +209,6 @@ DDDD:18D6  _iob       ; C runtime FILE table (stderr = &_iob[2])
 0000:152A  f_0000_152A
 0000:2347  f_0000_2347
 12DD:000E  odd_row
-12DD:0E01  f_12DD_0E01
-12DD:0EDD  f_12DD_0EDD
-12DD:1261  f_12DD_1261
 1A7C:10E5  f_1A7C_10E5
 0F96:2191  rect_invert
 0F96:226D  f_0F96_226D
@@ -267,3 +264,16 @@ DDDD:1A94  _ctype
 0720:198A  f_0720_198A
 0720:2058  f_0720_2058
 0720:18D8  f_0720_18D8
+12DD:0000  map_nop
+12DD:0030  hex_putc
+12DD:00F2  hex_blank
+12DD:01AA  star_draw
+12DD:0330  map_cell
+12DD:0857  star_label
+12DD:0955  map_draw_adv
+12DD:0C0E  map_draw
+12DD:0E01  star_mark
+12DD:0EDD  stars_redraw
+12DD:0FE1  star_redraw
+12DD:10A8  cursor_show
+12DD:1261  cursor_hide

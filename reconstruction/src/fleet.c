@@ -38,11 +38,11 @@ int star, player, a, b, c, d, e, f, redraw;
             g_fleets[n].ships[5] += f;
         }
         if (redraw)
-            f_12DD_0E01(star, player);
+            star_mark(star, player);
     } else {
         f_0000_152A(star, 0);
-        f_12DD_0E01(star, player);
-        f_12DD_1261(g_2E64, g_2E66);
+        star_mark(star, player);
+        cursor_hide(g_2E64, g_2E66);
         sfx_zap();
     }
 }
@@ -156,7 +156,7 @@ void fleets_move()
             }
         }
         delay(33L);
-        f_12DD_0EDD();
+        stars_redraw();
     }
 }
 
