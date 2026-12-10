@@ -170,7 +170,7 @@ void speeds_init()
 {
     int unused;
 
-    f_0720_17CC();
+    costs_std();
     g_speed[0] = 10;
     g_speed[1] = 5;
     g_speed[2] = 5;

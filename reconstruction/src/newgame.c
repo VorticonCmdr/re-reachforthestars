@@ -1,0 +1,1179 @@
+/*
+ * newgame.c -- a new game: the set-up screen, options, production
+ * costs, the galaxy (standard or random map), planets and home worlds
+ * (code segment 0720)
+ *
+ * Reconstructed from RFTS.EXE v3.01, image 0x07201-0x09B76.
+ */
+
+#include "rfts.h"
+
+/* DGROUP:08C4 -- star positions of the standard map (row, column) */
+int g_star_pos[54][2] = {
+    {0, 0}, {14, 2}, {5, 3}, {9, 4}, {13, 5}, {17, 5}, {21, 5}, {2, 6},
+    {6, 6}, {11, 6}, {5, 9}, {9, 9}, {14, 10}, {18, 10}, {3, 12}, {11, 12},
+    {14, 12}, {8, 13}, {16, 13}, {18, 14}, {1, 15}, {4, 16}, {12, 16}, {14, 16},
+    {7, 17}, {0, 18}, {10, 18}, {11, 19}, {16, 19}, {0, 20}, {8, 20}, {5, 21},
+    {13, 21}, {4, 22}, {21, 23}, {18, 24}, {1, 25}, {0, 26}, {4, 26}, {10, 26},
+    {14, 26}, {7, 27}, {21, 27}, {13, 29}, {15, 29}, {4, 30}, {6, 30}, {11, 30},
+    {20, 30}, {17, 31}, {21, 31}, {2, 32}, {10, 32}, {13, 32}
+};
+
+/* DGROUP:099C -- spectral class of each star */
+int g_starclass[54] = {
+    0, 0, 0, 3, 3, 4, 4, 4, 2, 1, 4, 1, 1, 1, 2, 2, 0, 3,
+    4, 2, 1, 4, 1, 3, 1, 0, 3, 3, 4, 2, 2, 2, 2, 1, 0, 3,
+    1, 0, 2, 2, 2, 1, 2, 2, 3, 1, 1, 2, 1, 2, 2, 4, 0, 1
+};
+
+/* DGROUP:0A08 -- nebula hexes (row, column) */
+int g_neb[35][2] = {
+    {19, 8}, {18, 8}, {17, 8}, {16, 9}, {16, 10}, {12, 13}, {12, 14}, {11, 14},
+    {10, 15}, {10, 16}, {16, 15}, {16, 16}, {15, 17}, {15, 18}, {14, 18}, {6, 16},
+    {5, 17}, {5, 18}, {4, 18}, {3, 19}, {13, 20}, {12, 20}, {11, 21}, {10, 21},
+    {10, 22}, {17, 21}, {17, 22}, {16, 22}, {15, 23}, {15, 24}, {6, 23}, {6, 24},
+    {6, 25}, {6, 26}, {5, 27}
+};
+
+/* DGROUP:0A94 -- grid code of each nebula hex, minus 54 */
+int g_nebtype[35] = {
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+};
+
+/* DGROUP:0ADA -- per spectral class: d100 limits for planet classes 0, 1, 2 */
+int g_classprob[5][3] = {
+    {7, 26, 63}, {13, 44, 63}, {55, 68, 81}, {19, 44, 57}, {0, 13, 50}
+};
+
+/* DGROUP:0AF8 -- new planets by class: population, industry and environment
+ * bases (0AF8, 0B00, 0B08), plus five times a d(n) of 0B10, 0B18, 0B20 */
+int g_t0AF8[4] = {65, 35, 5, 5};
+int g_t0B00[4] = {20, 20, 20, 20};
+int g_t0B08[4] = {50, 25, 5, 0};
+int g_t0B10[4] = {7, 9, 9, 5};
+int g_t0B18[4] = {8, 10, 11, 15};
+int g_t0B20[4] = {10, 11, 10, 4};
+
+/* DGROUP:0B28 -- production costs: standard game (0B28-0B38), option 10 (0B40-0B60) */
+int g_t0B28[4] = {0, 400, 1000, 2000};
+int g_t0B30[4] = {1, 2, 2, 2};
+int g_t0B38[4] = {4, 8, 16, 16};
+int g_t0B40[4] = {0, 700, 2000, 5000};
+int g_t0B48[4] = {0, 400, 1500, 4000};
+int g_t0B50[4] = {0, 500, 1800, 6500};
+int g_t0B58[4] = {0, 0, 0, 0};
+int g_t0B60[4] = {50, 50, 50, 50};
+
+/* DGROUP:0B68 -- title picture per display adapter */
+char *g_pcx[7] = {
+    "EGA.PCX", "CGA.PCX", "HGC.PCX", "CGA.PCX", "CGA.PCX", "CGA.PCX", "EGA.PCX"
+};
+unsigned char g_pcx_mode[7] = { 7, 1, 2, 1, 1, 1, 7 };      /* DGROUP:0B76 */
+
+/* Uninitialised globals used only here. MSC 4.0 makes them communal
+ * variables (COMDEF), so they don't appear in _DATA. */
+WINDOW  g_costwin_s;            /* DGROUP:1FD8 Production Costs window */
+WINDOW  g_movewin_s;            /* DGROUP:2962 Movement Points window */
+WINDOW  g_vpmwin_s;             /* DGROUP:299A Victory Point Multipliers window */
+WINDOW  g_selwin_s;             /* DGROUP:2CF8 Player Select window */
+int     g_2E5A;                 /* DGROUP:2E5A */
+int     g_2E60;                 /* DGROUP:2E60 */
+int     g_328E;                 /* DGROUP:328E Victory Point Multipliers built */
+WINDOW *g_3292;                 /* DGROUP:3292 Victory Point Multipliers */
+WINDOW  g_paramwin_s;           /* DGROUP:4548 Change Param window */
+int     g_5802;                 /* DGROUP:5802 set: leave the set-up screen */
+int     g_58C2;                 /* DGROUP:58C2 Player Select built */
+WINDOW *g_58D6;                 /* DGROUP:58D6 Change Param menu */
+int     g_58DA;                 /* DGROUP:58DA next free planet slot */
+WINDOW *g_5B04;                 /* DGROUP:5B04 Player Select */
+int     g_5B08;                 /* DGROUP:5B08 set by the set-up screen */
+int     g_295C;                 /* DGROUP:295C CGA palette byte saved by pcx_show */
+int     g_5102;                 /* DGROUP:5102 screen columns saved by pcx_show */
+
+/* Placeholders: the original module defined more communal (uninitialised)
+ * globals than the code shows. They change nothing in the image, but MSC's
+ * reuse of temporaries (game_new, vp_edit) depends on how many there are. */
+int     g_unk0;
+int     g_unk1;
+int     g_unk2;
+int     g_unk3;
+int     g_unk4;
+int     g_unk5;
+int     g_unk6;
+int     g_unk7;
+
+/* 0720:0001 -- resets stars, players, planets, fleets and the map grid
+ * for a new game */
+void game_new()
+{
+    int i0, j;
+
+    g_vp_weighted = 0;
+    point_set(&g_map_y0, 0, 0);
+    point_set(&g_2F86, 0, 0);
+    point_set(&g_2E64, g_map_cols / 2, g_map_rows / 2);
+    for (i0 = 0; i0 < 54; i0++) {
+        g_stars[i0].x = g_star_pos[i0][0];
+        g_stars[i0].y = g_star_pos[i0][1];
+        for (j = 1; j < 5; j++)
+            g_stars[i0].seen[j] = 0;
+        g_stars[i0]._1c = 0;
+    }
+    for (i0 = 1; i0 < 5; i0++) {
+        g_players[i0].tech_b = 2;
+        g_players[i0]._02 = 200;
+        g_players[i0]._04 = 0;
+        g_players[i0].tech_d = 0;
+        g_players[i0]._08 = 0;
+        g_players[i0].tech_r = 0;
+        g_players[i0]._06 = 0;
+        g_players[i0].tech_i = 0;
+        g_players[i0]._b4 = 0;
+        g_players[i0].develop = 0;
+        g_players[i0].battles = 0;
+        g_players[i0].destruct = 0;
+        g_players[i0].conquest = 0;
+        g_players[i0].w_dev = 2;
+        g_players[i0].w_bat = 2;
+        g_players[i0].w_des = 2;
+        g_players[i0].w_con = 2;
+    }
+    g_players[1].tech_b = 3;
+    g_options[11] = 0;
+    for (i0 = 0; i0 < 108; i0++) {
+        g_planets[i0].owner = 0;
+        g_planets[i0]._08 = 0;
+        g_planets[i0].star = -1;
+    }
+    g_2E5A = 0;
+    g_2E60 = 0;
+    fleets_init();
+    ai_init();
+    for (i0 = 0; i0 < 34; i0++)
+        for (j = 0; j < 23; j++)
+            g_grid[i0][j] = -1;
+    g_587E = 1;
+    g_5B78 = 1;
+    g_587C = 1;
+}
+
+/* 0720:0211 -- the set-up screen: players, levels and game length on the
+ * map window, the File/Option/Start bar, then the galaxy is generated.
+ * Large enough that MSC compiles it without optimisation. */
+void setup_screen()
+{
+    ITEM *saveds;
+    int nv, keyw;
+    ITEM *curv;
+    int j, row0, xbw, dx2, i;
+    ITEM *nx2;
+    int xav;
+    ITEM *it0;
+    int done;
+    RECT r;
+
+    g_5B08 = 1;
+    g_2AB4 = g_players[1]._02;
+    g_1662 = 0;
+    g_idle_hook_on = 0;
+    g_mapwin->shown = 0;
+    gotoxy(0, g_scr_rows - 1);
+    win_pad(40);
+    g_mapwin->shown = 1;
+    pcx_show();
+    g_2D74_open = 0;
+    g_2D94_open = 0;
+    g_58C2 = 0;
+    g_328E = 0;
+    g_optwin->view.bottom += 2;
+    g_optwin->frame.bottom += 2;
+    g_58D6 = win_create(&g_paramwin_s, 7, g_scr_rows - 7, 0, 0, 18, 4, 18, 4,
+        0x1f, 3, 1, "Change Param", 0, -1);
+    item_add(g_58D6, 0, 0, "Production Costs", 0x2100);
+    item_add(g_58D6, 0, 1, "Victory Conditions", 0x2100);
+    item_add(g_58D6, 0, 2, "Movement Points", 0x2100);
+    item_add(g_58D6, 0, 3, "Optional Rules", 0x2100);
+    win_drawitems(g_58D6);
+    win_unlink(g_58D6);
+    saveds = g_mapwin->items;
+    g_mapwin->items = 0;
+    g_mapwin->attr = 15;
+    if (g_scr_cols > 50) {
+        row0 = 1;
+        dx2 = 40;
+        xbw = 22;
+    } else {
+        row0 = 1;
+        dx2 = 0;
+        xbw = 24;
+    }
+    xav = 4;
+    for (i = 1; i < 5; i++) {
+        item_add(g_mapwin, xav, row0++, "", 0x500, g_names[i]);
+        item_add(g_mapwin, xav, row0, "Human", (i == 1 ? 0x200 : 0) + i + 0x900);
+        item_add(g_mapwin, xbw, row0++, "Beginner", i + 0x900);
+        item_add(g_mapwin, xav, row0, "Experienced", i + 0x900);
+        item_add(g_mapwin, xbw, row0++, "Veteran", (i != 1 ? 0x200 : 0) + i + 0x900);
+        row0++;
+        if (dx2) {
+            if (i & 1) {
+                row0 -= 4;
+                xav += dx2;
+                xbw += dx2;
+            } else {
+                xav -= dx2;
+                xbw -= dx2;
+            }
+        }
+    }
+    if (g_03F8 > 150)
+        g_03F8 = 40;
+    item_add(g_mapwin, 28, row0++, "Game Length", 0x4100, g_03F8, 40, 150);
+    item_add(g_mapwin, 1, g_scr_rows - 1, "File", 0x2100);
+    item_add(g_mapwin, 7, g_scr_rows - 1, "Option", 0x2100);
+    item_add(g_mapwin, 14, g_scr_rows - 1, "Start", 0x2100);
+    if (g_scr_cols > 50) {
+        if (g_card == 2)
+            row0--;
+        rect_set(&r, 0, 0, g_scr_cols, row0 + 2);
+        nv = r.right * r.bottom * 2;
+        for (j = 0; j < nv; g_mapwin->buf[j++] = 0, j++)
+            ;                           /* the characters, not attributes */
+        rect_clear(&r);
+    }
+    win_drawitems(g_mapwin);
+    win_select(g_mapwin);
+    item_setflags(g_filemenu, 0, 0x2000);
+    item_setflags(g_filemenu, 1, 0x2000);
+    item_setflags(g_filemenu, 3, 0x2000);
+    g_61DA = 0;
+    done = 0;
+    g_mapwin->btnmode = 0;
+    g_mapwin->cur = g_mapwin->items;
+    item_hilite(g_mapwin->cur, 1);
+    while (!done) {
+        item_setflags(g_58D6, 1, g_options[11] ? 0x2100 : 0x2000);
+        while (!poll_event(&keyw))
+            ;
+        if (keyw == 0x1b) {
+            item_hilite(g_mapwin->cur, 0);
+            if (g_mapwin->btnmode) {
+                g_mapwin->cur = curv;
+                g_mapwin->btnmode = 0;
+                item_hilite(g_mapwin->cur, 1);
+            } else {
+                curv = g_mapwin->cur;
+                g_mapwin->cur = 0;
+                win_getkey(g_mapwin, -1);
+            }
+        } else {
+            if (keyw >= 0x13b && keyw <= 0x143 && !g_mapwin->btnmode)
+                curv = g_mapwin->cur;
+            keyw = win_getkey(g_mapwin, keyw);
+            switch (keyw) {
+            case 0x15:                          /* File */
+                f_0000_01ED(g_filemenu);
+                player_items();
+                g_mapwin->cur = curv;
+                g_mapwin->btnmode = 0;
+                item_hilite(g_mapwin->cur, 1);
+                break;
+            case 0x16:                          /* Option */
+                f_0000_01ED(g_58D6);
+                g_mapwin->cur = curv;
+                g_mapwin->btnmode = 0;
+                item_hilite(g_mapwin->cur, 1);
+                break;
+            case 0x17:                          /* Start */
+                done = 1;
+                break;
+            default:
+                it0 = g_mapwin->items;
+                for (i = 1; i < 5; i++) {
+                    it0 = it0->next;
+                    if (it0->flags & ITEM_TICK)
+                        g_players[i].tech_b = 3;
+                    it0 = it0->next;
+                    if (it0->flags & ITEM_TICK)
+                        g_players[i].tech_b = 0;
+                    it0 = it0->next;
+                    if (it0->flags & ITEM_TICK)
+                        g_players[i].tech_b = 1;
+                    it0 = it0->next;
+                    if (it0->flags & ITEM_TICK)
+                        g_players[i].tech_b = 2;
+                    it0 = it0->next;
+                }
+                g_03F8 = it0->value;
+            }
+        }
+        if (g_5802)
+            return;
+    }
+    if (done) {
+        if (!g_61DA) {
+            if (g_options[11])
+                for (j = 1; j < 5; j++)
+                    if (g_players[j].tech_b < 3) {
+                        g_players[j].w_dev = f_0F96_2A06(3);
+                        g_players[j].w_bat = f_0F96_2A06(3);
+                        g_players[j].w_con = f_0F96_2A06(3);
+                        if (g_players[j].w_bat + g_players[j].w_con + g_players[j].w_dev > 7)
+                            g_players[j].w_con = 1;
+                        else if (g_players[j].w_bat + g_players[j].w_con + g_players[j].w_dev < 4)
+                            g_players[j].w_con = 3;
+                        g_players[j].w_des = 8 - (g_players[j].w_bat + g_players[j].w_con
+                            + g_players[j].w_dev);
+                    }
+            if (g_options[0])
+                srand(23);
+            if (g_options[5])
+                stars_scatter();
+            planets_make();
+            if (g_options[6])
+                homes_random();
+            else
+                homes_place();
+        }
+        win_free(g_58D6);
+        opt_items();
+        win_drawitems(g_optwin);
+        g_optwin->view.bottom -= 2;
+        g_optwin->frame.bottom -= 2;
+        g_32D4 = 0;
+        g_idle_hook_on = 1;
+        grid_init();
+        if (g_1662)
+            item_setflags(g_filemenu, 0, 0x2100);
+        item_setflags(g_filemenu, 1, 0x2100);
+        item_setflags(g_filemenu, 3, 0x2100);
+        win_select(g_mapwin);
+        it0 = g_mapwin->items;
+        while (it0) {
+            nx2 = it0->next;
+            free(it0);
+            it0 = nx2;
+        }
+        g_mapwin->items = saveds;
+        pcx_done();
+        rect_set(&r, g_map_cols * 2, 0, g_scr_cols, g_scr_rows);
+        rect_clear(&r);
+        gotoxy(0, g_scr_rows - 1);
+        win_pad(40);
+        win_drawitems(g_mapwin);
+        win_select(g_mapwin);
+        for (j = 0; j < 4; j++)
+            g_curattr[j] = 0;
+        map_draw_adv(0, 0);
+        costs_window(0);
+        win_drawitems(g_2D74);
+        win_unlink(g_2D74);
+        moves_window(0);
+        win_drawitems(g_2D94);
+        win_unlink(g_2D94);
+        win_select(g_mapwin);
+        plan_open();
+        fleet_init();
+        g_31EC = 0;
+        g_583E = 0;
+    }
+}
+
+/* 0720:0C77 -- sets the ticks of the Optional Rules dialog from
+ * g_options; options 7 and 8 are greyed with option 10 */
+void opt_items()
+{
+    ITEM *it;
+
+    it = g_optwin->items;
+    it->flags = (g_options[0] ? ITEM_TICK : 0) + 0x1100;
+    it = it->next;
+    it->flags = (g_options[1] ? ITEM_TICK : 0) + 0x1100;
+    it = it->next;
+    it->flags = (g_options[2] ? ITEM_TICK : 0) + 0x1100;
+    it = it->next;
+    it->flags = (g_options[3] ? ITEM_TICK : 0) + 0x1100;
+    it = it->next;
+    it->flags = (g_options[4] ? ITEM_TICK : 0) + 0x1100;
+    it = it->next;
+    it->flags = (g_options[5] ? ITEM_TICK : 0) + 0x1100;
+    it = it->next;
+    /* the cast makes C1 evaluate the left term first, as the original */
+    it->flags = (g_options[6] ? ITEM_TICK : 0) + (unsigned)(g_5162 ? 0 : ITEM_BRIGHT) + 0x1000;
+    it = it->next;
+    it->flags = (g_options[7] ? ITEM_TICK : 0) + (unsigned)(g_5162 ? 0 : ITEM_BRIGHT) + 0x1000;
+    it = it->next;
+    it->flags = (g_options[8] ? ITEM_TICK : 0) + 0x1100;
+    it = it->next;
+    it->flags = (g_options[9] ? ITEM_TICK : 0) + 0x1100;
+    it = it->next;
+    it->flags = (g_5162 ? ITEM_TICK : 0) + 0x1100;
+    it = it->next;
+    it->flags = (g_options[11] ? ITEM_TICK : 0) + 0x1100;
+}
+
+/* 0720:0E2D -- fills the player rows of the set-up screen: name and a
+ * tick for Human, Beginner, Experienced or Veteran */
+void player_items()
+{
+    int p;
+    ITEM *it;
+
+    it = g_mapwin->items;
+    p = 1;
+    do {
+        it->value = (int)g_names[p];
+        it = it->next;
+        it->flags = (g_players[p].tech_b == 3 ? ITEM_TICK : 0) + p + 0x900;
+        it = it->next;
+        it->flags = (!g_players[p].tech_b ? ITEM_TICK : 0) + p + 0x900;
+        it = it->next;
+        it->flags = (g_players[p].tech_b == 1 ? ITEM_TICK : 0) + p + 0x900;
+        it = it->next;
+        it->flags = (g_players[p].tech_b == 2 ? ITEM_TICK : 0) + p + 0x900;
+        it = it->next;
+    } while (++p < 5);
+    it->flags = 0x4100;
+    it->value = g_03F8;
+    win_drawitems(g_mapwin);
+}
+
+/* 0720:0F4E -- adds planet g_58DA of class klass at star s */
+void planet_new(klass, s)
+int klass, s;
+{
+    if (g_stars[s].first_planet == g_58DA)
+        g_planets[g_58DA]._02 = f_0F96_2A06(4) - 1;
+    else
+        g_planets[g_58DA]._02 = g_planets[g_58DA - 1]._02 + f_0F96_2A06(3);
+    g_planets[g_58DA].star = s;
+    g_planets[g_58DA].klass = klass;
+    g_planets[g_58DA].event = 0;
+    g_planets[g_58DA].owner = 0;
+    g_planets[g_58DA]._08 = 0;
+    g_planets[g_58DA]._0a = g_t0AF8[klass] + f_0F96_2A06(g_t0B10[klass]) * 5;
+    g_planets[g_58DA]._0e = g_t0B00[klass] + f_0F96_2A06(g_t0B18[klass]) * 5;
+    g_planets[g_58DA]._14 = g_t0B08[klass] + f_0F96_2A06(g_t0B20[klass]) * 5;
+    g_planets[g_58DA]._0c = 0;
+    g_planets[g_58DA]._10 = 0;
+    g_planets[g_58DA]._12 = 0;
+    g_planets[g_58DA]._16 = 0;
+    g_planets[g_58DA]._18 = 0;
+    g_planets[g_58DA].flag = 0;
+    g_58DA++;
+}
+
+/* 0720:109B -- places the four home worlds: a star with planets, at
+ * least 6 hexes from the other homes and, with option 10, within 4 of
+ * another star for computer players. The home planet becomes class 0
+ * with fixed starting values; the star's other planets are emptied. */
+void homes_place()
+{
+    int u2v, u1w, plx, j, ps, okw, bonus2, sp, close, r;
+
+    ps = 1;
+    do {
+        okw = 0;
+        do {
+            okw = 1;
+            sp = f_0F96_2A06(54) - 1;
+            if (g_options[0] && ps == 2)
+                sp = 38;
+            if (g_stars[sp].nplanets == 0)
+                okw = 0;
+            for (j = 1; j < ps; j++)
+                if (star_dist(&g_stars[sp], &g_stars[g_players[j].home]) < 6)
+                    okw = 0;
+            if (g_5162 && g_players[ps].tech_b < 3) {
+                close = 0;
+                for (j = 0; j < 54 && !close; j++)
+                    if (j != sp && star_dist(&g_stars[sp], &g_stars[j]) < 4)
+                        close = 1;
+                if (!close)
+                    okw = 0;
+            }
+        } while (!okw);
+        if (g_stars[sp].nplanets > 1) {
+            for (plx = g_stars[sp].first_planet + 1;
+                    plx < g_stars[sp].first_planet + g_stars[sp].nplanets; plx++) {
+                g_planets[plx]._0a = 0;
+                g_planets[plx]._0e = 0;
+                g_planets[plx]._14 = 0;
+            }
+            g_stars[sp].nplanets = 1;
+        }
+        plx = g_stars[sp].first_planet;
+        g_planets[plx].owner = ps;
+        g_planets[plx]._08 = ps;
+        g_planets[plx].klass = 0;
+        r = f_0F96_2A06(8);
+        bonus2 = 10;
+        if (r == 1)
+            bonus2 = 5;
+        else if (r == 8)
+            bonus2 = 15;
+        g_planets[plx]._0a = bonus2 + 80;
+        r = f_0F96_2A06(8);
+        if (r == 1)
+            bonus2 = 5;
+        else if (r == 8)
+            bonus2 = 15;
+        g_planets[plx]._0e = bonus2 + 30;
+        r = f_0F96_2A06(8);
+        if (r == 1)
+            bonus2 = 5;
+        else if (r == 8)
+            bonus2 = 15;
+        g_planets[plx]._14 = bonus2 + 65;
+        if (g_planets[plx]._14 > 75)
+            g_planets[plx]._14 = 75;
+        if (g_options[0] && ps == 1) {
+            g_planets[plx]._0a = 90;
+            g_planets[plx]._0e = 40;
+            g_planets[plx]._14 = 75;
+        }
+        g_planets[plx]._0c = 50;
+        g_planets[plx]._10 = 15;
+        g_planets[plx]._12 = 52;
+        g_planets[plx]._16 = 12;
+        if (g_5162)
+            g_planets[plx]._18 = 6;
+        g_players[ps].home = sp;
+        g_stars[sp].seen[ps] = 1;
+    } while (++ps < 5);
+}
+
+/* 0720:1363 -- gives every star 0 to 3 planets, their classes drawn
+ * by the star's spectral class (at most one class 0 and one class 1) */
+void planets_make()
+{
+    int r2, klass2, had0, s, k2, had1s;
+
+    g_58DA = 1;
+    s = 0;
+    do {
+        g_stars[s].nplanets = (f_0F96_2A06(4) + f_0F96_2A06(4) - 1) / 2;
+        if (g_stars[s].nplanets + g_58DA > 108)
+            g_stars[s].nplanets = 0;
+        had0 = 0;
+        had1s = 0;
+        if (g_stars[s].nplanets > 0)
+            g_stars[s].first_planet = g_58DA;
+        for (k2 = 0; k2 < g_stars[s].nplanets; k2++) {
+            r2 = f_0F96_2A06(100);
+            klass2 = 3;
+            if (r2 <= g_classprob[g_starclass[s]][0])
+                klass2 = 0;
+            else if (r2 <= g_classprob[g_starclass[s]][1])
+                klass2 = 1;
+            else if (r2 <= g_classprob[g_starclass[s]][2])
+                klass2 = 2;
+            if (klass2 == 0) {
+                if (had0)
+                    klass2 = 1;
+                had0 = 1;
+            }
+            if (klass2 == 1) {
+                if (had1s)
+                    klass2 = 2;
+                had1s = 1;
+            }
+            planet_new(klass2, s);
+        }
+    } while (++s < 54);
+}
+
+/* 0720:14C6 -- random map: scatters the 54 stars, away from the
+ * nebula hexes and at least 2 hexes apart */
+void stars_scatter()
+{
+    int u2v, u1w, ss, kp, ok;     /* u1w, u2v unused */
+
+    ss = 0;
+    do {
+        point_set(&g_stars[ss], f_0F96_2A06(34) - 1, f_0F96_2A06(22) - 1);
+        ok = 0;
+again:  /* a while (!ok) would have its first test threaded away */
+        if (!ok) {
+            ok = 1;
+            for (kp = 0; kp < 35; kp++)
+                if (point_eq(&g_stars[ss], g_neb[kp])) {
+                    ok = 0;
+                    g_stars[ss].y++;
+                    if (g_stars[ss].y >= 34)
+                        g_stars[ss].y = 0;
+                }
+            kp = 0;
+next:
+            if (kp >= ss)
+                goto again;
+            if (star_dist(&g_stars[ss], &g_stars[kp]) < 2) {
+                ok = 0;
+                g_stars[ss].y++;
+                if (g_stars[ss].y >= 34) {
+                    g_stars[ss].y = 0;
+                    g_stars[ss].x++;
+                    if (g_stars[ss].x >= 23)
+                        g_stars[ss].x = 0;
+                }
+            }
+            kp++;
+            goto next;
+        }
+    } while (++ss < 54);
+}
+
+/* 0720:15D6 -- Optional Rules dialog callback: ticking option 10 greys
+ * options 7 and 8 */
+int opt_callback(w, flags)
+WINDOW *w;
+int flags;
+{
+    if ((flags & 0x7f) == 10)
+        if (flags & ITEM_TICK) {
+            item_setflags(w, 7, 0x1000);
+            item_setflags(w, 6, 0x1000);
+        } else {
+            item_setflags(w, 7, 0x1100);
+            item_setflags(w, 6, 0x1100);
+        }
+}
+
+/* 0720:1632 -- the Optional Rules dialog */
+void opt_dialog()
+{
+    int k, x2, x1;
+    ITEM *it;
+
+    opt_items();
+    k = win_dialog(g_optwin, opt_callback, 0);
+    if (k == 12) {
+        it = g_optwin->items;
+        g_options[0] = it->flags & ITEM_TICK ? 1 : 0;
+        it = it->next;
+        g_options[1] = it->flags & ITEM_TICK ? 1 : 0;
+        it = it->next;
+        g_options[2] = it->flags & ITEM_TICK ? 1 : 0;
+        it = it->next;
+        g_options[3] = it->flags & ITEM_TICK ? 1 : 0;
+        it = it->next;
+        g_options[4] = it->flags & ITEM_TICK ? 1 : 0;
+        it = it->next;
+        g_options[5] = it->flags & ITEM_TICK ? 1 : 0;
+        it = it->next;
+        g_options[6] = it->flags & ITEM_TICK ? 1 : 0;
+        it = it->next;
+        g_options[7] = it->flags & ITEM_TICK ? 1 : 0;
+        it = it->next;
+        g_options[8] = it->flags & ITEM_TICK ? 1 : 0;
+        it = it->next;
+        g_options[9] = it->flags & ITEM_TICK ? 1 : 0;
+        it = it->next;
+        g_5162 = it->flags & ITEM_TICK ? 1 : 0;
+        it = it->next;
+        g_options[11] = it->flags & ITEM_TICK ? 1 : 0;
+        if (g_5162)
+            costs_opt10();
+        else
+            costs_std();
+    }
+}
+
+/* 0720:17CC -- production costs of the standard game */
+void costs_std()
+{
+    int k;
+
+    g_costs[0] = 10;
+    g_costs[1] = 5;
+    for (k = 0; k < 4; k++) {
+        g_costs[2 + k] = g_t0B28[k];
+        g_costs[14 + k] = g_t0B30[k];
+        g_costs[18 + k] = g_t0B38[k];
+    }
+    g_costs[22] = 4;
+    g_costs[23] = 12;
+    g_costs[24] = 3;
+    g_costs[25] = 14;
+    g_costs[26] = 30;
+    g_costs[27] = 80;
+    g_costs[28] = 120;
+    g_costs[29] = 4;
+    g_costs[30] = 8;
+}
+
+/* 0720:184A -- production costs with option 10 */
+void costs_opt10()
+{
+    int k;
+
+    g_costs[0] = 10;
+    g_costs[1] = 25;
+    for (k = 0; k < 4; k++) {
+        g_costs[2 + k] = g_t0B40[k];
+        g_costs[6 + k] = g_t0B48[k];
+        g_costs[10 + k] = g_t0B50[k];
+        g_costs[14 + k] = g_t0B58[k];
+        g_costs[18 + k] = g_t0B60[k];
+    }
+    g_costs[22] = 4;
+    g_costs[23] = 12;
+    g_costs[24] = 3;
+    g_costs[25] = 40;
+    g_costs[26] = 90;
+    g_costs[27] = 200;
+    g_costs[28] = 500;
+    g_costs[29] = 4;
+    g_costs[30] = 10;
+}
+
+/* 0720:18D8 -- fills the hex grid: nebulae and stars */
+void grid_init()
+{
+    int i0, j;
+
+    for (i0 = 0; i0 < 34; i0++)
+        for (j = 0; j < 23; j++)
+            g_grid[i0][j] = -1;
+    for (i0 = 0; i0 < 35; i0++)
+        g_grid[g_neb[i0][1]][g_neb[i0][0]] = g_nebtype[i0] + 54;
+    for (i0 = 0; i0 < 54; i0++)
+        g_grid[g_stars[i0].y][g_stars[i0].x] = i0;
+}
+
+/* 0720:197C */
+void ng_nothing()
+{
+}
+
+/* 0720:198A -- builds the Production Costs window; with buttons, adds
+ * Done and Cancel and returns their row */
+int costs_window(buttons)
+int buttons;
+{
+    int hi2, h;
+    register int row;
+    int ws, lo0;
+
+    if (g_5162)
+        h = 22;
+    else
+        h = 18;
+    if (!buttons)
+        h -= 2;
+    ws = 30;
+    g_2D74 = win_create(&g_costwin_s, 0, 0, 0, 0, ws, h, ws, h, 0x1f, 0x1f, 1,
+        "Production Costs", 0, -1);
+    win_select(g_2D74);
+    row = 0;
+    lo0 = 5;
+    hi2 = 50;
+first:  /* a join point here: the original reloads lo0 and hi2 instead of
+         * using the constants just stored, as it does for Mk 2 PDBs */
+    item_add(g_2D74, 24, row++, "Industry", 0x4100, g_costs[0], lo0, hi2);
+    item_add(g_2D74, 24, row++, "Social Env", 0x4100, g_costs[29], 3, 10);
+    item_add(g_2D74, 24, row++, "Planet Env", 0x4100, g_costs[30], 6, 25);
+    if (!g_5162)
+        item_add(g_2D74, 24, row++, "Scouts", 0x4100, g_costs[24], 2, 10);
+    if (g_5162) {
+        lo0 = 15;
+        hi2 = 40;
+    } else {
+        lo0 = 2;
+        hi2 = 15;
+    }
+    item_add(g_2D74, 24, row++, "Transports", 0x4100, g_costs[1], lo0, hi2);
+    if (g_5162) {
+        lo0 = 20;
+        hi2 = 70;
+    } else {
+        lo0 = 10;
+        hi2 = 20;
+    }
+    item_add(g_2D74, 24, row++, "Mark 1s", 0x4100, g_costs[25], lo0, hi2);
+    if (g_5162) {
+        lo0 = 50;
+        hi2 = 140;
+    } else {
+        lo0 = 10;
+        hi2 = 50;
+    }
+    item_add(g_2D74, 24, row++, "Mark 2s", 0x4100, g_costs[26], lo0, hi2);
+    if (g_5162) {
+        lo0 = 120;
+        hi2 = 350;
+    } else {
+        lo0 = 30;
+        hi2 = 100;
+    }
+    item_add(g_2D74, 24, row++, "Mark 3s", 0x4100, g_costs[27], lo0, hi2);
+    if (g_5162) {
+        lo0 = 300;
+        hi2 = 900;
+    } else {
+        lo0 = 50;
+        hi2 = 200;
+    }
+    item_add(g_2D74, 24, row++, "Mark 4s", 0x4100, g_costs[28], lo0, hi2);
+    if (g_5162) {
+        lo0 = 30;
+        hi2 = 120;
+    } else {
+        lo0 = 1;
+        hi2 = 10;
+    }
+    item_add(g_2D74, 24, row++, "Mk 1 PDBs", 0x4100, g_costs[18], lo0, hi2);
+    if (!g_5162) {
+        lo0 = 4;
+        hi2 = 16;
+        item_add(g_2D74, 24, row++, "Mk 2 PDBs", 0x4100, g_costs[19], lo0, hi2);
+        lo0 = 10;
+        hi2 = 20;
+        item_add(g_2D74, 24, row++, "Mk 3 PDBs", 0x4100, g_costs[20], lo0, hi2);
+    }
+    if (g_5162)
+        item_add(g_2D74, 24, row++, "Army", 0x4100, g_costs[23], 8, 20);
+    item_add(g_2D74, 24, row++, "Mk 2 Tech", 0x4100, g_costs[3] / 100, 1, 97);
+    item_add(g_2D74, 24, row++, "Mk 3 Tech", 0x4100, g_costs[4] / 100, 2, 98);
+    item_add(g_2D74, 24, row++, "Mk 4 Tech", 0x4100, g_costs[5] / 100, 3, 99);
+    if (g_5162) {
+        item_add(g_2D74, 24, row++, "Nav 2 Tech", 0x4100, g_costs[7] / 100, 1, 97);
+        item_add(g_2D74, 24, row++, "Nav 3 Tech", 0x4100, g_costs[8] / 100, 2, 98);
+        item_add(g_2D74, 24, row++, "Nav 4 Tech", 0x4100, g_costs[9] / 100, 3, 99);
+        item_add(g_2D74, 24, row++, "Ind 2 Tech", 0x4100, g_costs[11] / 100, 1, 97);
+        item_add(g_2D74, 24, row++, "Ind 3 Tech", 0x4100, g_costs[12] / 100, 2, 98);
+        item_add(g_2D74, 24, row++, "Ind 4 Tech", 0x4100, g_costs[13] / 100, 3, 99);
+    }
+    item_add(g_2D74, 24, row++, "Initial RPs", 0x4100, g_2AB4 / 100, 2, 30);
+    if (buttons) {
+        item_add(g_2D74, 1, ++row, "Done", 0x2100);
+        item_add(g_2D74, 6, row, "Cancel", 0x2100);
+        return row;
+    }
+}
+
+/* 0720:1EBA -- the Production Costs dialog */
+void costs_edit()
+{
+    register int row, res0;
+
+    if (!g_2D74_open)
+        row = costs_window(1);
+    res0 = win_dialog(g_2D74, ng_nothing, 0);
+    if (row - 1 == res0)
+        costs_read();
+    win_free(g_2D74);
+}
+
+/* 0720:1F13 -- reads the Production Costs window back into g_costs */
+void costs_read()
+{
+    register ITEM *it;
+    register int p;
+
+    it = g_2D74->items;
+    g_costs[0] = it->value;
+    it = it->next;
+    g_costs[29] = it->value;
+    it = it->next;
+    g_costs[30] = it->value;
+    it = it->next;
+    if (!g_5162) {
+        g_costs[24] = it->value;
+        it = it->next;
+    }
+    g_costs[1] = it->value;
+    it = it->next;
+    g_costs[25] = it->value;
+    it = it->next;
+    g_costs[26] = it->value;
+    it = it->next;
+    g_costs[27] = it->value;
+    it = it->next;
+    g_costs[28] = it->value;
+    it = it->next;
+    g_costs[18] = it->value;
+    it = it->next;
+    if (g_5162) {
+        g_costs[19] = g_costs[18];
+        g_costs[20] = g_costs[18];
+        g_costs[21] = g_costs[18];
+    } else {
+        g_costs[19] = it->value;
+        it = it->next;
+        g_costs[20] = it->value;
+        it = it->next;
+        g_costs[21] = g_costs[20];
+    }
+    if (g_5162) {
+        g_costs[23] = it->value;
+        it = it->next;
+    }
+    g_costs[3] = 100 * it->value;
+    it = it->next;
+    g_costs[4] = 100 * it->value;
+    it = it->next;
+    g_costs[5] = 100 * it->value;
+    it = it->next;
+    if (g_5162) {
+        g_costs[7] = 100 * it->value;
+        it = it->next;
+        g_costs[8] = 100 * it->value;
+        it = it->next;
+        g_costs[9] = 100 * it->value;
+        it = it->next;
+        g_costs[11] = 100 * it->value;
+        it = it->next;
+        g_costs[12] = 100 * it->value;
+        it = it->next;
+        g_costs[13] = 100 * it->value;
+        it = it->next;
+    }
+    if (!g_61DA)
+        for (p = 1; p < 5; p++)
+            g_players[p]._02 = 100 * it->value;
+}
+
+/* 0720:2058 -- builds the Movement Points window; with buttons, adds
+ * Done and Cancel and returns their row */
+int moves_window(buttons)
+int buttons;
+{
+    int hi2, h;
+    register int row;
+    int ws, lo0;
+
+    h = 8;
+    if (g_5162)
+        h--;
+    if (!buttons)
+        h -= 2;
+    ws = 30;
+    g_2D94 = win_create(&g_movewin_s, 0, 0, 0, 0, ws, h, ws, h, 0x1f, 0x1f, 1,
+        "Movement Points", 0, -1);
+    win_select(g_2D94);
+    row = 0;
+    lo0 = 1;
+    hi2 = 30;
+    if (!g_5162)
+        item_add(g_2D94, 24, row++, "Scouts", 0x4100, g_speed[0], lo0, hi2);
+    item_add(g_2D94, 24, row++, "Transports", 0x4100, g_speed[1], lo0, hi2);
+    item_add(g_2D94, 24, row++, "Mark 1s", 0x4100, g_speed[2], lo0, hi2);
+    item_add(g_2D94, 24, row++, "Mark 2s", 0x4100, g_speed[3], lo0, hi2);
+    item_add(g_2D94, 24, row++, "Mark 3s", 0x4100, g_speed[4], lo0, hi2);
+    item_add(g_2D94, 24, row++, "Mark 4s", 0x4100, g_speed[5], lo0, hi2);
+    if (buttons) {
+        item_add(g_2D94, 1, ++row, "Done", 0x2100);
+        item_add(g_2D94, 6, row, "Cancel", 0x2100);
+        return row;
+    }
+}
+
+/* 0720:21EB -- the Movement Points dialog */
+void moves_edit()
+{
+    register ITEM *it;
+    register int row;
+    int res0;
+
+    if (!g_2D94_open)
+        row = moves_window(1);
+    res0 = win_dialog(g_2D94, ng_nothing, 0);
+    if (res0 == row - 1) {
+        it = g_2D94->items;
+        if (!g_5162) {
+            g_speed[0] = it->value;
+            it = it->next;
+        }
+        g_speed[1] = it->value;
+        it = it->next;
+        g_speed[2] = it->value;
+        it = it->next;
+        g_speed[3] = it->value;
+        it = it->next;
+        g_speed[4] = it->value;
+        it = it->next;
+        g_speed[5] = it->value;
+    }
+    win_free(g_2D94);
+}
+
+/* 0720:2282 -- Player Select: picks a human player whose victory
+ * multipliers to edit */
+void vp_select()
+{
+    int h0, w, i;
+
+    w = 0;
+    for (i = 1; i < 5; i++)
+        if (str_len(g_names[i]) + 4 > w)
+            w = str_len(g_names[i]) + 4;
+    h0 = 4;
+    g_5B04 = win_create(&g_selwin_s, 10, 10, 0, 0, w, h0, w, h0, 0x1f, 0x1f, 1,
+        "Player Select", 0, -1);
+    g_58C2 = 1;
+    win_select(g_5B04);
+    for (i = 1; i < 5; i++)
+        item_add(g_5B04, 1, i - 1, g_names[i],
+            g_players[i].tech_b == 3 ? 0x2100 : 0x2000);
+    i = win_dialog(g_5B04, ng_nothing, 0) + 1;
+    win_close(g_5B04);
+    if (i > 0)
+        vp_edit(i);
+}
+
+/* 0720:23A2 -- dialog callback: Done is enabled only while the four
+ * multipliers add up to 8 */
+void vp_callback(w)
+WINDOW *w;
+{
+    int sum0;
+    ITEM *it;
+
+    it = w->items;
+    sum0 = it->value;
+    it = it->next;
+    sum0 += it->value;
+    it = it->next;
+    sum0 += it->value;
+    it = it->next;
+    sum0 += it->value;
+    item_setflags(g_3292, 4, sum0 == 8 ? 0x2100 : 0x2000);
+}
+
+/* 0720:2408 -- Victory Point Multipliers of player p */
+void vp_edit(p)
+int p;
+{
+    int resw, hiw, h0, w, los;
+    ITEM *it;
+
+    if (!g_328E) {
+        h0 = 8;
+        w = 40;
+        g_3292 = win_create(&g_vpmwin_s, 0, 0, 0, 0, w, h0, w, h0, 0x1f, 0x1f, 1,
+            "Victory Point Multipliers", 0, -1);
+        win_select(g_3292);
+        gotoxy((w - str_len(g_names[p])) / 2, 0);
+        win_puts(g_names[p]);
+        los = 1;
+        hiw = 4;
+        item_add(g_3292, 30, 2, "Colony Development", 0x4100,
+            g_players[p].w_dev, los, hiw);
+        item_add(g_3292, 30, 3, "Starship Battles", 0x4100,
+            g_players[p].w_bat, los, hiw);
+        item_add(g_3292, 30, 4, "Planetary Conquest", 0x4100,
+            g_players[p].w_con, los, hiw);
+        item_add(g_3292, 30, 5, "Colony Destruction", 0x4100,
+            g_players[p].w_des, los, hiw);
+        item_add(g_3292, 1, 7, "Done", 0x2100);
+        item_add(g_3292, 6, 7, "Cancel", 0x2100);
+        vp_callback(g_3292, 0);
+    }
+    resw = win_dialog(g_3292, vp_callback, 0);
+    if (resw == 4) {
+        it = g_3292->items;
+        g_players[p].w_dev = it->value;
+        it = it->next;
+        g_players[p].w_bat = it->value;
+        it = it->next;
+        g_players[p].w_con = it->value;
+        it = it->next;
+        g_players[p].w_des = it->value;
+    }
+}
+
+/* 0720:26AB -- the alternative to homes_place: each player's home is a
+ * random star at least 6 from the homes before it; its planets are
+ * cleared and a fleet of 4 scouts, 40 transports and 2 Mark 1s set up */
+void homes_random()
+{
+    int k, qs, s, pp, oks, nf;
+
+    for (pp = 1; pp < 5; pp++) {
+        oks = 0;
+        while (!oks) {
+            oks = 1;
+            s = f_0F96_2A06(54) - 1;
+            for (qs = 1; qs < pp; qs++)
+                if (star_dist(&g_stars[s], &g_stars[g_players[qs].home]) < 6)
+                    oks = 0;
+        }
+        if (g_stars[s].nplanets > 0) {
+            for (k = g_stars[s].first_planet;
+                 k < g_stars[s].first_planet + g_stars[s].nplanets; k++) {
+                g_planets[k]._0a = 0;
+                g_planets[k]._0e = 0;
+                g_planets[k]._14 = 0;
+            }
+            g_stars[s].nplanets = 0;
+        }
+        g_players[pp].home = s;
+        g_stars[s].seen[pp] = 1;
+        nf = fleet_new(s, pp, 4, 40, 2, 0, 0, 0);
+        g_starfleet[s][pp] = nf;
+        if (g_players[pp]._02 == 200)
+            g_players[pp]._02 = 400;
+    }
+}
+
+/* 0720:27FB -- switches to the set-up screen's display mode and shows its
+ * picture (g_pcx by card); a missing picture falls back to the title */
+void pcx_show()
+{
+    int r, n, j0;
+
+    g_card_saved = g_card;
+    g_card = g_pcx_mode[g_card_saved];
+    g_5102 = g_scr_cols;
+    if (g_card == 1) {
+        g_295C = g_2AAC;
+        g_2AAC = 0;
+        g_scr_cols = 40;
+    }
+    colors_init();
+    g_flags_0F5C |= 1;
+    scr_init();
+    f_0F96_2AE2(g_card);
+    r = 0;
+    if ((!(g_flags_0F5C & 2) || g_card != 1)
+        && (r = f_0F96_2B45(g_card, g_pcx[g_card_saved])) == -1)
+        title_wait();
+    else {
+        if (r == -2)
+            title_wait();
+        g_flags_0F5C--;
+        n = g_mapwin->cols * g_mapwin->rows * 2;
+        for (j0 = 0; j0 < n; ) {
+            g_mapwin->buf[j0++] = ' ';
+            g_mapwin->buf[j0++] = 7;
+        }
+    }
+    if (g_card == 1) {
+        if (!(g_flags_0F5C & 1) && g_card_saved == 3) {
+            g_card = g_card_saved;
+            scr_init();
+            colors_init();
+        }
+        f_0F96_2AE2(g_card);
+    }
+    f_0F96_226D();
+    g_flags_0F5C |= 2;
+}
+
+/* 0720:291D -- back to the display mode in use before pcx_show */
+void pcx_done()
+{
+    g_card = g_card_saved;
+    if (g_card == 1 || g_card == 3)
+        g_2AAC = g_295C;
+    g_flags_0F5C &= ~1;
+    f_0F96_2AE2(g_card);
+    scr_init();
+    g_scr_cols = g_5102;
+    colors_init();
+    scr_23C2(0);
+    f_0F96_3081();
+    f_0F96_253A();
+}

@@ -536,15 +536,15 @@ void config_load();     /* 1BFD:0B0E */
 void f_0F96_29F4();     /* 0F96:29F4 (drive letter?) */
 void f_0000_14E1();     /* 0000:14E1 */
 void f_0000_1512();     /* 0000:1512 */
-void f_0720_0C77();     /* 0720:0C77 */
-void f_0720_198A();     /* 0720:198A */
-void f_0720_2058();     /* 0720:2058 */
-void f_0720_18D8();     /* 0720:18D8 */
+void opt_items();       /* 0720:0C77 */
+int  costs_window();    /* 0720:198A (buttons) */
+int  moves_window();    /* 0720:2058 (buttons) */
+void grid_init();       /* 0720:18D8 */
 void colors_init();     /* 09B7:0007 */
 void game_setup();      /* 09B7:00F4 */
 void view_init();       /* 09B7:07F9 */
 void speeds_init();     /* 09B7:0925 */
-void f_0720_17CC();     /* 0720:17CC */
+void costs_std();       /* 0720:17CC */
 void f_0F96_2A1C();     /* 0F96:2A1C */
 void f_0F96_3095();     /* 0F96:3095 */
 void f_0F96_2524();     /* 0F96:2524 */
@@ -677,3 +677,31 @@ void ai_retreat();      /* 0A4C:2AF2 (side) */
 void ai_scouts_out();   /* 0A4C:2CC2 (side) */
 int  ai_refuge();     /* 0A4C:53FF (star, player) */
 void ai_escort();     /* 0A4C:52B0 (fleet, newfleet) */
+
+/* ---- segment 0720: new game (src/newgame.c) ---- */
+void ai_init();         /* 0A4C:511B */
+int  f_0F96_2B45();     /* 0F96:2B45 (card, name) shows a PCX picture: -1/-2 on failure */
+void f_0F96_3081();     /* 0F96:3081 */
+void f_0000_01ED();     /* 0000:01ED (WINDOW *menu) pull-down menu */
+int  str_len();         /* 0F96:03A4 */
+void item_setflags();   /* 0F96:0782 (win, index, flags) */
+void game_new();        /* 0720:0001 */
+void setup_screen();    /* 0720:0211 */
+void player_items();    /* 0720:0E2D */
+void planet_new();      /* 0720:0F4E (klass, star) */
+void homes_place();     /* 0720:109B */
+void planets_make();    /* 0720:1363 */
+void stars_scatter();   /* 0720:14C6 */
+int  opt_callback();    /* 0720:15D6 (win, flags) */
+void opt_dialog();      /* 0720:1632 */
+void costs_opt10();     /* 0720:184A */
+void ng_nothing();      /* 0720:197C */
+void costs_edit();      /* 0720:1EBA */
+void costs_read();      /* 0720:1F13 */
+void moves_edit();      /* 0720:21EB */
+void vp_select();       /* 0720:2282 */
+void vp_callback();     /* 0720:23A2 (win) */
+void vp_edit();         /* 0720:2408 (player) */
+void homes_random();    /* 0720:26AB */
+void pcx_show();        /* 0720:27FB */
+void pcx_done();        /* 0720:291D */

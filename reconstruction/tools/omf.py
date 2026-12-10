@@ -92,6 +92,19 @@ def parse_module(d, p):
                 q += 1 + n
                 _, q = _idx(body, q)
                 m.externs.append(name)
+        elif typ == 0xB0:                                 # COMDEF (tentative
+            q = 0                                         # definitions): these
+            while q < len(body):                          # count as externals
+                n = body[q]
+                name = body[q + 1:q + 1 + n].decode('latin1')
+                q += 1 + n
+                _, q = _idx(body, q)
+                kind = body[q]
+                q += 1
+                for _ in range(2 if kind == 0x61 else 1):  # FAR: count, size
+                    b = body[q]
+                    q += 1 + {0x81: 2, 0x84: 3, 0x88: 4}.get(b, 0)
+                m.externs.append(name)
         elif typ in (0x90, 0x91):                         # PUBDEF
             gi, q = _idx(body, 0)
             si, q = _idx(body, q)

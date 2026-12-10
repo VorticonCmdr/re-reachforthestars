@@ -157,14 +157,14 @@ void game_restore()
                     win_close(g_fleetwin);
                     fleet_init();
                 }
-                f_0720_0C77();
+                opt_items();
                 win_drawitems(g_optwin);
                 win_close(g_2D74);
-                f_0720_198A(0);
+                costs_window(0);
                 win_drawitems(g_2D74);
                 win_unlink(g_2D74);
                 win_close(g_2D94);
-                f_0720_2058(0);
+                moves_window(0);
                 win_drawitems(g_2D94);
                 win_unlink(g_2D94);
             }
@@ -226,7 +226,7 @@ void game_load()
                 close(fd0);
                 if (ver < 8)
                     g_1662 = 0;
-                f_0720_18D8();
+                grid_init();
                 fleets_reindex();
                 g_2AB6 = 1;
                 g_61DA = 1;
