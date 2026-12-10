@@ -32,6 +32,11 @@ export default defineConfig({
   server: { open: '/viewer.html' },
   preview: { open: '/viewer.html' },
   build: {
-    rollupOptions: { input: { viewer: path.resolve(import.meta.dirname, 'viewer.html') } },
+    rollupOptions: {
+      input: {
+        viewer: path.resolve(import.meta.dirname, 'viewer.html'),
+        play: path.resolve(import.meta.dirname, 'port/play.html'),
+      },
+    },
   },
 });

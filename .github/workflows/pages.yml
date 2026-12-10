@@ -1,4 +1,4 @@
-name: Deploy viewer to GitHub Pages
+name: Deploy viewer and port to GitHub Pages
 
 on:
   push:
