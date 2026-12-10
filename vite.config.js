@@ -27,6 +27,7 @@ function serveGameFolder() {
 }
 
 export default defineConfig({
+  base: './', // relative asset paths, so the build also works under a GitHub Pages subpath
   plugins: [serveGameFolder()],
   server: { open: '/viewer.html' },
   preview: { open: '/viewer.html' },
