@@ -12,7 +12,7 @@ typedef struct sit {
     int weak;                   /* +00 own planets with little industry */
     int growing;                /* +02 own planets that can still grow */
     int grown;                  /* +04 own planets fully built */
-    int enemy;                  /* +06 enemy planets in sight */
+    int conquered;                  /* +06 planets taken from other players */
     int atk_pl;                 /* +08 best planet to attack */
     int atk_v;                  /* +0A its score */
     int atk_def;                /* +0C its defence strength */
@@ -26,7 +26,7 @@ typedef struct sit {
 typedef struct want {
     int industry;               /* -20 */
     int colonists;              /* -1E */
-    int ships;                  /* -1C transports (option 10) or scouts */
+    int explorers;                  /* -1C transports (option 10) or scouts */
     int pdb;                    /* -1A */
     int army;                   /* -18 */
     int warships;               /* -16 warships to add, best type first */
@@ -57,7 +57,7 @@ int p;
                     s_c = 0;
                     do {
                         score = 0;
-                        if (g_stars[s_c]._1c == 0 && g_fleets[fl].star != s_c && !g_stars[s_c].seen[p]) {
+                        if (g_stars[s_c].nova == 0 && g_fleets[fl].star != s_c && !g_stars[s_c].seen[p]) {
                             idle_hook();
                             score = 30 - star_dist(&g_fleets[fl].x, &g_stars[s_c]);
                             if (g_starclass[s_c] == 2)
@@ -116,7 +116,7 @@ int p;
     } while (++i < 4);
     s = 0;
     do {
-        if (!g_stars[s].seen[p] && g_stars[s]._1c < 2) {
+        if (!g_stars[s].seen[p] && g_stars[s].nova < 2) {
             idle_hook();
             if (in_range(s, p)) {
                 v = rnd(3);
@@ -185,7 +185,7 @@ int p;
             else
                 g_ai[p].ships += g_fleets[i].ships[0];
     } while (++i < 108);
-    if (g_stars[g_ai[p].target]._1c) {
+    if (g_stars[g_ai[p].target].nova) {
         g_ai[p].wait = 0;
         g_ai[p].wait2 = 0;
         g_ai[p].mode = 0;
@@ -202,7 +202,7 @@ int p;
                     sums += g_fleets[i].ships[2] * 4 + g_fleets[i].ships[3] * 6
                         + g_fleets[i].ships[4] * 10 + g_fleets[i].ships[5] * 20;
             } while (++jx < 5);
-            if (sums > 12 || g_stars[g_ai[p].base]._1c)
+            if (sums > 12 || g_stars[g_ai[p].base].nova)
                 ai_pick_base(p);
         }
     } else if (g_ai[p].wait2 > 0) {
@@ -213,11 +213,11 @@ int p;
             g_early_attacker = 0;
         ai_assess(&sit, p);
         if (sit.col_v < 2 && g_turn < 10)
-            g_ai[p]._16 = 2;
+            g_ai[p].tech_focus = 2;
         if (sit.weak + sit.growing / 2 >= sit.grown && !g_options[0])
-            g_ai[p]._18 = 1;
+            g_ai[p].thrift = 1;
         else
-            g_ai[p]._18 = 0;
+            g_ai[p].thrift = 0;
         if (sit.col_v > 1) {
             if (g_turn < 10) {
                 if (g_tf_setup && sit.grown < 1)
@@ -233,21 +233,21 @@ int p;
                 sit.col_v += rnd(5) + 5;
             else if (sit.weak + sit.growing >= sit.grown)
                 sit.col_v -= rnd(5) + sit.weak + sit.growing;
-            if (g_advanced && g_players[p]._02 < 100)
+            if (g_advanced && g_players[p].rps < 100)
                 sit.col_v -= 5;
         } else if (g_advanced)
-            g_ai[p]._16 = 2;
+            g_ai[p].tech_focus = 2;
         if (sit.atk_v > 1) {
             if (g_turn > 20)
                 sit.atk_v += 5;
             if (sit.weak + sit.growing >= sit.grown)
                 sit.atk_v -= rnd(5) + 2;
-            if (sit.weak + sit.growing + sit.grown <= sit.enemy) {
+            if (sit.weak + sit.growing + sit.grown <= sit.conquered) {
                 sit.atk_v -= rnd(5);
                 if (g_advanced)
                     sit.atk_v -= 5;
             }
-            if (g_players[p]._02 > 5000)
+            if (g_players[p].rps > 5000)
                 sit.atk_v += 15;
         }
         if ((g_turn > 9 || !g_early_attacker) && rnd(30) <= sit.atk_v) {
@@ -255,7 +255,7 @@ int p;
             g_ai[p].wait2 = 0;
             g_ai[p].mode = 2;
             g_ai[p].target = g_planets[sit.atk_pl].star;
-            g_ai[p]._02 = sit.atk_def;
+            g_ai[p].atk_need = sit.atk_def;
             ai_pick_base(p);
             if (g_turn < 10)
                 g_early_attacker = p;
@@ -272,14 +272,14 @@ int p;
     }
     if (rnd(10) < sit.home_v) {
         if (g_planets[sit.home_pl].star < 0 || g_planets[sit.home_pl].star >= 54)
-            g_ai[p]._08 = g_players[p].home;
+            g_ai[p].homebase = g_players[p].home;
         else
-            g_ai[p]._08 = g_planets[sit.home_pl].star;
-    } else if (player_at(&as, &bs, p, g_ai[p]._08), !as) {
+            g_ai[p].homebase = g_planets[sit.home_pl].star;
+    } else if (player_at(&as, &bs, p, g_ai[p].homebase), !as) {
         if (g_planets[sit.home_pl].star < 0 || g_planets[sit.home_pl].star >= 54)
-            g_ai[p]._08 = g_players[p].home;
+            g_ai[p].homebase = g_players[p].home;
         else
-            g_ai[p]._08 = g_planets[sit.home_pl].star;
+            g_ai[p].homebase = g_planets[sit.home_pl].star;
     }
     g_ai[p].lv_ship = g_players[p].tech_ship;
     if (g_turn > 80)
@@ -307,7 +307,7 @@ int p;
         } else if (g_ai[p].lv_i < 1)
             g_ai[p].lv_i = 1;
         if (rnd(3) > 2)
-            switch (g_ai[p]._16) {
+            switch (g_ai[p].tech_focus) {
             case 1:
                 g_ai[p].lv_ship = 3;
                 g_ai[p].lv_r--;
@@ -340,7 +340,7 @@ int p;
     i = 0;
     do {
         if (g_planets[i].owner == p) {
-            vs = g_planets[i]._0e / 10 + rnd(3);
+            vs = g_planets[i].ind_max / 10 + rnd(3);
             if (g_advanced)
                 vs += (3 - g_planets[i].klass) * 2;
             j2 = 1;
@@ -353,20 +353,20 @@ int p;
                         vs += rnd(10) + 5;
                 }
             } while (++j2 < 5);
-            if (g_planets[i]._08 != p) {
+            if (g_planets[i].orig_owner != p) {
                 if (g_advanced) {
-                    if (g_planets[i]._18 * 2 < g_planets[i].pop_cur)
-                        vs += g_planets[i]._18 + rnd(5) + 10;
-                } else if (g_planets[i]._16 * 2 < g_planets[i].pop_cur)
-                    vs += g_planets[i]._16 + rnd(5) + 10;
+                    if (g_planets[i].armies * 2 < g_planets[i].pop_cur)
+                        vs += g_planets[i].armies + rnd(5) + 10;
+                } else if (g_planets[i].pdbs * 2 < g_planets[i].pop_cur)
+                    vs += g_planets[i].pdbs + rnd(5) + 10;
                 if (g_planets[i].star == g_ai[p].target)
                     vs += rnd(5) + 2;
-            } else if ((g_planets[i]._10 < 10 || g_planets[i]._12 < 40)
+            } else if ((g_planets[i].industry < 10 || g_planets[i].soc_env < 40)
                     && g_planets[i].pop_cur > 5 && g_planets[i].pop_cur < 20)
-                vs += g_planets[i]._0e / 2 + rnd(5);
-            if (g_stars[g_planets[i].star]._1c)
+                vs += g_planets[i].ind_max / 2 + rnd(5);
+            if (g_stars[g_planets[i].star].nova)
                 vs = 0;
-            if (g_planets[i].star == g_ai[p]._08)
+            if (g_planets[i].star == g_ai[p].homebase)
                 last = last;    /* sic: the store is dropped, the load kept */
             last = vs;
             if (sit->home_v < last) {
@@ -398,7 +398,7 @@ int p;
     sit->weak = 0;
     sit->growing = 0;
     sit->grown = 0;
-    sit->enemy = 0;
+    sit->conquered = 0;
     sit->atk_v = 0;
     sit->atk_def = 0;
     sit->col_v = 0;
@@ -407,7 +407,7 @@ int p;
     i = 0;
     do {
         if (g_planets[i].owner == p) {
-            vv = g_planets[i]._0e / 10 + rnd(3);
+            vv = g_planets[i].ind_max / 10 + rnd(3);
             if (g_advanced)
                 vv += (3 - g_planets[i].klass) * 2;
             jx = 1;
@@ -420,26 +420,26 @@ int p;
                         vv += rnd(10) + 5;
                 }
             } while (++jx < 5);
-            if (g_planets[i]._08 != p) {
-                sit->enemy++;
-                if (g_planets[i]._16 * 2 < g_planets[i].pop_cur)
-                    vv += g_planets[i]._16 + rnd(5) + 10;
+            if (g_planets[i].orig_owner != p) {
+                sit->conquered++;
+                if (g_planets[i].pdbs * 2 < g_planets[i].pop_cur)
+                    vv += g_planets[i].pdbs + rnd(5) + 10;
                 if (g_planets[i].star == g_ai[p].target)
                     vv += rnd(5) + 2;
-            } else if (g_planets[i]._10 < 10 || g_planets[i]._12 < 40) {
+            } else if (g_planets[i].industry < 10 || g_planets[i].soc_env < 40) {
                 sit->weak++;
                 if (g_planets[i].pop_cur > 5 && g_planets[i].pop_cur < 20)
-                    vv += g_planets[i]._0e / 2 + rnd(5);
-            } else if (g_planets[i]._0e - g_planets[i]._10 > 5 && g_planets[i]._10 < 50)
+                    vv += g_planets[i].ind_max / 2 + rnd(5);
+            } else if (g_planets[i].ind_max - g_planets[i].industry > 5 && g_planets[i].industry < 50)
                 sit->growing++;
             else
                 sit->grown++;
-            if (g_stars[g_planets[i].star]._1c) {
+            if (g_stars[g_planets[i].star].nova) {
                 vv = 0;
-                if (g_ai[p]._08 == g_planets[i].star)
+                if (g_ai[p].homebase == g_planets[i].star)
                     last = 0;
             }
-            if (g_planets[i].star == g_ai[p]._08)
+            if (g_planets[i].star == g_ai[p].homebase)
                 last = last;    /* sic */
             last = vv;
             if (sit->home_v < last) {
@@ -450,26 +450,26 @@ int p;
             if (g_advanced && !in_range(g_planets[i].star, p))
                 continue;
             if (g_planets[i].owner > 0) {
-                ux = g_ai[p]._0a[g_planets[i].owner];
+                ux = g_ai[p].grudge[g_planets[i].owner];
                 if (ux > 10 && !g_options[0])
                     ux = 10;
                 else if (ux > 8 && g_options[0])
                     ux = 8;
-                vv = (g_planets[i]._10 - g_planets[i]._16) / 10 + rnd(5) + ux;
+                vv = (g_planets[i].industry - g_planets[i].pdbs) / 10 + rnd(5) + ux;
                 if (g_advanced)
                     vv += (3 - g_planets[i].klass) * 2;
-                if (g_planets[i]._08 == p) {
+                if (g_planets[i].orig_owner == p) {
                     vv += ux + 2;
-                    if (g_players[g_planets[i].owner].tech_b == 3)
+                    if (g_players[g_planets[i].owner].level == 3)
                         vv += 2;
-                } else if (g_players[g_planets[i]._08].tech_b != 3
-                        && g_players[g_planets[i].owner].tech_b == 3)
+                } else if (g_players[g_planets[i].orig_owner].level != 3
+                        && g_players[g_planets[i].owner].level == 3)
                     vv += 4;
-                else if (g_players[g_planets[i]._08].tech_b == 3
-                        && g_players[g_planets[i].owner].tech_b != 3
-                        && g_players[p].tech_b == 2)
+                else if (g_players[g_planets[i].orig_owner].level == 3
+                        && g_players[g_planets[i].owner].level != 3
+                        && g_players[p].level == 2)
                     vv = 0;
-                else if (g_players[g_planets[i].owner].tech_b == 3 && !g_options[0])
+                else if (g_players[g_planets[i].owner].level == 3 && !g_options[0])
                     vv += 4;
                 player_at(&bs, &as, p, g_planets[i].star);
                 if (as)
@@ -480,7 +480,7 @@ int p;
                             && !g_options[0])
                         vv -= 10;
                 } while (++jx < 5);
-                if (g_stars[g_planets[i].star]._1c)
+                if (g_stars[g_planets[i].star].nova)
                     vv = 0;
                 if (sit->atk_v < vv) {
                     if (g_advanced && !in_range(g_planets[i].star, p))
@@ -488,40 +488,40 @@ int p;
                     sit->atk_v = vv;
                     sit->atk_pl = i;
                     if (g_players[g_planets[i].owner].tech_ship == 0)
-                        sit->atk_def = g_planets[i]._16 * 4;
+                        sit->atk_def = g_planets[i].pdbs * 4;
                     else if (g_players[g_planets[i].owner].tech_ship == 1)
-                        sit->atk_def = g_planets[i]._16 * 6;
+                        sit->atk_def = g_planets[i].pdbs * 6;
                     else
-                        sit->atk_def = g_planets[i]._16 * 10;
+                        sit->atk_def = g_planets[i].pdbs * 10;
                 }
             } else {
                 if (g_advanced) {
-                    vv = g_planets[i]._0e / 20 + g_planets[i]._14 / 20 + rnd(5);
-                    if (g_planets[i]._14 < 20)
+                    vv = g_planets[i].ind_max / 20 + g_planets[i].planet_env / 20 + rnd(5);
+                    if (g_planets[i].planet_env < 20)
                         vv -= 5;
                     if (g_advanced)
                         vv += (3 - g_planets[i].klass) * 2;
-                    if (g_planets[i]._0a > 50)
+                    if (g_planets[i].pop_max > 50)
                         vv += 3;
-                    else if (g_planets[i]._0a > 10)
+                    else if (g_planets[i].pop_max > 10)
                         vv += 6;
                     else
                         vv--;
-                    if (g_planets[i]._14 < 35)
+                    if (g_planets[i].planet_env < 35)
                         vv -= 6;
                 } else {
-                    vv = g_planets[i]._0e / 10 + g_planets[i]._0a / 16 + g_planets[i]._14 / 20 + rnd(5);
-                    if (g_planets[i]._14 < 30)
+                    vv = g_planets[i].ind_max / 10 + g_planets[i].pop_max / 16 + g_planets[i].planet_env / 20 + rnd(5);
+                    if (g_planets[i].planet_env < 30)
                         vv -= 5;
                 }
                 player_at(&bs, &as, p, g_planets[i].star);
                 if (as)
                     vv += 2;
-                if (g_turn < 40 && g_planets[i]._0e < 35 && g_players[p].tech_b > 0)
+                if (g_turn < 40 && g_planets[i].ind_max < 35 && g_players[p].level > 0)
                     vv = 0;
                 if (g_planets[i].star == g_ai[p].target)
                     vv -= 5;
-                if (g_stars[g_planets[i].star]._1c)
+                if (g_stars[g_planets[i].star].nova)
                     vv = 0;
                 jx = 1;
                 do {
@@ -555,9 +555,9 @@ int p;
 void ai_hit(pp, ow, pl)
 int pp, ow, pl;
 {
-    g_ai[ow]._0a[pp] += g_planets[pl]._10 / 10 + g_planets[pl]._0e / 25;
-    if (g_players[pp].tech_b == 3)
-        g_ai[ow]._0a[pp] += 2;
+    g_ai[ow].grudge[pp] += g_planets[pl].industry / 10 + g_planets[pl].ind_max / 25;
+    if (g_players[pp].level == 3)
+        g_ai[ow].grudge[pp] += 2;
     g_ai[ow].wait = 0;
     g_ai[ow].wait2 = 0;
     g_ai[ow].mode = 2;
@@ -576,8 +576,8 @@ int p;
         do {
             if (g_planets[i].owner == p) {
                 idle_hook();
-                if (k == 0 && g_planets[i]._0e - 5 > g_planets[i]._10
-                        || k == 1 && g_planets[i]._0e - 5 <= g_planets[i]._10)
+                if (k == 0 && g_planets[i].ind_max - 5 > g_planets[i].industry
+                        || k == 1 && g_planets[i].ind_max - 5 <= g_planets[i].industry)
                     ai_produce(i);
             }
         } while (++i < 108);
@@ -607,13 +607,13 @@ int pl;
             changedx = 1;
         }
         if (g_advanced) {
-            if (w.ships > g_plans[pl].ships[2] && g_pm11 > g_plans[pl].ships[2]) {
+            if (w.explorers > g_plans[pl].ships[2] && g_pm11 > g_plans[pl].ships[2]) {
                 plan_set(11, g_plans[pl].ships[2], g_plans[pl].ships[2] + 1);
                 g_ai[g_planets[pl].owner].ships++;
                 changedx = 1;
             }
         } else
-            while (w.ships > g_plans[pl].ships[1] && g_pm10 > g_plans[pl].ships[1]) {
+            while (w.explorers > g_plans[pl].ships[1] && g_pm10 > g_plans[pl].ships[1]) {
                 plan_set(10, g_plans[pl].ships[1], g_plans[pl].ships[1] + 1);
                 g_ai[g_planets[pl].owner].ships++;
                 changedx = 1;
@@ -723,7 +723,7 @@ int p;
     bestv = 0;
     s = 0;
     do {
-        if (!g_stars[s].seen[p] || g_ai[p].target == s || g_stars[s]._1c)
+        if (!g_stars[s].seen[p] || g_ai[p].target == s || g_stars[s].nova)
             continue;
         v = 0;
         strs = 0;
@@ -767,7 +767,7 @@ WANT *w;
     plan_calc(pl);
     w->industry = 0;
     w->colonists = 0;
-    w->ships = 0;
+    w->explorers = 0;
     w->pdb = 0;
     w->army = 0;
     w->warships = 0;
@@ -778,30 +778,30 @@ WANT *w;
     w->ind_tech = 0;
     w->service = 0;
     w->industry = g_pm01;
-    if (g_planets[pl]._12 < 85)
+    if (g_planets[pl].soc_env < 85)
         w->social = g_pm02;
-    if (g_planets[pl]._10 >= 10 && g_planets[pl]._14 < 85 || g_planets[pl]._14 < 35)
+    if (g_planets[pl].industry >= 10 && g_planets[pl].planet_env < 85 || g_planets[pl].planet_env < 35)
         w->envir = g_pm03;
-    if (g_planets[pl]._16 < 30)
+    if (g_planets[pl].pdbs < 30)
         w->pdb = g_pm06;
-    if (g_planets[pl]._18 < 15)
+    if (g_planets[pl].armies < 15)
         w->army = g_pm08;
-    if (g_advanced && g_planets[pl]._18 < 5)
+    if (g_advanced && g_planets[pl].armies < 5)
         w->pdb = 0;
     w->service = g_pm04;
     if (g_ai[g_planets[pl].owner].lv_ship > g_players[g_planets[pl].owner].tech_ship
-            && (!g_players[g_planets[pl].owner].tech_b || g_planets[pl]._10 > 10))
+            && (!g_players[g_planets[pl].owner].level || g_planets[pl].industry > 10))
         w->ship_tech = g_pm15;
     if (g_ai[g_planets[pl].owner].lv_r > g_players[g_planets[pl].owner].tech_r
-            && (!g_players[g_planets[pl].owner].tech_b || g_planets[pl]._10 > 10))
+            && (!g_players[g_planets[pl].owner].level || g_planets[pl].industry > 10))
         w->nav_tech = g_pm16;
     if (g_ai[g_planets[pl].owner].lv_i > g_players[g_planets[pl].owner].tech_i
-            && (!g_players[g_planets[pl].owner].tech_b || g_planets[pl]._10 > 10))
+            && (!g_players[g_planets[pl].owner].level || g_planets[pl].industry > 10))
         w->ind_tech = g_pm17;
     if (g_ai[g_planets[pl].owner].ships < q
-            && (g_planets[pl]._0e - 5 < g_planets[pl]._10 || g_turn < 5))
-        w->ships = q - g_ai[g_planets[pl].owner].ships;
-    if (g_plans[pl].interdicted && g_planets[pl]._10 > 0) {
+            && (g_planets[pl].ind_max - 5 < g_planets[pl].industry || g_turn < 5))
+        w->explorers = q - g_ai[g_planets[pl].owner].ships;
+    if (g_plans[pl].interdicted && g_planets[pl].industry > 0) {
         w->warships = rnd(6) * 5;
         if (g_advanced) {
             w->colonists = 0;
@@ -810,40 +810,40 @@ WANT *w;
                 w->pdb = 0;
         }
     }
-    if (g_planets[pl]._12 < 35 && g_players[g_planets[pl].owner].tech_b > 0) {
+    if (g_planets[pl].soc_env < 35 && g_players[g_planets[pl].owner].level > 0) {
         w->industry = 0;
         w->envir = 0;
         if (g_ai[g_planets[pl].owner].mode == 2 || g_options[0]) {
-            if (g_planets[pl]._18 > 2)
+            if (g_planets[pl].armies > 2)
                 w->army = 0;
-            if (g_planets[pl]._16 > 4)
+            if (g_planets[pl].pdbs > 4)
                 w->pdb = 0;
         } else {
             w->army = 0;
             w->pdb = 0;
         }
     }
-    if (g_planets[pl]._0a - 6 < g_planets[pl].pop_cur) {
+    if (g_planets[pl].pop_max - 6 < g_planets[pl].pop_cur) {
         w->social = 0;
         w->envir = 0;
         if (g_ai[g_planets[pl].owner].mode == 2 && g_ai_col_ordered[g_planets[pl].owner] < 100) {
             w->colonists = g_pm09;
-            if (g_players[g_planets[pl].owner].tech_b < 3 && !g_advanced)
+            if (g_players[g_planets[pl].owner].level < 3 && !g_advanced)
                 w->service /= 2;
         } else if (g_ai[g_planets[pl].owner].mode == 1 && g_ai_col_ordered[g_planets[pl].owner] < 20) {
             w->colonists = g_pm09;
             w->warships += g_pm09 / 10;
-            if (g_players[g_planets[pl].owner].tech_b < 3 && !g_advanced)
+            if (g_players[g_planets[pl].owner].level < 3 && !g_advanced)
                 w->service /= 2;
-        } else if (g_players[g_planets[pl].owner].tech_b == 3)
-            w->colonists = g_planets[pl].pop_cur - g_planets[pl]._0a;
+        } else if (g_players[g_planets[pl].owner].level == 3)
+            w->colonists = g_planets[pl].pop_cur - g_planets[pl].pop_max;
         else if (!g_advanced)
             w->service /= 2;
     }
     if (g_ai[g_planets[pl].owner].mode == 2) {
-        if (g_planets[pl]._14 > 40)
+        if (g_planets[pl].planet_env > 40)
             w->envir /= 2;
-        if (g_planets[pl]._12 > 34) {
+        if (g_planets[pl].soc_env > 34) {
             w->social = 0;
             w->warships += 40;
         }
@@ -853,25 +853,25 @@ WANT *w;
             w->ind_tech = 0;
         } else if (rnd(10) == 1)
             w->ship_tech = g_pm15;
-        if ((g_advanced && g_planets[pl].pop_cur > 50 || g_planets[pl]._0a - 5 < g_planets[pl].pop_cur)
+        if ((g_advanced && g_planets[pl].pop_cur > 50 || g_planets[pl].pop_max - 5 < g_planets[pl].pop_cur)
                 && g_ai_col_ordered[g_planets[pl].owner] < 100)
             w->colonists = g_pm09;
     } else if (g_ai[g_planets[pl].owner].mode == 1) {
-        if (g_planets[pl].pop_cur > 40 && g_planets[pl]._0a - g_planets[pl].pop_cur < 15
+        if (g_planets[pl].pop_cur > 40 && g_planets[pl].pop_max - g_planets[pl].pop_cur < 15
                 && g_ai_col_ordered[g_planets[pl].owner] < 20) {
             w->colonists = g_pm09;
             w->warships += g_pm09 / 10;
             if (w->warships < 1)
                 w->warships = 1;
         }
-        if (g_advanced && g_players[g_planets[pl].owner].tech_b > 0) {
-            if (g_planets[pl]._12 > 35) {
+        if (g_advanced && g_players[g_planets[pl].owner].level > 0) {
+            if (g_planets[pl].soc_env > 35) {
                 w->envir /= 2;
                 w->social = 0;
             }
-            if (g_planets[pl]._18 > 5)
+            if (g_planets[pl].armies > 5)
                 w->army = 0;
-            if (g_planets[pl]._16 > 10)
+            if (g_planets[pl].pdbs > 10)
                 w->pdb = 0;
             if (g_turn < 15 && rnd(5) > 2) {
                 w->ind_tech = 0;
@@ -879,16 +879,16 @@ WANT *w;
                 w->nav_tech = 0;
             }
         }
-    } else if (!g_players[g_planets[pl].owner].tech_b && rnd(200) < 5) {
+    } else if (!g_players[g_planets[pl].owner].level && rnd(200) < 5) {
         w->warships++;
         w->colonists++;
     }
-    if (g_planets[pl].owner != g_planets[pl]._08)
+    if (g_planets[pl].owner != g_planets[pl].orig_owner)
         if (g_advanced) {
-            if (g_planets[pl]._18 * 4 < g_planets[pl].pop_cur) {
+            if (g_planets[pl].armies * 4 < g_planets[pl].pop_cur) {
                 w->warships++;
                 w->service = 0;
-                if (g_players[g_planets[pl].owner].tech_b > 0) {
+                if (g_players[g_planets[pl].owner].level > 0) {
                     w->social = 0;
                     w->envir = 0;
                     w->industry = 0;
@@ -900,41 +900,41 @@ WANT *w;
                 w->ship_tech = 0;
                 w->nav_tech = 0;
                 w->industry /= 2;
-                if (g_planets[pl]._12 > 35)
+                if (g_planets[pl].soc_env > 35)
                     w->social = 0;
-                if (g_planets[pl]._14 > 45)
+                if (g_planets[pl].planet_env > 45)
                     w->envir = 0;
             }
-        } else if (g_planets[pl].pop_cur > g_planets[pl]._16 * 2) {
-            w->colonists += g_planets[pl].pop_cur - g_planets[pl]._16 * 2;
+        } else if (g_planets[pl].pop_cur > g_planets[pl].pdbs * 2) {
+            w->colonists += g_planets[pl].pop_cur - g_planets[pl].pdbs * 2;
             w->warships += 10;
             if (w->colonists > g_pm09) {
                 w->colonists = g_pm09;
                 w->social = 0;
             }
-            if (g_planets[pl].pop_cur > 40 && g_players[g_planets[pl].owner].tech_b > 0)
+            if (g_planets[pl].pop_cur > 40 && g_players[g_planets[pl].owner].level > 0)
                 w->service = 0;
         }
-    if (g_advanced && g_turn < 20 && g_planets[pl]._12 > 35)
+    if (g_advanced && g_turn < 20 && g_planets[pl].soc_env > 35)
         w->social = 0;
-    if (g_players[g_planets[pl].owner]._02 < 100 && g_ai[g_planets[pl].owner]._18
-            && g_players[g_planets[pl].owner].tech_b > 0 && !g_plans[pl].interdicted
-            && g_planets[pl].owner == g_planets[pl]._08) {
-        w->ships = 0;
+    if (g_players[g_planets[pl].owner].rps < 100 && g_ai[g_planets[pl].owner].thrift
+            && g_players[g_planets[pl].owner].level > 0 && !g_plans[pl].interdicted
+            && g_planets[pl].owner == g_planets[pl].orig_owner) {
+        w->explorers = 0;
         w->nav_tech = 0;
         w->ind_tech = 0;
-        if (g_planets[pl]._12 > 34)
+        if (g_planets[pl].soc_env > 34)
             w->social = 0;
-        if (g_planets[pl]._14 > 39)
+        if (g_planets[pl].planet_env > 39)
             w->envir = 0;
         if (g_advanced)
             w->colonists = 0;
         if (g_ai[g_planets[pl].owner].mode == 2) {
-            if (g_planets[pl]._16 >= 8)
+            if (g_planets[pl].pdbs >= 8)
                 w->pdb = 0;
-            if (g_planets[pl]._18 >= 4)
+            if (g_planets[pl].armies >= 4)
                 w->army = 0;
-            if (g_planets[pl]._10 < 10)
+            if (g_planets[pl].industry < 10)
                 w->warships = 0;
         } else {
             w->ship_tech = 0;
@@ -992,36 +992,36 @@ int p;
         top = 14 - second / top * 10;
     else
         top = 4;
-    if (g_players[leader0].tech_b < 3)
+    if (g_players[leader0].level < 3)
         top -= 2;
-    if (!g_players[p].tech_b) {
+    if (!g_players[p].level) {
         for (jp = 1; jp < 5; jp++)
             if (jp != leader0) {
-                if (g_ai[p]._0a[jp] > 0)
-                    g_ai[p]._0a[jp]--;
-            } else if (top > g_ai[p]._0a[jp])
-                g_ai[p]._0a[jp] += 2;
-    } else if (g_players[p].tech_b == 1) {
+                if (g_ai[p].grudge[jp] > 0)
+                    g_ai[p].grudge[jp]--;
+            } else if (top > g_ai[p].grudge[jp])
+                g_ai[p].grudge[jp] += 2;
+    } else if (g_players[p].level == 1) {
         for (jp = 1; jp < 5; jp++) {
-            if (g_ai[p]._0a[jp] > 0)
-                if (g_players[jp].tech_b == 0 || g_players[jp].tech_b == 3)
-                    g_ai[p]._0a[jp]--;
+            if (g_ai[p].grudge[jp] > 0)
+                if (g_players[jp].level == 0 || g_players[jp].level == 3)
+                    g_ai[p].grudge[jp]--;
                 else
-                    g_ai[p]._0a[jp] -= 2;
-            if (jp == leader0 && top > g_ai[p]._0a[jp])
-                g_ai[p]._0a[jp] += 2;
+                    g_ai[p].grudge[jp] -= 2;
+            if (jp == leader0 && top > g_ai[p].grudge[jp])
+                g_ai[p].grudge[jp] += 2;
         }
-    } else if (g_players[p].tech_b == 2)
+    } else if (g_players[p].level == 2)
         for (jp = 1; jp < 5; jp++) {
-            if (jp != p && g_ai[p]._0a[jp] > 0)
-                if (g_players[jp].tech_b == 3)
-                    g_ai[p]._0a[jp]--;
-                else if (g_players[jp].tech_b == 0 || g_players[jp].tech_b == 1)
-                    g_ai[p]._0a[jp] -= 2;
+            if (jp != p && g_ai[p].grudge[jp] > 0)
+                if (g_players[jp].level == 3)
+                    g_ai[p].grudge[jp]--;
+                else if (g_players[jp].level == 0 || g_players[jp].level == 1)
+                    g_ai[p].grudge[jp] -= 2;
                 else
-                    g_ai[p]._0a[jp] -= 4;
-            if (jp == leader0 && top > g_ai[p]._0a[jp])
-                g_ai[p]._0a[jp] += 4;
+                    g_ai[p].grudge[jp] -= 4;
+            if (jp == leader0 && top > g_ai[p].grudge[jp])
+                g_ai[p].grudge[jp] += 4;
         }
 }
 
@@ -1040,7 +1040,7 @@ void ai_combat()
     } while (++p < 5);
     p = 1;
     do {
-        if (g_combat[p].active > 0 && g_players[p].tech_b < 3) {
+        if (g_combat[p].active > 0 && g_players[p].level < 3) {
             diff = total - (mine = g_combat[p].ships[1] * 4 + g_combat[p].ships[2] * 6 + g_combat[p].ships[3] * 10 + g_combat[p].ships[4] * 20);
             if (diff > mine && g_combat[p].active == 1) {
                 if (mine <= 8)
@@ -1068,12 +1068,12 @@ int p;
         nf0 = fleet_new(g_fleets[f0].star, p, 0, g_combat[p].ships[0], g_combat[p].ships[1],
             g_combat[p].ships[2], g_combat[p].ships[3], g_combat[p].ships[4]);
         if (nf0 > 0) {
-            if (g_fleets[nf0].star != g_ai[p].base && !g_stars[g_ai[p].base]._1c
+            if (g_fleets[nf0].star != g_ai[p].base && !g_stars[g_ai[p].base].nova
                     && g_ai[p].mode == 2 && (!g_advanced || in_range(g_ai[p].base, p)))
                 g_fleets[nf0].dest = g_ai[p].base;
-            else if (g_fleets[nf0].star != g_ai[p]._08 && !g_stars[g_ai[p]._08]._1c
+            else if (g_fleets[nf0].star != g_ai[p].homebase && !g_stars[g_ai[p].homebase].nova
                     && (!g_advanced || in_range(g_ai[p].base, p)))
-                g_fleets[nf0].dest = g_ai[p]._08;
+                g_fleets[nf0].dest = g_ai[p].homebase;
             else
                 g_fleets[nf0].dest = ai_refuge(g_fleets[nf0].star, p);
         } else {
@@ -1102,12 +1102,12 @@ int p;
     if (g_combat[p].ships[0] > 0) {
         f0 = g_combat[p].fleet;
         nf0 = fleet_new(g_fleets[f0].star, p, 0, g_combat[p].ships[0], 0, 0, 0, 0);
-        if (g_fleets[nf0].star != g_ai[p].base && !g_stars[g_ai[p].base]._1c
+        if (g_fleets[nf0].star != g_ai[p].base && !g_stars[g_ai[p].base].nova
                 && g_ai[p].mode == 2 && (!g_advanced || in_range(g_ai[p].base, p)))
             g_fleets[nf0].dest = g_ai[p].base;
-        else if (g_fleets[nf0].star != g_ai[p]._08 && !g_stars[g_ai[p]._08]._1c
+        else if (g_fleets[nf0].star != g_ai[p].homebase && !g_stars[g_ai[p].homebase].nova
                 && (!g_advanced || in_range(g_ai[p].base, p)))
-            g_fleets[nf0].dest = g_ai[p]._08;
+            g_fleets[nf0].dest = g_ai[p].homebase;
         else
             g_fleets[nf0].dest = ai_refuge(g_fleets[nf0].star, p);
         g_fleets[nf0].state = 2;
@@ -1135,12 +1135,12 @@ int s, p;
             /* the original masks the raw word here: a tech_ship bitfield
              * compare would compile to shr/and instead */
             if ((((unsigned *)&g_players[o])[9] & 0xc000) < 0x4000)
-                def = g_planets[i]._16 * 4;
+                def = g_planets[i].pdbs * 4;
             else if ((((unsigned *)&g_players[o])[9] & 0xc000) == 0x4000)
-                def = g_planets[i]._16 * 6;
+                def = g_planets[i].pdbs * 6;
             else
-                def = g_planets[i]._16 * 10;
-            score = g_planets[i]._10 - def / 8 + rnd(10);
+                def = g_planets[i].pdbs * 10;
+            score = g_planets[i].industry - def / 8 + rnd(10);
             if (score > bestx) {
                 bestpl2 = i;
                 bestx = score;
@@ -1151,7 +1151,7 @@ int s, p;
     f0 = g_starfleet[s][p];
     strp = g_fleets[f0].ships[2] * 4 + g_fleets[f0].ships[3] * 6 + g_fleets[f0].ships[4] * 10
         + g_fleets[f0].ships[5] * 20;
-    if (g_planets[bestpl2]._16 > 0)
+    if (g_planets[bestpl2].pdbs > 0)
         if (bestdef / 2 < strp) {
             nfv = 0;
             if (g_fleets[f0].ships[2] > 5) {
@@ -1197,7 +1197,7 @@ int s, p;
         if (g_advanced) {
             if (g_fleets[f0].ships[1] * 4 < g_planets[bestpl2].pop_cur
                     || rnd(20) + 40 < g_planets[bestpl2].pop_cur
-                    || g_planets[bestpl2].pop_cur < 6 || g_planets[bestpl2]._18 > 0)
+                    || g_planets[bestpl2].pop_cur < 6 || g_planets[bestpl2].armies > 0)
                 planet_attack(nf2p, bestpl2);
         } else if (g_fleets[f0].ships[1] * 2 < g_planets[bestpl2].pop_cur
                 || g_planets[bestpl2].pop_cur < 6
@@ -1205,14 +1205,14 @@ int s, p;
             planet_attack(nf2p, bestpl2);
     bestpl2 = g_stars[s].first_planet;
     while (bestpl2 < g_stars[s].first_planet + g_stars[s].nplanets) {
-        if (g_planets[bestpl2].owner != p && g_planets[bestpl2]._16 < 1) {
-            n2s = !g_players[p].tech_b ? rnd(5) - 1
+        if (g_planets[bestpl2].owner != p && g_planets[bestpl2].pdbs < 1) {
+            n2s = !g_players[p].level ? rnd(5) - 1
                 : (((unsigned char *)&g_players[p])[18] & 0xc0) == 0x40 ? rnd(5) + 5
-                : g_planets[bestpl2]._12 < 40 ? rnd(5) + 6 : rnd(6);
+                : g_planets[bestpl2].soc_env < 40 ? rnd(5) + 6 : rnd(6);
             if (n2s < g_planets[bestpl2].pop_cur
                     && (g_fleets[f0].ships[1] > 15 || g_fleets[f0].ships[1] * 2 > g_planets[bestpl2].pop_cur)) {
                 if (g_advanced)
-                    score = g_planets[bestpl2].pop_cur / 4 + g_planets[bestpl2]._18 + rnd(10);
+                    score = g_planets[bestpl2].pop_cur / 4 + g_planets[bestpl2].armies + rnd(10);
                 else {
                     score = g_planets[bestpl2].pop_cur / 2 + rnd(10);
                     if (score > 50)
@@ -1230,7 +1230,7 @@ int s, p;
                     } else {
                         ai_hit(p, g_planets[bestpl2].owner, bestpl2);
                         g_planets[bestpl2].owner = p;
-                        g_planets[bestpl2]._16 = score;
+                        g_planets[bestpl2].pdbs = score;
                         g_fleets[f0].ships[1] -= score;
                         sfx_steps();
                     }
@@ -1252,7 +1252,7 @@ int f;
     if (g_ai[o].base < 0 || g_ai[o].base >= 54 || g_ai[o].target < 0 || g_ai[o].target >= 54)
         return;
     if (g_fleets[f].star != g_ai[o].base) {
-        if (g_fleets[f].star == g_ai[o]._08)
+        if (g_fleets[f].star == g_ai[o].homebase)
             chance = 5;
         else
             chance = 2;
@@ -1273,7 +1273,7 @@ int f;
         if (nf0 > 0) {
             g_fleets[nf0].state = 1;
             g_fleets[f].ships[2] = 0;
-            g_fleets[nf0].dest = rnd(20) > chance ? g_ai[o].base : g_ai[o]._08;
+            g_fleets[nf0].dest = rnd(20) > chance ? g_ai[o].base : g_ai[o].homebase;
             last = nf0;
         } else {
             if (last > 0) {
@@ -1288,7 +1288,7 @@ int f;
         if (nf0 > 0) {
             g_fleets[nf0].state = 1;
             g_fleets[f].ships[3] = 0;
-            g_fleets[nf0].dest = rnd(20) > chance ? g_ai[o].base : g_ai[o]._08;
+            g_fleets[nf0].dest = rnd(20) > chance ? g_ai[o].base : g_ai[o].homebase;
             last = nf0;
         } else {
             if (last > 0) {
@@ -1303,7 +1303,7 @@ int f;
         if (nf0 > 0) {
             g_fleets[nf0].state = 1;
             g_fleets[f].ships[4] = 0;
-            g_fleets[nf0].dest = rnd(20) > chance ? g_ai[o].base : g_ai[o]._08;
+            g_fleets[nf0].dest = rnd(20) > chance ? g_ai[o].base : g_ai[o].homebase;
             last = nf0;
         } else {
             if (last > 0) {
@@ -1318,7 +1318,7 @@ int f;
         if (nf0 > 0) {
             g_fleets[nf0].state = 1;
             g_fleets[f].ships[5] = 0;
-            g_fleets[nf0].dest = rnd(20) > chance ? g_ai[o].base : g_ai[o]._08;
+            g_fleets[nf0].dest = rnd(20) > chance ? g_ai[o].base : g_ai[o].homebase;
             last = nf0;
         } else {
             if (last > 0) {
@@ -1337,7 +1337,7 @@ int f;
                 others += (g_fleets[nf0].ships[2] * 4 + g_fleets[nf0].ships[3] * 6
                     + g_fleets[nf0].ships[4] * 10 + g_fleets[nf0].ships[5] * 20) / 2;
         } while (++js < 5);
-        if (g_ai[o]._02 <= mystrv && mystrv >= others
+        if (g_ai[o].atk_need <= mystrv && mystrv >= others
                 && (g_fleets[f].ships[1] >= 20 || g_ai[o].wait < 2)) {
             nf0 = fleet_new(g_fleets[f].star, o, 0, g_fleets[f].ships[1], g_fleets[f].ships[2],
                 g_fleets[f].ships[3], g_fleets[f].ships[4], g_fleets[f].ships[5]);
@@ -1385,10 +1385,10 @@ int f;
             } else
                 g_fleets[nf2].owner = 0;
         }
-        if (g_fleets[f].ships[2] > 0 && g_fleets[f].star != g_ai[o]._08) {
+        if (g_fleets[f].ships[2] > 0 && g_fleets[f].star != g_ai[o].homebase) {
             nf2 = fleet_new(g_fleets[f].star, o, 0, 0, g_fleets[f].ships[2], 0, 0, 0);
             if (nf2 > 0) {
-                g_fleets[nf2].dest = g_ai[o]._08;
+                g_fleets[nf2].dest = g_ai[o].homebase;
                 g_fleets[nf2].state = 2;
                 g_fleets[f].ships[2] = 0;
                 last = nf2;
@@ -1396,10 +1396,10 @@ int f;
                 g_fleets[nf2].owner = 0;
             }
         }
-        if (g_fleets[f].ships[3] > 0 && g_fleets[f].star != g_ai[o]._08) {
+        if (g_fleets[f].ships[3] > 0 && g_fleets[f].star != g_ai[o].homebase) {
             nf2 = fleet_new(g_fleets[f].star, o, 0, 0, 0, g_fleets[f].ships[3], 0, 0);
             if (nf2 > 0) {
-                g_fleets[nf2].dest = g_ai[o]._08;
+                g_fleets[nf2].dest = g_ai[o].homebase;
                 g_fleets[nf2].state = 2;
                 g_fleets[f].ships[3] = 0;
                 last = nf2;
@@ -1411,10 +1411,10 @@ int f;
                 g_fleets[nf2].owner = 0;
             }
         }
-        if (g_fleets[f].ships[4] > 0 && g_fleets[f].star != g_ai[o]._08) {
+        if (g_fleets[f].ships[4] > 0 && g_fleets[f].star != g_ai[o].homebase) {
             nf2 = fleet_new(g_fleets[f].star, o, 0, 0, 0, 0, g_fleets[f].ships[4], 0);
             if (nf2 > 0) {
-                g_fleets[nf2].dest = g_ai[o]._08;
+                g_fleets[nf2].dest = g_ai[o].homebase;
                 g_fleets[nf2].state = 2;
                 g_fleets[f].ships[4] = 0;
                 last = nf2;
@@ -1426,10 +1426,10 @@ int f;
                 g_fleets[nf2].owner = 0;
             }
         }
-        if (g_fleets[f].ships[5] > 0 && g_fleets[f].star != g_ai[o]._08) {
+        if (g_fleets[f].ships[5] > 0 && g_fleets[f].star != g_ai[o].homebase) {
             nf2 = fleet_new(g_fleets[f].star, o, 0, 0, 0, 0, 0, g_fleets[f].ships[5]);
             if (nf2 > 0) {
-                g_fleets[nf2].dest = g_ai[o]._08;
+                g_fleets[nf2].dest = g_ai[o].homebase;
                 g_fleets[nf2].state = 2;
                 g_fleets[f].ships[5] = 0;
             } else {
@@ -1452,23 +1452,23 @@ int f;
                     i_j < g_stars[g_fleets[f].star].first_planet + g_stars[g_fleets[f].star].nplanets; i_j++) {
                 k++;
                 if (g_planets[i_j].owner == 0) {
-                    score = g_planets[i_j]._0e / 10 + g_planets[i_j]._14 / 20 + rnd(3);
+                    score = g_planets[i_j].ind_max / 10 + g_planets[i_j].planet_env / 20 + rnd(3);
                     if (g_advanced) {
                         score += (3 - g_planets[i_j].klass) * 2;
-                        if (g_planets[i_j]._0a > 50)
+                        if (g_planets[i_j].pop_max > 50)
                             score += 3;
-                        else if (g_planets[i_j]._0a > 10)
+                        else if (g_planets[i_j].pop_max > 10)
                             score += 6;
                         else
                             score--;
-                        if (g_planets[i_j]._14 < 35)
+                        if (g_planets[i_j].planet_env < 35)
                             score -= 6;
                     } else
-                        score += g_planets[i_j]._0a / 16;
+                        score += g_planets[i_j].pop_max / 16;
                     if (score > bestv) {
                         bestv = score;
                         bestk = k;
-                        capv = g_planets[i_j]._0a;
+                        capv = g_planets[i_j].pop_max;
                     }
                 }
             }
@@ -1512,21 +1512,21 @@ int f;
         for (i = g_stars[g_fleets[f].star].first_planet;
                 i < g_stars[g_fleets[f].star].first_planet + g_stars[g_fleets[f].star].nplanets; i++) {
             kv++;
-            score = g_planets[i]._0e / 10;
+            score = g_planets[i].ind_max / 10;
             if (g_advanced) {
                 score += (3 - g_planets[i].klass) * 2;
-                if (g_planets[i]._0a > 50)
+                if (g_planets[i].pop_max > 50)
                     score += 3;
-                else if (g_planets[i]._0a > 10)
+                else if (g_planets[i].pop_max > 10)
                     score += 6;
                 else
                     score--;
-                if (g_planets[i]._14 < 35)
+                if (g_planets[i].planet_env < 35)
                     score -= 6;
             } else
-                score += g_planets[i]._0a / 16;
+                score += g_planets[i].pop_max / 16;
             if (g_planets[i].owner == 0
-                    && g_planets[i]._0e / 10 + g_planets[i]._0a / 16 > rnd(10) + 10) {
+                    && g_planets[i].ind_max / 10 + g_planets[i].pop_max / 16 > rnd(10) + 10) {
                 nf2 = fleet_new(g_fleets[f].star, o, 0, 15, 0, 0, 0, 0);
                 if (nf2 > 0) {
                     g_fleets[nf2].dest = -kv;
@@ -1536,11 +1536,11 @@ int f;
                     g_fleets[nf2].owner = 0;
             }
         }
-    if (g_fleets[f].star != g_ai[o]._08) {
+    if (g_fleets[f].star != g_ai[o].homebase) {
         if (g_fleets[f].ships[1] > 0) {
             nf2 = fleet_new(g_fleets[f].star, o, 0, g_fleets[f].ships[1], 0, 0, 0, 0);
             if (nf2 > 0) {
-                g_fleets[nf2].dest = g_ai[o]._08;
+                g_fleets[nf2].dest = g_ai[o].homebase;
                 g_fleets[nf2].state = 2;
                 g_fleets[f].ships[1] = 0;
                 ai_escort(f, nf2);
@@ -1552,7 +1552,7 @@ int f;
         if (g_fleets[f].ships[2] > 0) {
             nf2 = fleet_new(g_fleets[f].star, o, 0, 0, g_fleets[f].ships[2], 0, 0, 0);
             if (nf2 > 0) {
-                g_fleets[nf2].dest = g_ai[o]._08;
+                g_fleets[nf2].dest = g_ai[o].homebase;
                 g_fleets[nf2].state = 2;
                 g_fleets[f].ships[2] = 0;
                 lasts = nf2;
@@ -1567,7 +1567,7 @@ int f;
         if (g_fleets[f].ships[3] > 0) {
             nf2 = fleet_new(g_fleets[f].star, o, 0, 0, 0, g_fleets[f].ships[3], 0, 0);
             if (nf2 > 0) {
-                g_fleets[nf2].dest = g_ai[o]._08;
+                g_fleets[nf2].dest = g_ai[o].homebase;
                 g_fleets[nf2].state = 2;
                 g_fleets[f].ships[3] = 0;
                 lasts = nf2;
@@ -1582,7 +1582,7 @@ int f;
         if (g_fleets[f].ships[4] > 0) {
             nf2 = fleet_new(g_fleets[f].star, o, 0, 0, 0, 0, g_fleets[f].ships[4], 0);
             if (nf2 > 0) {
-                g_fleets[nf2].dest = g_ai[o]._08;
+                g_fleets[nf2].dest = g_ai[o].homebase;
                 g_fleets[nf2].state = 2;
                 g_fleets[f].ships[4] = 0;
                 lasts = nf2;
@@ -1597,7 +1597,7 @@ int f;
         if (g_fleets[f].ships[5] > 0) {
             nf2 = fleet_new(g_fleets[f].star, o, 0, 0, 0, 0, 0, g_fleets[f].ships[5]);
             if (nf2 > 0) {
-                g_fleets[nf2].dest = g_ai[o]._08;
+                g_fleets[nf2].dest = g_ai[o].homebase;
                 g_fleets[nf2].state = 2;
                 g_fleets[f].ships[5] = 0;
             } else {
@@ -1652,8 +1652,8 @@ int f;
         bestd = 100;
         beststar = -1;
         for (i2 = 0; i2 < 108; i2++)
-            if (g_planets[i2].owner == o && g_planets[i2]._08 != o
-                    && g_planets[i2]._18 * 4 < g_planets[i2].pop_cur) {
+            if (g_planets[i2].owner == o && g_planets[i2].orig_owner != o
+                    && g_planets[i2].armies * 4 < g_planets[i2].pop_cur) {
                 d = star_dist(&g_fleets[f].x, &g_stars[g_planets[i2].star]);
                 if (d < bestd) {
                     beststar = g_planets[i2].star;
@@ -1685,24 +1685,24 @@ int f;
                 else {
                     if (g_turn < 20) {
                         need2++;
-                        if (g_planets[i2]._16 < 15)
+                        if (g_planets[i2].pdbs < 15)
                             need2 += 5;
-                    } else if (g_planets[i2]._16 < 5)
+                    } else if (g_planets[i2].pdbs < 5)
                         need2++;
-                    if (g_planets[i2]._08 != o) {
-                        asw = 20 - g_planets[i2]._16;
+                    if (g_planets[i2].orig_owner != o) {
+                        asw = 20 - g_planets[i2].pdbs;
                         if (asw < 1)
                             asw = 1;
                         need2 += asw;
-                        if (g_planets[i2]._16 * 2 < g_planets[i2].pop_cur) {
+                        if (g_planets[i2].pdbs * 2 < g_planets[i2].pop_cur) {
                             if (g_advanced) {
                                 n22 = g_fleets[f].ships[1];
-                                if (n22 > g_planets[i2].pop_cur - g_planets[i2]._18 * 4)
-                                    n22 = g_planets[i2].pop_cur - g_planets[i2]._18 * 4;
+                                if (n22 > g_planets[i2].pop_cur - g_planets[i2].armies * 4)
+                                    n22 = g_planets[i2].pop_cur - g_planets[i2].armies * 4;
                             } else {
                                 n22 = g_fleets[f].ships[1];
-                                if (n22 > g_planets[i2].pop_cur - g_planets[i2]._16 * 2)
-                                    n22 = g_planets[i2].pop_cur - g_planets[i2]._16 * 2;
+                                if (n22 > g_planets[i2].pop_cur - g_planets[i2].pdbs * 2)
+                                    n22 = g_planets[i2].pop_cur - g_planets[i2].pdbs * 2;
                             }
                             if (n22 > 0) {
                                 nfw = fleet_new(g_fleets[f].star, o, 0, n22, 0, 0, 0, 0);
@@ -1785,7 +1785,7 @@ int f;
                 g_fleets[0].owner = 0;
         }
         if (found)
-            if (g_players[g_fleets[f].owner].tech_b > 0 && (!g_prod_turn || rnd(5) < 4))
+            if (g_players[g_fleets[f].owner].level > 0 && (!g_prod_turn || rnd(5) < 4))
                 if (g_ai[g_fleets[f].owner].target != g_fleets[f].star || rnd(5) < 3) {
                     nfw = -1;
                 if (g_fleets[f].ships[2] > 0) {
@@ -1859,16 +1859,16 @@ void ai_init()
         g_ai[p2].lv_r = 0;
         g_ai[p2].lv_i = 0;
         g_ai[p2].wait2 = 0;
-        g_ai[p2]._02 = 0;
+        g_ai[p2].atk_need = 0;
         g_ai[p2].target = 0;
         g_ai[p2].base = 0;
-        g_ai[p2]._08 = 0;
+        g_ai[p2].homebase = 0;
         j = 1;
         do
-            g_ai[p2]._0a[j] = 0;
+            g_ai[p2].grudge[j] = 0;
         while (++j < 5);
         g_ai[p2].ships = 0;
-        g_ai[p2]._16 = rnd(3);
+        g_ai[p2].tech_focus = rnd(3);
     } while (++p2 < 5);
     g_early_attacker = 0;
 }
@@ -1902,7 +1902,7 @@ int pl;
     best = 50;
     i0 = 1;
     do
-        if (g_players[g_planets[i0].owner].tech_b == 3) {
+        if (g_players[g_planets[i0].owner].level == 3) {
             x = star_dist(&g_stars[g_planets[pl].star], &g_stars[g_planets[i0].star]);
             if (x < best)
                 best = x;
@@ -1965,7 +1965,7 @@ int s, p;
     res = -1;
     js = 0;
     do
-        if (js != s && !g_stars[js]._1c && (!g_advanced || in_range(js, p))) {
+        if (js != s && !g_stars[js].nova && (!g_advanced || in_range(js, p))) {
             d = star_dist(&g_stars[s], &g_stars[js]) + rnd(5);
             if (d < best) {
                 best = d;

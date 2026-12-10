@@ -25,7 +25,7 @@ int star, player, a, b, c, d, e, f, redraw;
 {
     int n;
 
-    if (g_stars[star]._1c < 2) {
+    if (g_stars[star].nova < 2) {
         if (g_starfleet[star][player] == 0)
             g_starfleet[star][player] = fleet_new(star, player, a, b, c, d, e, f);
         else {
@@ -131,7 +131,7 @@ void fleets_move()
                     } else {
                         planet = -g_fleets[i].dest - 1;
                         planet += g_stars[g_fleets[i].star].first_planet;
-                        if (g_planets[planet]._08 == player) {
+                        if (g_planets[planet].orig_owner == player) {
                             g_planets[planet].pop_cur += g_fleets[i].ships[1];
                             g_plans[planet].service += g_fleets[i].ships[1];
                         } else {
@@ -139,13 +139,13 @@ void fleets_move()
                                 g_planets[planet].pop_cur = g_fleets[i].ships[1];
                                 g_plans[planet].service = g_planets[planet].pop_cur;
                                 g_planets[planet].owner = player;
-                                g_planets[planet]._08 = player;
+                                g_planets[planet].orig_owner = player;
                                 g_players[player].home = g_planets[planet].star;
                             } else {
                                 if (g_advanced)
-                                    g_planets[planet]._18 += g_fleets[i].ships[1];
+                                    g_planets[planet].armies += g_fleets[i].ships[1];
                                 else
-                                    g_planets[planet]._16 += g_fleets[i].ships[1];
+                                    g_planets[planet].pdbs += g_fleets[i].ships[1];
                                 g_planets[planet].owner = player;
                                 g_players[player].home = g_planets[planet].star;
                             }
@@ -393,7 +393,7 @@ int star, player;
         return 1;
     rangew = g_range[g_players[player].tech_r];
     if (g_players[player].tech_r > 0 && g_players[player].tech_r < 3
-        && g_players[player].tech_b < 3)
+        && g_players[player].level < 3)
         rangew++;
     last = -1;
     found = 0;
@@ -751,7 +751,7 @@ int key;
             count = 0;
             for (i = g_stars[g_cur_star].first_planet;
                  i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets; i++)
-                if (g_planets[i]._02 == digitp && g_planets[i].owner
+                if (g_planets[i].num == digitp && g_planets[i].owner
                     && g_planets[i].owner != g_cur_player) {
                     fleet_order(g_stars[g_cur_star].first_planet - i - 1);
                     gotoxy(g_editrect.left, g_editrect.top);
@@ -976,7 +976,7 @@ int row, col, state, dest, fleet, s1, s0, s2, s3, s4, s5, enemy, wide;
         if (g_phase == 5) {
             gotoxy(col, row);
             sprintf(g_tmp, "Planet %1d  ATK",
-                g_planets[g_stars[g_fleets[fleet].star].first_planet - dest - 1]._02);
+                g_planets[g_stars[g_fleets[fleet].star].first_planet - dest - 1].num);
             win_puts(g_tmp);
             if (wide)
                 win_puts(g_blank4);
@@ -989,7 +989,7 @@ int row, col, state, dest, fleet, s1, s0, s2, s3, s4, s5, enemy, wide;
                 win_puts(g_blank4);
             gotoxy(col + (wide ? 4 : 0) + 18, row);
             sprintf(g_tmp, "Planet #%2d",
-                g_planets[g_stars[g_fleets[fleet].star].first_planet - dest - 1]._02);
+                g_planets[g_stars[g_fleets[fleet].star].first_planet - dest - 1].num);
             win_puts(g_tmp);
             win_pad(col + (wide ? 4 : 0) + 37);
         }
@@ -1198,7 +1198,7 @@ int arg;
         while (i < 3) {
             if (plw[i]) {
                 sys_hilite(g_cur_planet = g_stars[g_cur_star].first_planet + i);
-                if (g_planets[g_cur_planet]._16 < 1)
+                if (g_planets[g_cur_planet].pdbs < 1)
                     bombard_ask(plw[i], g_cur_planet);
                 else
                     planet_attack(plw[i], g_cur_planet);
@@ -1214,7 +1214,7 @@ int arg;
                     g_cur_planet = g_stars[g_cur_star].first_planet;
             } while (g_planets[g_cur_planet].owner == 0
                      || g_cur_player == g_planets[g_cur_planet].owner);
-            fleet_key(g_planets[g_cur_planet]._02 + 48);
+            fleet_key(g_planets[g_cur_planet].num + 48);
             redraw = 0;
         }
     } else if (g_phase == 0) {
@@ -1288,7 +1288,7 @@ void fleet_buttons()
             for (i = g_stars[g_cur_star].first_planet;
                  i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets; i++)
                 if ((g_planets[i].owner == 0 || g_planets[i].owner == g_cur_player)
-                    && g_planets[i]._0a)
+                    && g_planets[i].pop_max)
                     planned = 0x100;
         item_setflags(g_fleetwin, 4, planned + ITEM_BUTTON);
     } else if (g_phase == 5) {

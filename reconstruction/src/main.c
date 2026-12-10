@@ -377,7 +377,7 @@ void turn_begin()
         do {
             if (found)
                 break;
-            if (g_cur_player == g_planets[i].owner || g_cur_player == g_planets[i]._08)
+            if (g_cur_player == g_planets[i].owner || g_cur_player == g_planets[i].orig_owner)
                 found = 1;
         } while (++i < 108);
         i = 1;
@@ -387,7 +387,7 @@ void turn_begin()
             if (g_fleets[i].owner == g_cur_player)
                 found = 1;
         } while (++i < 108);
-        if (found && g_players[g_cur_player].tech_b == 3) {
+        if (found && g_players[g_cur_player].level == 3) {
             g_show_fleets = 1;
             star = g_players[g_cur_player].home;
             if (0) i = 0;       /* placeholder: a statement that compiles to nothing
@@ -439,7 +439,7 @@ void turn_begin()
         } else if (!found) {
             if ((((unsigned char *)&g_players[g_cur_player])[18] & 0xc0) == 0xc0)
                 sfx_fanfare();
-            g_players[g_cur_player].tech_b = 0;
+            g_players[g_cur_player].level = 0;
         }
         if ((((unsigned char *)&g_players[g_cur_player])[18] & 0xc0) > 0x80)
             item_setflags(g_statmenu, 1, g_options[8] ? 0x2000 : 0x2100);
@@ -1062,18 +1062,18 @@ void turn_end()
             planet_turn(i);
             if (g_options[0] && g_planets[i].owner == 2)
                 if (g_turn == 6)
-                    g_planets[i]._16 = 20;
+                    g_planets[i].pdbs = 20;
                 else if (g_turn == 7)
                     g_fleets[g_starfleet[g_planets[i].star][2]].ships[2] = 4;
         }
     if (g_options[0])
         if (g_turn == 4)
-            g_players[1]._02 += 21;
+            g_players[1].rps += 21;
         else if (g_turn == 5) {
             fleet_add(4, 3, 1, 0, 0, 0, 0, 0, 1);
             fleet_add(4, 4, 0, 0, 1, 0, 0, 0, 1);
         } else if (g_turn == 6) {
-            g_players[1]._02 += 14;
+            g_players[1].rps += 14;
             if (g_5A5E > 0) {
                 g_fleets[g_5A5E].owner = 0;
                 g_5A5E = 0;
@@ -1098,11 +1098,11 @@ void turn_end()
         xeno_turn();
     for (i = 0; i < 108; i++)
         if (g_planets[i].owner > 0)
-            if (g_planets[i].owner == g_planets[i]._08)
-                g_players[g_planets[i].owner].develop += (g_planets[i].pop_cur + g_planets[i]._10) / 16;
+            if (g_planets[i].owner == g_planets[i].orig_owner)
+                g_players[g_planets[i].owner].develop += (g_planets[i].pop_cur + g_planets[i].industry) / 16;
             else
                 g_players[g_planets[i].owner].conquest += g_planets[i].pop_cur / 4
-                    + g_planets[i]._10 / 8 + g_planets[i]._16 / 16;
+                    + g_planets[i].industry / 8 + g_planets[i].pdbs / 16;
     totalp = 0;
     for (g_cur_player = 1; g_cur_player < 5; g_cur_player++) {
         g_players[g_cur_player].has_moved = 0;
@@ -1112,12 +1112,12 @@ void turn_end()
             + (int)g_players[g_cur_player].w_des * g_players[g_cur_player].destruct / 2
             + (int)g_players[g_cur_player].w_dev * g_players[g_cur_player].develop / 2;
         if (g_options[9] && (((unsigned char *)&g_players[g_cur_player])[18] & 0xc0) == 0x80)
-            g_players[g_cur_player]._02 += 200;
+            g_players[g_cur_player].rps += 200;
         if (g_advanced && ((((unsigned char *)&g_players[g_cur_player])[18] & 0xc0) == 0x40
                        || (((unsigned char *)&g_players[g_cur_player])[18] & 0xc0) == 0x80))
-            g_players[g_cur_player]._02 += 50;
+            g_players[g_cur_player].rps += 50;
         if (!g_advanced)
-            g_players[g_cur_player]._02 += g_players[g_cur_player]._02 / 16;
+            g_players[g_cur_player].rps += g_players[g_cur_player].rps / 16;
     }
     owp = 0;
     if (g_turn >= g_game_len) {
@@ -1312,24 +1312,24 @@ void novas()
     cand = -1;
     nnovas = 0;
     for (s = 0; s < 54; s++)
-        if (g_stars[s]._1c == 1)
+        if (g_stars[s].nova == 1)
             cand = s;
-        else if (g_stars[s]._1c == 2)
+        else if (g_stars[s].nova == 2)
             nnovas++;
     if (cand > -1) {
         chance = g_turn / 10 + (6 - g_nova_timer) * 5 + 8;
         if (rnd(100) < chance) {
             map_goto(cand, 0);
-            g_stars[cand]._1c = 2;
+            g_stars[cand].nova = 2;
             map_draw(0, 0);
             cursor_hide(g_cursor_row, g_cursor_col);
             sfx_growl();
             for (plx = g_stars[cand].first_planet;
                  plx < g_stars[cand].first_planet + g_stars[cand].nplanets; plx++) {
                 planet_kill(plx);
-                g_planets[plx]._0e = 0;
-                g_planets[plx]._0a = 0;
-                g_planets[plx]._14 = 0;
+                g_planets[plx].ind_max = 0;
+                g_planets[plx].pop_max = 0;
+                g_planets[plx].planet_env = 0;
             }
             g_stars[cand].nplanets = 0;
             g_stars[cand].first_planet = 0;
@@ -1344,7 +1344,7 @@ void novas()
                                      * this branch's "g_nova_timer = 0", as the
                                      * original has it */
             if (rnd(100) < (6 - g_nova_timer) * 5 + 10) {
-                g_stars[cand]._1c == 0;     /* sic: meant to calm the star */
+                g_stars[cand].nova == 0;     /* sic: meant to calm the star */
                 g_nova_timer = 0;
                 break;
             }
@@ -1354,7 +1354,7 @@ void novas()
     }
     do
         s = rnd(54) - 1;
-    while (g_stars[s]._1c == 2);
+    while (g_stars[s].nova == 2);
     chance = g_turn / 10;
     plx = g_stars[s].first_planet;  /* the for loop, written lost_vp: after the
                                      * for (;;) above C2 no longer inverts it */
@@ -1368,7 +1368,7 @@ void novas()
 test:   ;
     } while (plx < g_stars[s].first_planet + g_stars[s].nplanets);
     if (rnd(100) < chance) {
-        g_stars[s]._1c = 1;
+        g_stars[s].nova = 1;
         g_nova_timer = 5;
     }
 }

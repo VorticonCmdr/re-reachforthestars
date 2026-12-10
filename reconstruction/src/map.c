@@ -316,7 +316,7 @@ int player, show;
                     if (b0)
                         ch = 0xce;
                 }
-                if (g_stars[v2]._1c >= 2)
+                if (g_stars[v2].nova >= 2)
                     ch = 0xde;
                 star_draw(col2, row2, v2, mask0, ch);
             }
@@ -385,7 +385,7 @@ int player, show;
                     if (b0)
                         chw = 0xce;
                 }
-                if (g_stars[v2]._1c >= 2)
+                if (g_stars[v2].nova >= 2)
                     chw = 0xde;
                 star_draw(col0, row, v2, mask0, chw);
             }
@@ -443,7 +443,7 @@ void stars_redraw()
     for (row = -1; row <= g_map_rows; row++) {
         for (col0 = 0; col0 < g_map_cols; col0++) {
             vs = g_grid[gx][gy];
-            if (vs > -1 && vs < 55 && g_stars[vs]._1c != 2)
+            if (vs > -1 && vs < 55 && g_stars[vs].nova != 2)
                 star_redraw(vs, 1);
             if (++gx >= 34)
                 gx = 0;

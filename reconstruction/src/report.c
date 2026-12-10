@@ -343,13 +343,13 @@ void exp_draw()
                         win_puts("(*)");
                 }
                 win_pad(c3x);
-                sprintf(g_tmp, "%3d ", g_planets[pl2]._0a);
+                sprintf(g_tmp, "%3d ", g_planets[pl2].pop_max);
                 win_puts(g_tmp);
                 win_pad(c4);
-                sprintf(g_tmp, "%3d ", g_planets[pl2]._0e);
+                sprintf(g_tmp, "%3d ", g_planets[pl2].ind_max);
                 win_puts(g_tmp);
                 win_pad(c5w);
-                sprintf(g_tmp, "%3d ", g_planets[pl2]._14 / 5 * 5);
+                sprintf(g_tmp, "%3d ", g_planets[pl2].planet_env / 5 * 5);
                 win_puts(g_tmp);
                 win_pad(wcols0);
             }

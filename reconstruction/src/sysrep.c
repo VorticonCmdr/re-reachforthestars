@@ -77,10 +77,10 @@ int star, x, y, w, h;
     right = x + w;
     bottom = y + h;
     gotoxy(x, rowi = y);
-    if (g_stars[star]._1c == 1) {
+    if (g_stars[star].nova == 1) {
         win_pad((padxw = (w - str_len("WARNING:    Unstable Star")) / 2) + x);
         win_puts("WARNING:    Unstable Star");
-    } else if (g_stars[star]._1c == 2) {
+    } else if (g_stars[star].nova == 2) {
         win_pad((padxw = (w - str_len("Nova Remnant")) / 2) + x);
         win_puts("Nova Remnant");
     } else {
@@ -130,7 +130,7 @@ int star, x, y, w, h;
                 if (g_planets[plw].event)
                     ;
                 gotoxy(colxx, row2++);
-                sprintf(g_tmp, "# %1d", g_planets[plw]._02);
+                sprintf(g_tmp, "# %1d", g_planets[plw].num);
                 win_puts(g_tmp);
                 win_pad(padxw);
                 gotoxy(colxx, row2++);
@@ -143,31 +143,31 @@ int star, x, y, w, h;
                 else {
                     sprintf(g_tmp, "  %1d/", g_planets[plw].owner);
                     win_puts(g_tmp);
-                    if (g_planets[plw]._08 == g_planets[plw].owner)
+                    if (g_planets[plw].orig_owner == g_planets[plw].owner)
                         win_puts("  *");
                     else {
-                        sprintf(g_tmp, " (%1d)", g_planets[plw]._08);
+                        sprintf(g_tmp, " (%1d)", g_planets[plw].orig_owner);
                         win_puts(g_tmp);
                     }
                 }
                 win_pad(padxw);
                 gotoxy(colxx, row2++);
-                sprintf(g_tmp, "%3d/%3d", g_planets[plw].pop_cur, g_planets[plw]._0a);
+                sprintf(g_tmp, "%3d/%3d", g_planets[plw].pop_cur, g_planets[plw].pop_max);
                 win_puts(g_tmp);
                 win_pad(padxw);
                 gotoxy(colxx, row2++);
-                sprintf(g_tmp, "%3d/%3d", g_planets[plw]._10, g_planets[plw]._0e);
+                sprintf(g_tmp, "%3d/%3d", g_planets[plw].industry, g_planets[plw].ind_max);
                 win_puts(g_tmp);
                 win_pad(padxw);
                 gotoxy(colxx, row2++);
-                sprintf(g_tmp, "%3d/%3d", g_planets[plw]._12, g_planets[plw]._14);
+                sprintf(g_tmp, "%3d/%3d", g_planets[plw].soc_env, g_planets[plw].planet_env);
                 win_puts(g_tmp);
                 win_pad(padxw);
                 gotoxy(colxx, row2++);
                 if (g_advanced)
-                    sprintf(g_tmp, "%3d/%3d", g_planets[plw]._16, g_planets[plw]._18);
+                    sprintf(g_tmp, "%3d/%3d", g_planets[plw].pdbs, g_planets[plw].armies);
                 else
-                    sprintf(g_tmp, "%3d", g_planets[plw]._16);
+                    sprintf(g_tmp, "%3d", g_planets[plw].pdbs);
                 win_puts(g_tmp);
                 win_pad(padxw);
                 gotoxy(colxx, row2++);
@@ -201,7 +201,7 @@ int star, x, y, w, h;
                 padxw = g_syscol[k + 1] + x;
                 rowi = y + 2;
                 gotoxy(colxx, rowi++);
-                sprintf(g_tmp, "# %1d", g_planets[plw]._02);
+                sprintf(g_tmp, "# %1d", g_planets[plw].num);
                 win_puts(g_tmp);
                 win_pad(padxw);
                 gotoxy(colxx, rowi++);
@@ -212,15 +212,15 @@ int star, x, y, w, h;
                 win_puts("......");
                 win_pad(padxw);
                 gotoxy(colxx, rowi++);
-                sprintf(g_tmp, "%3d", g_planets[plw]._0a / 5 * 5);
+                sprintf(g_tmp, "%3d", g_planets[plw].pop_max / 5 * 5);
                 win_puts(g_tmp);
                 win_pad(padxw);
                 gotoxy(colxx, rowi++);
-                sprintf(g_tmp, "%3d", g_planets[plw]._0e / 5 * 5);
+                sprintf(g_tmp, "%3d", g_planets[plw].ind_max / 5 * 5);
                 win_puts(g_tmp);
                 win_pad(padxw);
                 gotoxy(colxx, rowi++);
-                sprintf(g_tmp, "%3d", g_planets[plw]._14 / 5 * 5);
+                sprintf(g_tmp, "%3d", g_planets[plw].planet_env / 5 * 5);
                 win_puts(g_tmp);
                 win_pad(padxw);
                 gotoxy(colxx, rowi++);

@@ -122,14 +122,14 @@ void game_new()
         g_stars[i0].y = g_star_pos[i0][1];
         for (j = 1; j < 5; j++)
             g_stars[i0].seen[j] = 0;
-        g_stars[i0]._1c = 0;
+        g_stars[i0].nova = 0;
     }
     for (i0 = 1; i0 < 5; i0++) {
-        g_players[i0].tech_b = 2;
-        g_players[i0]._02 = 200;
+        g_players[i0].level = 2;
+        g_players[i0].rps = 200;
         g_players[i0].ship_rps = 0;
         g_players[i0].tech_ship = 0;
-        g_players[i0]._08 = 0;
+        g_players[i0].nav_rps = 0;
         g_players[i0].tech_r = 0;
         g_players[i0].ind_rps = 0;
         g_players[i0].tech_i = 0;
@@ -143,11 +143,11 @@ void game_new()
         g_players[i0].w_des = 2;
         g_players[i0].w_con = 2;
     }
-    g_players[1].tech_b = 3;
+    g_players[1].level = 3;
     g_options[11] = 0;
     for (i0 = 0; i0 < 108; i0++) {
         g_planets[i0].owner = 0;
-        g_planets[i0]._08 = 0;
+        g_planets[i0].orig_owner = 0;
         g_planets[i0].star = -1;
     }
     g_2E5A = 0;
@@ -178,7 +178,7 @@ void setup_screen()
     RECT r;
 
     g_5B08 = 1;
-    g_init_rps = g_players[1]._02;
+    g_init_rps = g_players[1].rps;
     g_have_savename = 0;
     g_idle_hook_on = 0;
     g_mapwin->shown = 0;
@@ -297,16 +297,16 @@ void setup_screen()
                 for (i = 1; i < 5; i++) {
                     it0 = it0->next;
                     if (it0->flags & ITEM_TICK)
-                        g_players[i].tech_b = 3;
+                        g_players[i].level = 3;
                     it0 = it0->next;
                     if (it0->flags & ITEM_TICK)
-                        g_players[i].tech_b = 0;
+                        g_players[i].level = 0;
                     it0 = it0->next;
                     if (it0->flags & ITEM_TICK)
-                        g_players[i].tech_b = 1;
+                        g_players[i].level = 1;
                     it0 = it0->next;
                     if (it0->flags & ITEM_TICK)
-                        g_players[i].tech_b = 2;
+                        g_players[i].level = 2;
                     it0 = it0->next;
                 }
                 g_game_len = it0->value;
@@ -319,7 +319,7 @@ void setup_screen()
         if (!g_restored) {
             if (g_options[11])
                 for (j = 1; j < 5; j++)
-                    if (g_players[j].tech_b < 3) {
+                    if (g_players[j].level < 3) {
                         g_players[j].w_dev = rnd(3);
                         g_players[j].w_bat = rnd(3);
                         g_players[j].w_con = rnd(3);
@@ -429,13 +429,13 @@ void player_items()
     do {
         it->value = (int)g_names[p];
         it = it->next;
-        it->flags = (g_players[p].tech_b == 3 ? ITEM_TICK : 0) + p + 0x900;
+        it->flags = (g_players[p].level == 3 ? ITEM_TICK : 0) + p + 0x900;
         it = it->next;
-        it->flags = (!g_players[p].tech_b ? ITEM_TICK : 0) + p + 0x900;
+        it->flags = (!g_players[p].level ? ITEM_TICK : 0) + p + 0x900;
         it = it->next;
-        it->flags = (g_players[p].tech_b == 1 ? ITEM_TICK : 0) + p + 0x900;
+        it->flags = (g_players[p].level == 1 ? ITEM_TICK : 0) + p + 0x900;
         it = it->next;
-        it->flags = (g_players[p].tech_b == 2 ? ITEM_TICK : 0) + p + 0x900;
+        it->flags = (g_players[p].level == 2 ? ITEM_TICK : 0) + p + 0x900;
         it = it->next;
     } while (++p < 5);
     it->flags = 0x4100;
@@ -448,22 +448,22 @@ void planet_new(klass, s)
 int klass, s;
 {
     if (g_stars[s].first_planet == g_nextpl)
-        g_planets[g_nextpl]._02 = rnd(4) - 1;
+        g_planets[g_nextpl].num = rnd(4) - 1;
     else
-        g_planets[g_nextpl]._02 = g_planets[g_nextpl - 1]._02 + rnd(3);
+        g_planets[g_nextpl].num = g_planets[g_nextpl - 1].num + rnd(3);
     g_planets[g_nextpl].star = s;
     g_planets[g_nextpl].klass = klass;
     g_planets[g_nextpl].event = 0;
     g_planets[g_nextpl].owner = 0;
-    g_planets[g_nextpl]._08 = 0;
-    g_planets[g_nextpl]._0a = g_nppop[klass] + rnd(g_nppopd[klass]) * 5;
-    g_planets[g_nextpl]._0e = g_npind[klass] + rnd(g_npindd[klass]) * 5;
-    g_planets[g_nextpl]._14 = g_npenv[klass] + rnd(g_npenvd[klass]) * 5;
+    g_planets[g_nextpl].orig_owner = 0;
+    g_planets[g_nextpl].pop_max = g_nppop[klass] + rnd(g_nppopd[klass]) * 5;
+    g_planets[g_nextpl].ind_max = g_npind[klass] + rnd(g_npindd[klass]) * 5;
+    g_planets[g_nextpl].planet_env = g_npenv[klass] + rnd(g_npenvd[klass]) * 5;
     g_planets[g_nextpl].pop_cur = 0;
-    g_planets[g_nextpl]._10 = 0;
-    g_planets[g_nextpl]._12 = 0;
-    g_planets[g_nextpl]._16 = 0;
-    g_planets[g_nextpl]._18 = 0;
+    g_planets[g_nextpl].industry = 0;
+    g_planets[g_nextpl].soc_env = 0;
+    g_planets[g_nextpl].pdbs = 0;
+    g_planets[g_nextpl].armies = 0;
     g_planets[g_nextpl].planned = 0;
     g_nextpl++;
 }
@@ -489,7 +489,7 @@ void homes_place()
             for (j = 1; j < ps; j++)
                 if (star_dist(&g_stars[sp], &g_stars[g_players[j].home]) < 6)
                     okw = 0;
-            if (g_advanced && g_players[ps].tech_b < 3) {
+            if (g_advanced && g_players[ps].level < 3) {
                 close = 0;
                 for (j = 0; j < 54 && !close; j++)
                     if (j != sp && star_dist(&g_stars[sp], &g_stars[j]) < 4)
@@ -501,15 +501,15 @@ void homes_place()
         if (g_stars[sp].nplanets > 1) {
             for (plx = g_stars[sp].first_planet + 1;
                     plx < g_stars[sp].first_planet + g_stars[sp].nplanets; plx++) {
-                g_planets[plx]._0a = 0;
-                g_planets[plx]._0e = 0;
-                g_planets[plx]._14 = 0;
+                g_planets[plx].pop_max = 0;
+                g_planets[plx].ind_max = 0;
+                g_planets[plx].planet_env = 0;
             }
             g_stars[sp].nplanets = 1;
         }
         plx = g_stars[sp].first_planet;
         g_planets[plx].owner = ps;
-        g_planets[plx]._08 = ps;
+        g_planets[plx].orig_owner = ps;
         g_planets[plx].klass = 0;
         r = rnd(8);
         bonus2 = 10;
@@ -517,32 +517,32 @@ void homes_place()
             bonus2 = 5;
         else if (r == 8)
             bonus2 = 15;
-        g_planets[plx]._0a = bonus2 + 80;
+        g_planets[plx].pop_max = bonus2 + 80;
         r = rnd(8);
         if (r == 1)
             bonus2 = 5;
         else if (r == 8)
             bonus2 = 15;
-        g_planets[plx]._0e = bonus2 + 30;
+        g_planets[plx].ind_max = bonus2 + 30;
         r = rnd(8);
         if (r == 1)
             bonus2 = 5;
         else if (r == 8)
             bonus2 = 15;
-        g_planets[plx]._14 = bonus2 + 65;
-        if (g_planets[plx]._14 > 75)
-            g_planets[plx]._14 = 75;
+        g_planets[plx].planet_env = bonus2 + 65;
+        if (g_planets[plx].planet_env > 75)
+            g_planets[plx].planet_env = 75;
         if (g_options[0] && ps == 1) {
-            g_planets[plx]._0a = 90;
-            g_planets[plx]._0e = 40;
-            g_planets[plx]._14 = 75;
+            g_planets[plx].pop_max = 90;
+            g_planets[plx].ind_max = 40;
+            g_planets[plx].planet_env = 75;
         }
         g_planets[plx].pop_cur = 50;
-        g_planets[plx]._10 = 15;
-        g_planets[plx]._12 = 52;
-        g_planets[plx]._16 = 12;
+        g_planets[plx].industry = 15;
+        g_planets[plx].soc_env = 52;
+        g_planets[plx].pdbs = 12;
         if (g_advanced)
-            g_planets[plx]._18 = 6;
+            g_planets[plx].armies = 6;
         g_players[ps].home = sp;
         g_stars[sp].seen[ps] = 1;
     } while (++ps < 5);
@@ -936,7 +936,7 @@ void costs_read()
     }
     if (!g_restored)
         for (p = 1; p < 5; p++)
-            g_players[p]._02 = 100 * it->value;
+            g_players[p].rps = 100 * it->value;
 }
 
 /* 0720:2058 -- builds the Movement Points window; with buttons, adds
@@ -1020,7 +1020,7 @@ void vp_select()
     win_select(g_selwin);
     for (i = 1; i < 5; i++)
         item_add(g_selwin, 1, i - 1, g_names[i],
-            g_players[i].tech_b == 3 ? 0x2100 : 0x2000);
+            g_players[i].level == 3 ? 0x2100 : 0x2000);
     i = win_dialog(g_selwin, ng_nothing, 0) + 1;
     win_close(g_selwin);
     if (i > 0)
@@ -1107,9 +1107,9 @@ void homes_random()
         if (g_stars[s].nplanets > 0) {
             for (k = g_stars[s].first_planet;
                  k < g_stars[s].first_planet + g_stars[s].nplanets; k++) {
-                g_planets[k]._0a = 0;
-                g_planets[k]._0e = 0;
-                g_planets[k]._14 = 0;
+                g_planets[k].pop_max = 0;
+                g_planets[k].ind_max = 0;
+                g_planets[k].planet_env = 0;
             }
             g_stars[s].nplanets = 0;
         }
@@ -1117,8 +1117,8 @@ void homes_random()
         g_stars[s].seen[pp] = 1;
         nf = fleet_new(s, pp, 4, 40, 2, 0, 0, 0);
         g_starfleet[s][pp] = nf;
-        if (g_players[pp]._02 == 200)
-            g_players[pp]._02 = 400;
+        if (g_players[pp].rps == 200)
+            g_players[pp].rps = 400;
     }
 }
 

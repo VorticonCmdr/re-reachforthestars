@@ -194,7 +194,7 @@ typedef struct star {           /* 30 bytes, g_stars[54] */
     int  _0e, _10, _12, _14, _16;
     int  nplanets;              /* +18 */
     int  first_planet;          /* +1A index into g_planets */
-    int  _1c;                   /* +1C >= 2: blocked */
+    int  nova;                   /* +1C >= 2: blocked */
 } STAR;
 
 typedef struct fleet {          /* 22 bytes, g_fleets[108], [0] unused */
@@ -208,27 +208,27 @@ typedef struct fleet {          /* 22 bytes, g_fleets[108], [0] unused */
 
 typedef struct planet {         /* 26 bytes */
     int  star;                  /* +00 */
-    int  _02;
+    int  num;
     unsigned klass : 2;         /* +04 index into g_planet_class */
     unsigned planned : 1;          /*     cleared after production */
     unsigned event : 3;         /*     1 riots, 2 rebels, 3 quakes, 4 pollution, 5 plague */
     unsigned : 10;
     int  owner;                 /* +06 */
-    int  _08;                   /* +08 original owner (shown as "(n)") */
-    int  _0a, pop_cur;              /* +0A population: maximum, current */
-    int  _0e, _10;              /* +0E industry: second, first figure */
-    int  _12, _14;              /* +12 environment */
-    int  _16, _18;              /* +16 defence (second figure only in DGROUP:5162 games) */
+    int  orig_owner;                   /* +08 original owner (shown as "(n)") */
+    int  pop_max, pop_cur;              /* +0A population: maximum, current */
+    int  ind_max, industry;              /* +0E industry: second, first figure */
+    int  soc_env, planet_env;              /* +12 environment */
+    int  pdbs, armies;              /* +16 defence (second figure only in g_advanced games) */
 } PLANET;
 
 typedef struct player {         /* 22 bytes */
     int  home;                  /* +00 */
-    int  _02, ship_rps, ind_rps, _08;
+    int  rps, ship_rps, ind_rps, nav_rps;
     int  develop, battles;      /* +0A victory points by category */
     int  conquest, destruct;    /* +0E */
     unsigned w_dev : 3;         /* +12 weights of the four categories */
     unsigned w_bat : 3;
-    unsigned tech_b : 2;
+    unsigned level : 2;
     unsigned w_con : 3;
     unsigned w_des : 3;
     unsigned tech_ship : 2;        /*     planet defence type: ships[1..3] */
@@ -243,17 +243,17 @@ extern STAR   g_stars[];                /* DGROUP:5166 */
 extern FLEET  g_fleets[];               /* DGROUP:200E */
 extern PLANET g_planets[];              /* DGROUP:457E */
 typedef struct plan {           /* 42 bytes: a planet's orders for this turn */
-    int  rp_avail;                   /* +00 RPs left, added to the owner's PLAYER._02 */
-    int  _02;
-    int  industry;              /* +04 added to PLANET._10 */
-    int  social;                /* +06 social environment, PLANET._12 */
-    int  envir;                 /* +08 planet environment, PLANET._14 */
+    int  rp_avail;                   /* +00 RPs left, added to the owner's PLAYER.rps */
+    int  borrowed;
+    int  industry;              /* +04 added to PLANET.industry */
+    int  social;                /* +06 social environment, PLANET.soc_env */
+    int  envir;                 /* +08 planet environment, PLANET.planet_env */
     int  service;               /* +0A service population */
-    int  pdb_maint, pdb_new;    /* +0C planetary defence bases (PLANET._16) */
-    int  army_maint, army_new;  /* +10 armies (PLANET._18), option 10 only */
+    int  pdb_maint, pdb_new;    /* +0C planetary defence bases (PLANET.pdbs) */
+    int  army_maint, army_new;  /* +10 armies (PLANET.armies), option 10 only */
     int  ships[6];              /* +14 colonists, scouts, Mark 1-4 */
     int  ship_tech;             /* +20 RPs added to PLAYER.ship_rps */
-    int  nav_tech;              /* +22 PLAYER._08, option 10 only */
+    int  nav_tech;              /* +22 PLAYER.nav_rps, option 10 only */
     int  ind_tech;              /* +24 PLAYER.ind_rps, option 10 only */
     int  interdicted;
     int  mult;                  /* +28 cost multiplier */
@@ -352,13 +352,13 @@ typedef struct ai {             /* 26 bytes, g_ai[5]: computer player state */
     unsigned lv_r : 2;          /*     range, */
     unsigned lv_i : 2;          /*     industry */
     unsigned wait2 : 4;         /*     turns left in build-up mode */
-    int  _02;                   /* +02 */
+    int  atk_need;                   /* +02 */
     int  target;                /* +04 star to attack */
     int  base;                  /* +06 star the attack starts from */
-    int  _08;                   /* +08 star */
-    int  _0a[5];                /* +0A per player */
+    int  homebase;                   /* +08 star */
+    int  grudge[5];                /* +0A per player */
     int  ships;                 /* +14 ships of type 0 (type 2 with option 10) */
-    int  _16, _18;              /* +16 */
+    int  tech_focus, thrift;              /* +16 */
 } AI;
 extern AI     g_ai[];                   /* DGROUP:3206 saved, 0x82 bytes */
 typedef struct mark {           /* 6 bytes: highlighted map cell */

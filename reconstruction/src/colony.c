@@ -19,7 +19,7 @@ void colon_header()
     win_puts(" Planet ID ");
     for (i = 0; i < g_stars[star].nplanets; i++) {
         gotoxy(i * 5 + 17, 0);
-        sprintf(g_tmp, "# %1d", g_planets[g_stars[star].first_planet + i]._02);
+        sprintf(g_tmp, "# %1d", g_planets[g_stars[star].first_planet + i].num);
         win_puts(g_tmp);
     }
     gotoxy(4, 1);
@@ -47,16 +47,16 @@ int colon_update()
         n2 = it->value - total + g_col_ships;
         if (g_phase == 0) {
             if (g_cur_player == g_planets[pls].owner || g_planets[pls].owner == 0) {
-                if (g_planets[pls].owner == g_planets[pls]._08
-                    && n2 > g_planets[pls]._0a - g_planets[pls].pop_cur) {
-                    n2 = g_planets[pls]._0a - g_planets[pls].pop_cur;
+                if (g_planets[pls].owner == g_planets[pls].orig_owner
+                    && n2 > g_planets[pls].pop_max - g_planets[pls].pop_cur) {
+                    n2 = g_planets[pls].pop_max - g_planets[pls].pop_cur;
                     if (n2 < 0)
                         n2 = 0;
                 }
             } else
                 n2 = 0;
         } else if (g_planets[pls].owner == g_cur_player || g_planets[pls].owner == 0
-                   || g_planets[pls]._16 > 0)
+                   || g_planets[pls].pdbs > 0)
             n2 = 0;
         if (n2 > 50 && !g_advanced)
             n2 = 50;
@@ -138,7 +138,7 @@ void colonise()
                         invade(nf, pl);
                     } else {
                         ai_hit(g_cur_player, g_planets[pl].owner, pl);
-                        g_planets[pl]._16 = itx->value;
+                        g_planets[pl].pdbs = itx->value;
                         g_planets[pl].owner = g_cur_player;
                         sys_refresh(g_cur_star);
                         g_players[g_cur_player].home = g_cur_star;
@@ -187,7 +187,7 @@ void colonise_check()
     for (i = g_stars[g_cur_star].first_planet;
          i < g_stars[g_cur_star].first_planet + g_stars[g_cur_star].nplanets; i++)
         if (g_planets[i].owner > 0 && g_planets[i].owner != g_cur_player
-            && g_planets[i]._16 < 1)
+            && g_planets[i].pdbs < 1)
             planned = 1;
     if (planned) {
         for (i = 1; i < 108; i++)

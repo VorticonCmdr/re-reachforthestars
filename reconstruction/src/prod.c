@@ -21,39 +21,39 @@ int pl;
     int losts;
 
     losts = 0;
-    g_planets[pl]._10 += g_plans[pl].industry;
-    g_planets[pl]._12 += g_plans[pl].social;
-    g_planets[pl]._14 += g_plans[pl].envir;
-    if (g_plans[pl].army_maint < g_planets[pl]._18)
-        losts -= g_planets[pl]._18 - g_plans[pl].army_maint;
-    g_planets[pl]._18 = g_plans[pl].army_maint + g_plans[pl].army_new;
+    g_planets[pl].industry += g_plans[pl].industry;
+    g_planets[pl].soc_env += g_plans[pl].social;
+    g_planets[pl].planet_env += g_plans[pl].envir;
+    if (g_plans[pl].army_maint < g_planets[pl].armies)
+        losts -= g_planets[pl].armies - g_plans[pl].army_maint;
+    g_planets[pl].armies = g_plans[pl].army_maint + g_plans[pl].army_new;
     losts += g_plans[pl].army_new;
     if (g_advanced) {
-        g_planets[pl]._16 += g_plans[pl].pdb_new;
-        if (g_planets[pl]._16 > g_planets[pl]._18 * 2)
-            g_planets[pl]._16 = g_planets[pl]._18 * 2;
+        g_planets[pl].pdbs += g_plans[pl].pdb_new;
+        if (g_planets[pl].pdbs > g_planets[pl].armies * 2)
+            g_planets[pl].pdbs = g_planets[pl].armies * 2;
     } else
-        g_planets[pl]._16 = g_plans[pl].pdb_maint + g_plans[pl].pdb_new;
-    if (g_advanced && g_planets[pl]._16 > g_planets[pl]._18 * 2)
-        g_planets[pl]._16 = g_planets[pl]._18 * 2;
+        g_planets[pl].pdbs = g_plans[pl].pdb_maint + g_plans[pl].pdb_new;
+    if (g_advanced && g_planets[pl].pdbs > g_planets[pl].armies * 2)
+        g_planets[pl].pdbs = g_planets[pl].armies * 2;
     g_players[g_planets[pl].owner].ship_rps += g_plans[pl].ship_tech;
-    g_players[g_planets[pl].owner]._08 += g_plans[pl].nav_tech;
+    g_players[g_planets[pl].owner].nav_rps += g_plans[pl].nav_tech;
     g_players[g_planets[pl].owner].ind_rps += g_plans[pl].ind_tech;
     if (g_plans[pl].ships[1] + g_plans[pl].ships[0] + g_plans[pl].ships[2] + g_plans[pl].ships[3]
         + g_plans[pl].ships[4] + g_plans[pl].ships[5] > 0)
         fleet_add(g_planets[pl].star, g_planets[pl].owner, g_plans[pl].ships[1],
                   g_plans[pl].ships[0], g_plans[pl].ships[2], g_plans[pl].ships[3],
                   g_plans[pl].ships[4], g_plans[pl].ships[5],
-                  g_players[g_planets[pl].owner].tech_b == 3);
+                  g_players[g_planets[pl].owner].level == 3);
     if (g_plans[pl].ships[0] > 0)
         losts += g_plans[pl].ships[0];
     g_planets[pl].pop_cur -= losts;
     g_plans[pl].service -= losts;
-    if (g_players[g_planets[pl].owner]._02 < 28000
-        || g_players[g_planets[pl].owner]._02 < 30000 && g_plans[pl].rp_avail <= 2000)
-        g_players[g_planets[pl].owner]._02 += g_plans[pl].rp_avail;
+    if (g_players[g_planets[pl].owner].rps < 28000
+        || g_players[g_planets[pl].owner].rps < 30000 && g_plans[pl].rp_avail <= 2000)
+        g_players[g_planets[pl].owner].rps += g_plans[pl].rp_avail;
     else
-        g_players[g_planets[pl].owner]._02 = 30000;
+        g_players[g_planets[pl].owner].rps = 30000;
     g_planets[pl].planned = 0;
 }
 
@@ -783,7 +783,7 @@ int pl;
     g_plans[pl].ship_tech = 0;
     g_plans[pl].nav_tech = 0;
     g_plans[pl].ind_tech = 0;
-    g_plans[pl]._02 = 0;
+    g_plans[pl].borrowed = 0;
 cse:
     g_plans[pl].pdb_new = 0;
     g_plans[pl].pdb_maint = 0;
@@ -805,14 +805,14 @@ cse:
         if (g_xeno[i].on && g_stars[g_planets[pl].star].x == g_xeno[i].y
             && g_stars[g_planets[pl].star].y == g_xeno[i].x)
             g_plans[pl].interdicted = 1;
-    if (g_advanced && g_planets[pl].owner != g_planets[pl]._08)
+    if (g_advanced && g_planets[pl].owner != g_planets[pl].orig_owner)
         g_plans[pl].mult = 2;
     else
         g_plans[pl].mult = 1;
     pop = g_planets[pl].pop_cur;
-    if (!g_advanced && g_planets[pl]._0a < pop)
-        pop = g_planets[pl]._0a;
-    g_plans[pl].rp_avail = g_planets[pl]._10 * g_planets[pl]._12 / 16 + pop * 2;
+    if (!g_advanced && g_planets[pl].pop_max < pop)
+        pop = g_planets[pl].pop_max;
+    g_plans[pl].rp_avail = g_planets[pl].industry * g_planets[pl].soc_env / 16 + pop * 2;
     if (g_advanced) {
         tl = g_players[g_planets[pl].owner].tech_i;
         if (tl == 3)
@@ -894,7 +894,7 @@ int player;
         if (g_costs[t + 2] <= g_players[player].ship_rps)
             g_players[player].tech_ship = t;
         if (g_advanced) {
-            if (g_costs[t + 6] <= g_players[g_cur_player]._08 && t > g_players[g_cur_player].tech_r) {
+            if (g_costs[t + 6] <= g_players[g_cur_player].nav_rps && t > g_players[g_cur_player].tech_r) {
                 g_nav_up = 1;
                 g_players[g_cur_player].tech_r = t;
             }
@@ -912,48 +912,48 @@ int pl;
 {
     int nv, growth, r;
 
-    if (g_planets[pl].pop_cur > g_planets[pl]._0a) {
+    if (g_planets[pl].pop_cur > g_planets[pl].pop_max) {
         if (g_advanced)
-            g_planets[pl].pop_cur = g_planets[pl]._0a;
+            g_planets[pl].pop_cur = g_planets[pl].pop_max;
         else {
-            g_planets[pl]._14 -= 5;
-            if (g_planets[pl]._14 < 0) {
-                g_planets[pl]._14 = 0;
+            g_planets[pl].planet_env -= 5;
+            if (g_planets[pl].planet_env < 0) {
+                g_planets[pl].planet_env = 0;
                 planet_kill(pl);
             }
         }
     }
-    if (g_planets[pl]._12 < g_planets[pl]._14)
-        g_planets[pl]._12 += rnd(5);
-    else if (g_planets[pl]._12 > g_planets[pl]._14)
-        g_planets[pl]._12 -= rnd(5);
-    if (g_planets[pl]._12 > 100)
-        g_planets[pl]._12 = 100;
-    else if (g_planets[pl]._12 < 0)
-        g_planets[pl]._12 = 0;
-    if (g_advanced && g_planets[pl]._12 >= 80 && g_planets[pl]._14 >= 80) {
+    if (g_planets[pl].soc_env < g_planets[pl].planet_env)
+        g_planets[pl].soc_env += rnd(5);
+    else if (g_planets[pl].soc_env > g_planets[pl].planet_env)
+        g_planets[pl].soc_env -= rnd(5);
+    if (g_planets[pl].soc_env > 100)
+        g_planets[pl].soc_env = 100;
+    else if (g_planets[pl].soc_env < 0)
+        g_planets[pl].soc_env = 0;
+    if (g_advanced && g_planets[pl].soc_env >= 80 && g_planets[pl].planet_env >= 80) {
         if (rnd(7) - g_planets[pl].klass + 4 > 7) {
-            g_planets[pl]._0a += 5;
-            if (g_planets[pl]._0a > 100)
-                g_planets[pl]._0a = 100;
+            g_planets[pl].pop_max += 5;
+            if (g_planets[pl].pop_max > 100)
+                g_planets[pl].pop_max = 100;
         }
         if (rnd(7) - g_planets[pl].klass + 4 > 7) {
-            g_planets[pl]._0e += 5;
-            if (g_planets[pl]._0e > 200)
-                g_planets[pl]._0e = 200;
+            g_planets[pl].ind_max += 5;
+            if (g_planets[pl].ind_max > 200)
+                g_planets[pl].ind_max = 200;
         }
     }
     if (g_planets[pl].pop_cur > 0) {
-        if (g_planets[pl]._12 < 40)
+        if (g_planets[pl].soc_env < 40)
             growth = -1;
-        else if (g_planets[pl]._12 > 80)
+        else if (g_planets[pl].soc_env > 80)
             growth = 2;
-        else if (g_planets[pl]._12 > 60)
+        else if (g_planets[pl].soc_env > 60)
             growth = 1;
         else
             growth = 0;
-        if (g_planets[pl].owner == g_planets[pl]._08) {
-            nv = g_planets[pl]._12 * 4 / 40 - 4;
+        if (g_planets[pl].owner == g_planets[pl].orig_owner) {
+            nv = g_planets[pl].soc_env * 4 / 40 - 4;
             if (nv < 0) {
                 r = -nv;
                 nv += rnd(r);
@@ -978,9 +978,9 @@ int pl;
         || g_planets[pl].pop_cur < 1)
         g_planets[pl].event = 0;
     if (g_planets[pl].pop_cur > 0 && g_plans[pl].service < g_planets[pl].pop_cur) {
-        if (g_players[g_planets[pl].owner].tech_b == 2)
+        if (g_players[g_planets[pl].owner].level == 2)
             nv = 0;
-        else if (g_players[g_planets[pl].owner].tech_b == 1)
+        else if (g_players[g_planets[pl].owner].level == 1)
             nv = 25;
         else
             nv = 50;
@@ -988,39 +988,39 @@ int pl;
             g_planets[pl].event = 1;
             nv = (g_planets[pl].pop_cur - g_plans[pl].service) / 8 + 1;
             if (rnd(33) < nv)
-                g_planets[pl]._10 = 0;
+                g_planets[pl].industry = 0;
             else {
-                g_planets[pl]._10 -= nv / 2 + 1;
-                if (g_planets[pl]._10 < 0)
-                    g_planets[pl]._10 = 0;
+                g_planets[pl].industry -= nv / 2 + 1;
+                if (g_planets[pl].industry < 0)
+                    g_planets[pl].industry = 0;
             }
             if (g_planets[pl].pop_cur >= 6)
-                g_planets[pl]._12 /= 4;
+                g_planets[pl].soc_env /= 4;
         }
     }
-    if (g_planets[pl].owner != g_planets[pl]._08) {
-        if (g_advanced && g_planets[pl]._18 * 4 < g_planets[pl].pop_cur) {
+    if (g_planets[pl].owner != g_planets[pl].orig_owner) {
+        if (g_advanced && g_planets[pl].armies * 4 < g_planets[pl].pop_cur) {
             g_planets[pl].event = 2;
-            nv = g_planets[pl].pop_cur - g_planets[pl]._18 * 4;
+            nv = g_planets[pl].pop_cur - g_planets[pl].armies * 4;
             nv = rnd(nv / 4) + nv / 4 + 1;
 cse2:
-            g_planets[pl]._18 -= nv;
-            if (g_planets[pl]._18 < 1) {
-                g_planets[pl]._18 = 0;
-                g_planets[pl].owner = g_planets[pl]._08;
+            g_planets[pl].armies -= nv;
+            if (g_planets[pl].armies < 1) {
+                g_planets[pl].armies = 0;
+                g_planets[pl].owner = g_planets[pl].orig_owner;
                 g_planets[pl].event = 0;
             }
-            if (g_planets[pl]._16 > g_planets[pl]._18 * 2)
-                g_planets[pl]._16 = g_planets[pl]._18 * 2;
-        } else if (!g_advanced && g_planets[pl]._16 * 2 < g_planets[pl].pop_cur) {
+            if (g_planets[pl].pdbs > g_planets[pl].armies * 2)
+                g_planets[pl].pdbs = g_planets[pl].armies * 2;
+        } else if (!g_advanced && g_planets[pl].pdbs * 2 < g_planets[pl].pop_cur) {
             g_planets[pl].event = 2;
-            nv = g_planets[pl].pop_cur - g_planets[pl]._16 * 2;
+            nv = g_planets[pl].pop_cur - g_planets[pl].pdbs * 2;
             nv = rnd(nv / 4) + nv / 4 + 1;
-            g_planets[pl]._16 -= nv;
+            g_planets[pl].pdbs -= nv;
 cse:
-            if (g_planets[pl]._16 < 1) {
-                g_planets[pl]._16 = 0;
-                g_planets[pl].owner = g_planets[pl]._08;
+            if (g_planets[pl].pdbs < 1) {
+                g_planets[pl].pdbs = 0;
+                g_planets[pl].owner = g_planets[pl].orig_owner;
                 g_planets[pl].event = 0;
             }
         }
@@ -1028,9 +1028,9 @@ cse:
     if (g_disasters && g_planets[pl].pop_cur > 0) {
         if (g_planets[pl].event == 4) {
             if (g_advanced) {
-                if (rnd(150) + 50 > g_planets[pl]._10)
+                if (rnd(150) + 50 > g_planets[pl].industry)
                     g_planets[pl].event = 0;
-            } else if (g_planets[pl]._10 < rnd(90) + 10)
+            } else if (g_planets[pl].industry < rnd(90) + 10)
                 g_planets[pl].event = 0;
         } else if (g_planets[pl].event == 5) {
             if (g_advanced) {
@@ -1043,12 +1043,12 @@ cse:
             if (g_advanced) {
                 if (g_planets[pl].pop_cur > rnd(100) + 50)
                     g_planets[pl].event = 5;
-                if (g_planets[pl]._10 > rnd(140) + 70)
+                if (g_planets[pl].industry > rnd(140) + 70)
                     g_planets[pl].event = 4;
             } else {
                 if (g_planets[pl].pop_cur > rnd(60) + 10)
                     g_planets[pl].event = 5;
-                if (g_planets[pl]._10 > rnd(90) + 10)
+                if (g_planets[pl].industry > rnd(90) + 10)
                     g_planets[pl].event = 4;
             }
         }
@@ -1057,22 +1057,22 @@ cse:
             g_planets[pl].pop_cur -= rnd(10);
             if (g_planets[pl].pop_cur < 1)
                 g_planets[pl].pop_cur = 1;
-            g_planets[pl]._10 -= rnd(3) - 1;
-            if (g_planets[pl]._10 < 0)
-                g_planets[pl]._10 = 0;
+            g_planets[pl].industry -= rnd(3) - 1;
+            if (g_planets[pl].industry < 0)
+                g_planets[pl].industry = 0;
             if (g_advanced) {
-                g_planets[pl]._18 -= rnd(3) - 1;
-                if (g_planets[pl]._18 < 0) {
-                    g_planets[pl]._18 = 0;
-                    if (g_planets[pl].owner != g_planets[pl]._08)
-                        g_planets[pl].owner = g_planets[pl]._08;
+                g_planets[pl].armies -= rnd(3) - 1;
+                if (g_planets[pl].armies < 0) {
+                    g_planets[pl].armies = 0;
+                    if (g_planets[pl].owner != g_planets[pl].orig_owner)
+                        g_planets[pl].owner = g_planets[pl].orig_owner;
                 }
             } else {
-                g_planets[pl]._16 -= rnd(3) - 1;
-                if (g_planets[pl]._16 < 0) {
-                    g_planets[pl]._16 = 0;
-                    if (g_planets[pl].owner != g_planets[pl]._08)
-                        g_planets[pl].owner = g_planets[pl]._08;
+                g_planets[pl].pdbs -= rnd(3) - 1;
+                if (g_planets[pl].pdbs < 0) {
+                    g_planets[pl].pdbs = 0;
+                    if (g_planets[pl].owner != g_planets[pl].orig_owner)
+                        g_planets[pl].owner = g_planets[pl].orig_owner;
                 }
             }
             break;
@@ -1081,39 +1081,39 @@ cse:
             if (g_planets[pl].pop_cur < 1)
                 g_planets[pl].pop_cur = 1;
             if (g_advanced) {
-                g_planets[pl]._18 -= rnd(5);
-                if (g_planets[pl]._18 < 0) {
-                    g_planets[pl]._18 = 0;
-                    if (g_planets[pl].owner != g_planets[pl]._08)
-                        g_planets[pl].owner = g_planets[pl]._08;
+                g_planets[pl].armies -= rnd(5);
+                if (g_planets[pl].armies < 0) {
+                    g_planets[pl].armies = 0;
+                    if (g_planets[pl].owner != g_planets[pl].orig_owner)
+                        g_planets[pl].owner = g_planets[pl].orig_owner;
                 }
-                if (g_planets[pl]._16 > g_planets[pl]._18 * 2)
-                    g_planets[pl]._16 = g_planets[pl]._18 * 2;
+                if (g_planets[pl].pdbs > g_planets[pl].armies * 2)
+                    g_planets[pl].pdbs = g_planets[pl].armies * 2;
             }
-            g_planets[pl]._14 -= rnd(5);
-            if (g_planets[pl]._14 < 0)
-                g_planets[pl]._14 = 0;
-            g_planets[pl]._10--;
-            if (g_planets[pl]._10 < 0)
-                g_planets[pl]._10 = 0;
+            g_planets[pl].planet_env -= rnd(5);
+            if (g_planets[pl].planet_env < 0)
+                g_planets[pl].planet_env = 0;
+            g_planets[pl].industry--;
+            if (g_planets[pl].industry < 0)
+                g_planets[pl].industry = 0;
             break;
         case 5:
             g_planets[pl].pop_cur -= rnd(10);
             if (g_planets[pl].pop_cur < 1)
                 g_planets[pl].pop_cur = 1;
             if (g_advanced) {
-                g_planets[pl]._18 -= rnd(5);
-                if (g_planets[pl]._18 < 0) {
-                    g_planets[pl]._18 = 0;
-                    if (g_planets[pl].owner != g_planets[pl]._08)
-                        g_planets[pl].owner = g_planets[pl]._08;
+                g_planets[pl].armies -= rnd(5);
+                if (g_planets[pl].armies < 0) {
+                    g_planets[pl].armies = 0;
+                    if (g_planets[pl].owner != g_planets[pl].orig_owner)
+                        g_planets[pl].owner = g_planets[pl].orig_owner;
                 }
-                if (g_planets[pl]._16 > g_planets[pl]._18 * 2)
-                    g_planets[pl]._16 = g_planets[pl]._18 * 2;
+                if (g_planets[pl].pdbs > g_planets[pl].armies * 2)
+                    g_planets[pl].pdbs = g_planets[pl].armies * 2;
             }
-            g_planets[pl]._12 -= rnd(10);
-            if (g_planets[pl]._12 < 0)
-                g_planets[pl]._12 = 0;
+            g_planets[pl].soc_env -= rnd(10);
+            if (g_planets[pl].soc_env < 0)
+                g_planets[pl].soc_env = 0;
             break;
         }
     }
@@ -1129,35 +1129,35 @@ int pl;
     if (g_plans[pl].interdicted)
         budget = g_plans[pl].rp_avail;
     else {
-        if (g_players[g_cur_player]._02 > 25000)
+        if (g_players[g_cur_player].rps > 25000)
             cap = 25000;
         else
-            cap = g_players[g_cur_player]._02;
+            cap = g_players[g_cur_player].rps;
         budget = g_plans[pl].rp_avail + cap;
     }
     techv = g_players[g_planets[pl].owner].tech_ship;
     if (g_advanced) {
         sum = g_plans[pl].ships[0] + g_plans[pl].ships[2] + g_plans[pl].ships[3]
             + g_plans[pl].ships[4] + g_plans[pl].ships[5];
-        avail = g_planets[pl]._10 / 8 - sum;
+        avail = g_planets[pl].industry / 8 - sum;
     } else {
         sum = g_plans[pl].ships[2] + g_plans[pl].ships[3] + g_plans[pl].ships[4]
             + g_plans[pl].ships[5];
-        avail = g_planets[pl]._10 - sum;
+        avail = g_planets[pl].industry - sum;
     }
-    g_pm01 = g_planets[pl]._0e - g_planets[pl]._10;
+    g_pm01 = g_planets[pl].ind_max - g_planets[pl].industry;
     if (g_advanced && g_pm01 > g_planets[pl].pop_cur / 2)
         g_pm01 = g_planets[pl].pop_cur / 2;
     g_pon01 = g_pm01;
     if (g_pm01 > budget / (g_plans[pl].mult * g_costs[0]) + g_plans[pl].industry)
         g_pm01 = budget / (g_plans[pl].mult * g_costs[0]) + g_plans[pl].industry;
-    g_pon02 = 100 - g_planets[pl]._12;
+    g_pon02 = 100 - g_planets[pl].soc_env;
     g_pm02 = budget / (g_plans[pl].mult * g_costs[29]) + g_plans[pl].social;
     if (g_pm02 > g_pon02)
         g_pm02 = g_pon02;
     if (g_pm02 > 100 / (g_plans[pl].mult * g_costs[29]))
         g_pm02 = 100 / (g_plans[pl].mult * g_costs[29]);
-    g_pon03 = 100 - g_planets[pl]._14;
+    g_pon03 = 100 - g_planets[pl].planet_env;
     g_pm03 = budget / (g_plans[pl].mult * g_costs[30]) + g_plans[pl].envir;
     if (g_pm03 > g_pon03)
         g_pm03 = g_pon03;
@@ -1170,19 +1170,19 @@ int pl;
         g_pm05 = 0;
         g_pon05 = 0;
     } else {
-        g_pm05 = g_planets[pl]._16;
+        g_pm05 = g_planets[pl].pdbs;
         g_pon05 = g_pm05;
         if (g_pm05 > budget / g_costs[techv + 14] + g_plans[pl].pdb_maint)
             g_pm05 = budget / g_costs[techv + 14] + g_plans[pl].pdb_maint;
     }
     if (g_advanced) {
-        g_pm06 = g_planets[pl]._10 / 8;
-        if (g_pm06 > g_planets[pl]._18 * 2 - g_planets[pl]._16)
-            g_pm06 = g_planets[pl]._18 * 2 - g_planets[pl]._16;
+        g_pm06 = g_planets[pl].industry / 8;
+        if (g_pm06 > g_planets[pl].armies * 2 - g_planets[pl].pdbs)
+            g_pm06 = g_planets[pl].armies * 2 - g_planets[pl].pdbs;
         if (g_pm06 < 0)
             g_pm06 = 0;
-    } else if (g_planets[pl].owner == g_planets[pl]._08) {
-        g_pm06 = 50 - g_planets[pl]._16;
+    } else if (g_planets[pl].owner == g_planets[pl].orig_owner) {
+        g_pm06 = 50 - g_planets[pl].pdbs;
         if (g_pm06 > 5)
             g_pm06 = 5;
         else if (g_pm06 < 0)
@@ -1193,7 +1193,7 @@ int pl;
     if (g_pm06 > budget / (g_costs[techv + 18] * g_plans[pl].mult) + g_plans[pl].pdb_new)
         g_pm06 = budget / (g_costs[techv + 18] * g_plans[pl].mult) + g_plans[pl].pdb_new;
     if (g_advanced) {
-        if (g_planets[pl].owner != g_planets[pl]._08)
+        if (g_planets[pl].owner != g_planets[pl].orig_owner)
             g_pm09 = 0;
         else {
             g_pm09 = g_planets[pl].pop_cur / 8 - g_plans[pl].army_new;
@@ -1202,25 +1202,25 @@ int pl;
         }
     } else {
         g_pm09 = g_planets[pl].pop_cur / 4;
-        if (g_planets[pl].pop_cur > g_planets[pl]._0a)
-            g_pm09 = g_planets[pl]._0a / 4 + g_planets[pl].pop_cur - g_planets[pl]._0a;
-        if (g_planets[pl].owner != g_planets[pl]._08 && g_pm09 > 5)
+        if (g_planets[pl].pop_cur > g_planets[pl].pop_max)
+            g_pm09 = g_planets[pl].pop_max / 4 + g_planets[pl].pop_cur - g_planets[pl].pop_max;
+        if (g_planets[pl].owner != g_planets[pl].orig_owner && g_pm09 > 5)
             g_pm09 = 5;
     }
-    if (g_stars[g_planets[pl].star]._1c == 1)
+    if (g_stars[g_planets[pl].star].nova == 1)
         g_pm09 = g_planets[pl].pop_cur - 1;
     g_pon09 = g_pm09;
     if (g_pm09 > g_plans[pl].ships[0] + budget / g_costs[1])
         g_pm09 = g_plans[pl].ships[0] + budget / g_costs[1];
     else if (g_pm09 < 0)
         g_pm09 = 0;
-    g_pm07 = g_planets[pl]._18;
+    g_pm07 = g_planets[pl].armies;
     g_pon07 = g_pm07;
     if (g_pm07 > budget / (g_plans[pl].mult * g_costs[22]) + g_plans[pl].army_maint)
         g_pm07 = budget / (g_plans[pl].mult * g_costs[22]) + g_plans[pl].army_maint;
     g_pon08 = 0;
     if (g_advanced) {
-        if (g_planets[pl].owner != g_planets[pl]._08)
+        if (g_planets[pl].owner != g_planets[pl].orig_owner)
             g_pm08 = 0;
         else {
             g_pm08 = g_planets[pl].pop_cur / 8 - g_plans[pl].ships[0];
@@ -1302,7 +1302,7 @@ int pl;
         if (g_players[g_cur_player].tech_r > 2)
             g_pm16 = 0;
         else {
-            g_pm16 = g_costs[9] - g_players[g_planets[pl].owner]._08 + g_plans[pl].nav_tech - nt;
+            g_pm16 = g_costs[9] - g_players[g_planets[pl].owner].nav_rps + g_plans[pl].nav_tech - nt;
             g_pon16 = g_pm16;
             if (g_pm16 > budget / g_plans[pl].mult + g_plans[pl].nav_tech)
                 g_pm16 = budget / g_plans[pl].mult + g_plans[pl].nav_tech;
@@ -1354,18 +1354,18 @@ void plan_buttons()
 void planet_kill(pl)
 int pl;
 {
-    if (g_planets[pl]._0a > 90)
-        g_planets[pl]._0a = 90;
-    if (g_planets[pl]._0e > 100)
-        g_planets[pl]._0e = 100;
+    if (g_planets[pl].pop_max > 90)
+        g_planets[pl].pop_max = 90;
+    if (g_planets[pl].ind_max > 100)
+        g_planets[pl].ind_max = 100;
     g_planets[pl].event = 0;
     g_planets[pl].owner = 0;
-    g_planets[pl]._08 = 0;
+    g_planets[pl].orig_owner = 0;
     g_planets[pl].pop_cur = 0;
-    g_planets[pl]._10 = 0;
-    g_planets[pl]._12 = 0;
-    g_planets[pl]._16 = 0;
-    g_planets[pl]._18 = 0;
+    g_planets[pl].industry = 0;
+    g_planets[pl].soc_env = 0;
+    g_planets[pl].pdbs = 0;
+    g_planets[pl].armies = 0;
 }
 
 /* 1420:38EF -- RPs per unit of service population: with option 10 a
@@ -1376,17 +1376,17 @@ int pl;
     int c;
 
     if (g_advanced && g_plans[pl].mult != 2) {
-        if (g_planets[pl]._12 > 90)
+        if (g_planets[pl].soc_env > 90)
             c = 4;
-        else if (g_planets[pl]._12 > 75)
+        else if (g_planets[pl].soc_env > 75)
             c = 3;
-        else if (g_planets[pl]._12 > 60)
+        else if (g_planets[pl].soc_env > 60)
             c = 2;
         else
             c = 1;
     } else
         c = 1;
-    if (g_players[g_planets[pl].owner].tech_b < 3 && c > 1)
+    if (g_players[g_planets[pl].owner].level < 3 && c > 1)
         c--;
     return c;
 }
@@ -1419,21 +1419,21 @@ int pl, cost;
     if (cost > 0) {
         if (g_plans[pl].rp_avail < cost) {
             cost -= g_plans[pl].rp_avail;
-            g_players[g_planets[pl].owner]._02 -= cost;
-            g_plans[pl]._02 += cost;
+            g_players[g_planets[pl].owner].rps -= cost;
+            g_plans[pl].borrowed += cost;
             g_plans[pl].rp_avail = 0;
         } else
             g_plans[pl].rp_avail -= cost;
     } else if (cost < 0) {
         cost = -cost;
-        if (g_plans[pl]._02 < cost) {
-            g_players[g_planets[pl].owner]._02 += g_plans[pl]._02;
-            cost -= g_plans[pl]._02;
+        if (g_plans[pl].borrowed < cost) {
+            g_players[g_planets[pl].owner].rps += g_plans[pl].borrowed;
+            cost -= g_plans[pl].borrowed;
             g_plans[pl].rp_avail += cost;
-            g_plans[pl]._02 = 0;
+            g_plans[pl].borrowed = 0;
         } else {
-            g_players[g_planets[pl].owner]._02 += cost;
-            g_plans[pl]._02 -= cost;
+            g_players[g_planets[pl].owner].rps += cost;
+            g_plans[pl].borrowed -= cost;
         }
     }
     plan_calc(pl);
@@ -1473,9 +1473,9 @@ void plan_rpshow()
     register int i, lev;
 
     v = g_planets[g_cur_planet].pop_cur;
-    if (!g_advanced && g_planets[g_cur_planet]._0a < v)
-        v = g_planets[g_cur_planet]._0a;
-    gpp = g_planets[g_cur_planet]._10 * g_planets[g_cur_planet]._12 / 16 + v * 2;
+    if (!g_advanced && g_planets[g_cur_planet].pop_max < v)
+        v = g_planets[g_cur_planet].pop_max;
+    gpp = g_planets[g_cur_planet].industry * g_planets[g_cur_planet].soc_env / 16 + v * 2;
     if (g_advanced) {
         lev = g_players[g_planets[g_cur_planet].owner].tech_i;
         if (lev == 3)
@@ -1505,7 +1505,7 @@ void plan_rpshow()
         win_puts("INTDCT");
         g_planwin->attr = 31;
     } else {
-        sprintf(g_tmp, " %5d", g_players[g_cur_player]._02);
+        sprintf(g_tmp, " %5d", g_players[g_cur_player].rps);
         win_puts(g_tmp);
     }
     win_pad(x2 + 6);
@@ -1532,12 +1532,12 @@ void plan_rpshow()
     win_puts(lev < 3 ? (sprintf(g_tmp, " %4d", g_costs[lev + 3]), g_tmp) : "      ");
     if (g_advanced) {
         gotoxy(g_plan_xtech, rowv++);
-        sprintf(g_tmp, " %4d", g_players[g_cur_player]._08 + nt0);
+        sprintf(g_tmp, " %4d", g_players[g_cur_player].nav_rps + nt0);
         win_puts(g_tmp);
         lev = g_players[g_cur_player].tech_r;
         goto t2;
         do {
-            if (g_players[g_cur_player]._08 + nt0 < g_costs[lev + 7])
+            if (g_players[g_cur_player].nav_rps + nt0 < g_costs[lev + 7])
                 break;
             lev++;
         t2:;

@@ -302,7 +302,7 @@ This section describes how a game of *Reach for the Stars* v3.01 is driven: the 
 
 ### Player types
 
-Each player has a two-bit "level" field (in the code still called `PLAYER.tech_b`). The set-up screen gives it these values (`setup_screen`, `player_items` (newgame.c)):
+Each player has a two-bit "level" field (in the code still called `PLAYER.level`). The set-up screen gives it these values (`setup_screen`, `player_items` (newgame.c)):
 
 | value | type |
 |---|---|
@@ -326,7 +326,7 @@ At the start of each turn's pass the production markers are cleared (`plan_unmar
 - `turn_begin` picks the player who moves next (see "Order of play").
 - If that player is human, `human_turn` runs the interactive turn until the player ends it. With Advanced Rules on, the map is then redrawn with nobody's fleet markers (`map_draw_adv(0, 0)`).
 - If that player is a computer, then on a production turn the computer first gives its production orders (`ai_production` (ai.c)), and they are **carried out at once** (`plan_endturn` (prod.c)). After that come the computer's strategic assessment (`ai_turn`), the automatic scout moves (`ai_scouts`), merging of fleets at the same star (`fleets_merge`), the fleet orders (`ai_fleets`) and a second merge (ai.c, fleet.c).
-- The player is then marked as having moved this turn (`PLAYER._b4 = 1`).
+- The player is then marked as having moved this turn (`PLAYER.has_moved = 1`).
 
 When all four segments are done, `turn_end` (main.c) carries out the end-of-turn sequence for everybody.
 
@@ -334,7 +334,7 @@ A consequence: **production takes effect during the producing player's own segme
 
 ### Production turns and movement-only turns
 
-A flag (`g_5B78`) is set to 1 for turn 1 and flipped at the end of every turn (`game_new` (newgame.c), `turn_end` (main.c)). So **odd turns are "Movement and Production" turns and even turns are "Movement Only" turns**. These are the words shown in the player-selection box and the computer-turn announcement (`player_pick`, `ai_announce` (main.c)). On a production turn, each player's "may still produce" bit (`PLAYER._b5`) is set when that player's segment begins (`turn_begin` (main.c)). Ending production clears it.
+A flag (`g_prod_turn`) is set to 1 for turn 1 and flipped at the end of every turn (`game_new` (newgame.c), `turn_end` (main.c)). So **odd turns are "Movement and Production" turns and even turns are "Movement Only" turns**. These are the words shown in the player-selection box and the computer-turn announcement (`player_pick`, `ai_announce` (main.c)). On a production turn, each player's "may still produce" bit (`PLAYER.may_produce`) is set when that player's segment begins (`turn_begin` (main.c)). Ending production clears it.
 
 ### Order of play within a turn (hot seat)
 
@@ -343,7 +343,7 @@ A flag (`g_5B78`) is set to 1 for turn 1 and flipped at the end of every turn (`
 - If any human player has not yet moved this turn, a small box lists all four player names, the turn number, and "Movement and Production" or "Movement Only". Only humans who have not moved yet can be chosen (`player_pick` (main.c)). **The humans therefore choose among themselves who goes next, and all humans move before any computer player.**
 - Otherwise the computer player with the lowest number that has not yet moved goes next. A box "*name* Turn *n*" with the phase text is shown for 36 timer ticks (about two seconds) or until a key is pressed (`ai_announce` (main.c)).
 
-Then `turn_begin` checks whether the chosen player is still in the game. A player is in the game while they own a planet, *or* are the original owner of a planet now held by someone else (`PLANET._08`), *or* own a fleet. A player with none of these is turned into a Beginner computer player (level 0). If that player was human, a fanfare is played first (`sfx_fanfare`). A defeated human thus drops out of the hot-seat rotation. (The fleet test scans fleet slots 1 to 107 only, and the planet test all 108 planets.)
+Then `turn_begin` checks whether the chosen player is still in the game. A player is in the game while they own a planet, *or* are the original owner of a planet now held by someone else (`PLANET.orig_owner`), *or* own a fleet. A player with none of these is turned into a Beginner computer player (level 0). If that player was human, a fanfare is played first (`sfx_fanfare`). A defeated human thus drops out of the hot-seat rotation. (The fleet test scans fleet slots 1 to 107 only, and the planet test all 108 planets.)
 
 For a human who is still in the game, `turn_begin` also decides where the view starts:
 
@@ -370,7 +370,7 @@ The command-bar buttons are File, Status, AutoExp, EndTurn and AutoTurn (`game_s
 - **EndTurn** ends the turn. If production has not been finished, the current orders are carried out (`plan_endturn`). With "Automatic explorer move" (and no Advanced Rules) the scouts are then moved. Fleets at the same star are merged.
 - **AutoTurn** lets the computer play the rest of this player's turn. If production is still open, `ai_production` gives the orders and they are carried out. Then `ai_turn`, `ai_scouts` and `ai_fleets` run, and the fleets are merged.
 
-The File menu offers Save Game, Save Game As.., Restore Game.., End Game and Quit (`game_setup` (setup.c), `menu_run` (main.c)). Save Game is enabled only after a name has been chosen with Save Game As or Restore Game (`g_1662`).
+The File menu offers Save Game, Save Game As.., Restore Game.., End Game and Quit (`game_setup` (setup.c), `menu_run` (main.c)). Save Game is enabled only after a name has been chosen with Save Game As or Restore Game (`g_have_savename`).
 
 ### The end of a turn
 
@@ -393,7 +393,7 @@ The File menu offers Save Game, Save Game As.., Restore Game.., End Game and Qui
 12. **End-of-game checks** (see "End of the game").
 13. The production/movement flag is flipped, and the turn number goes up by 1.
 
-Note that the RP additions in step 11 happen every turn, including movement-only turns. (The RP pool is `PLAYER._02`; how it is spent is described under Production.)
+Note that the RP additions in step 11 happen every turn, including movement-only turns. (The RP pool is `PLAYER.rps`; how it is spent is described under Production.)
 
 ### Victory points
 
@@ -401,7 +401,7 @@ Each player has four victory-point categories. Their names in the Victory Point 
 
 **How points are earned**
 
-- **Develop**, every turn, for each planet whose owner is also its original owner (`PLANET._08`, set when the planet is colonised): `(population + industry) / 16` (`turn_end` (main.c)).
+- **Develop**, every turn, for each planet whose owner is also its original owner (`PLANET.orig_owner`, set when the planet is colonised): `(population + industry) / 16` (`turn_end` (main.c)).
 - **Conquest**, every turn, for each planet held by someone other than its original owner: `population/4 + industry/8 + defence/16`, each term truncated separately (`turn_end` (main.c)). "Population" is the current population (`_0c`), "industry" the current industry (`_10`) and "defence" the planetary defence figure (`_16`).
 - **Battles:** when a space battle ends, the last side still fighting scores the "losses" value accumulated by all the eliminated sides (`combat_end` (combat.c); see the Combat section).
 - **Destruction:** bombardment scores 4 per hit, plus 4 × industry when it wipes out the population, or 4 × (population + industry) when it wipes out the environment (`planet_attack` (combat.c); see the Combat section).
@@ -429,7 +429,7 @@ At the end of the game, `vp_vary` (main.c) is meant to re-weight a player. It fi
 `turn_end` (main.c) checks two conditions after the victory points have been added:
 
 - **Game length.** If the turn number is at least the game length, the game ends. Game length is set on the set-up screen, from 40 to 150 with a default of 40 (`setup_screen` (newgame.c)). So a 40-turn game ends after turn 40.
-- **Overwhelming victory.** This is checked only after turn 15 without Advanced Rules, or after turn 25 with them, and only while the "overwhelming victory still possible" flag (`g_587C`) is set. The flag is set at the start of every new game. If some player's weighted score is greater than the combined scores of all three other players (`total − score < score`), the game ends at once as an overwhelming victory.
+- **Overwhelming victory.** This is checked only after turn 15 without Advanced Rules, or after turn 25 with them, and only while the "overwhelming victory still possible" flag (`g_ovw_check`) is set. The flag is set at the start of every new game. If some player's weighted score is greater than the combined scores of all three other players (`total − score < score`), the game ends at once as an overwhelming victory.
 
 The **winner** is the player with the highest weighted score, using strict comparison, so a tie goes to the lower-numbered player. When the game ends, the VP Report is opened with all weights shown. A box then announces "End of game on turn *n*" and "Victory for *name*" or "Overwhelming victory for *name*", with two buttons (`game_over` (main.c)):
 
@@ -442,7 +442,7 @@ The game cannot end on elimination alone. A player who has lost everything becom
 
 ### Novas (option "Novas")
 
-Each star has a state (`STAR._1c`): 0 normal, 1 unstable, 2 nova remnant. A countdown value `g_1EE4` belongs to the unstable star. It is a static variable that is **not saved** with the game. Each turn `novas` (main.c) does the following:
+Each star has a state (`STAR.nova`): 0 normal, 1 unstable, 2 nova remnant. A countdown value `g_nova_timer` belongs to the unstable star. It is a static variable that is **not saved** with the game. Each turn `novas` (main.c) does the following:
 
 **1. The unstable star may explode.** `cand` is the highest-numbered star in state 1, if there is one. Its explosion chance is
 
@@ -452,9 +452,9 @@ and the star explodes if `rnd(100) < chance`, that is with probability (chance �
 
 When it explodes, the following happens. The map centres on the star, a growl sounds, and the star becomes a **nova remnant** (state 2). Every planet of the star is wiped out (`planet_kill` (prod.c)): owner, original owner, population, industry, social environment, defence, armies and event are all set to 0. The planets' maximum population, maximum industry and environment are also set to 0, and the star's planet count is set to 0. The fleets of all four players at the star (as recorded in the star's fleet table) are removed. The countdown is reset to 0.
 
-If the star does not explode, a second roll is made: if `rnd(100) < (6 − countdown)*5 + 10`, the countdown is set to 0. Otherwise the countdown goes down by 1. The second roll was evidently meant to calm the star, but the statement is written `g_stars[cand]._1c == 0` (a comparison, not an assignment), so **an unstable star never becomes stable again**. Each turn the countdown either drops by 1 or jumps to 0, so the explosion chance only grows. For example, on turn 30 with countdown 5 the chance is 3 + 5 + 8 = 16, so the star explodes with probability 15%. With countdown 0 it is 3 + 30 + 8 = 41 (40%).
+If the star does not explode, a second roll is made: if `rnd(100) < (6 − countdown)*5 + 10`, the countdown is set to 0. Otherwise the countdown goes down by 1. The second roll was evidently meant to calm the star, but the statement is written `g_stars[cand].nova == 0` (a comparison, not an assignment), so **an unstable star never becomes stable again**. Each turn the countdown either drops by 1 or jumps to 0, so the explosion chance only grows. For example, on turn 30 with countdown 5 the chance is 3 + 5 + 8 = 16, so the star explodes with probability 15%. With countdown 0 it is 3 + 30 + 8 = 41 (40%).
 
-**2. A star may become unstable.** Every turn, whether or not a star is already unstable, a random star `s` that is not a nova remnant is picked (`rnd(54) − 1`, repeated until it is not a remnant). Its chance starts at `turn/10`. For each planet of `s` whose owner's ship-technology level (`PLAYER.tech_d`, see Production) is 2 or more, the chance grows by `turn/10 + 10`. Unowned planets look up player slot 0, which the game never sets, so its level is normally 0. The planet loop stops early if the star's first planet is planet 0. If `rnd(100) < chance`, the star becomes unstable (state 1), and the countdown is set to 5. This can replace or reset a star that is already unstable.
+**2. A star may become unstable.** Every turn, whether or not a star is already unstable, a random star `s` that is not a nova remnant is picked (`rnd(54) − 1`, repeated until it is not a remnant). Its chance starts at `turn/10`. For each planet of `s` whose owner's ship-technology level (`PLAYER.tech_ship`, see Production) is 2 or more, the chance grows by `turn/10 + 10`. Unowned planets look up player slot 0, which the game never sets, so its level is normally 0. The planet loop stops early if the star's first planet is planet 0. If `rnd(100) < chance`, the star becomes unstable (state 1), and the countdown is set to 5. This can replace or reset a star that is already unstable.
 
 Consequences:
 
@@ -471,7 +471,7 @@ Effects of these states elsewhere:
 
 ### Xenophobes (option "Xenophobes")
 
-There are two xenophobe fleets. Each has a map position (column 0–33, row 0–22) and an "on map" flag (`g_marks[0..1]`). Both are off at the start of a game (`game_new` (newgame.c)) and are saved with the game. Each turn `xeno_turn` (main.c) treats each fleet in turn:
+There are two xenophobe fleets. Each has a map position (column 0–33, row 0–22) and an "on map" flag (`g_xeno[0..1]`). Both are off at the start of a game (`game_new` (newgame.c)) and are saved with the game. Each turn `xeno_turn` (main.c) treats each fleet in turn:
 
 - **If the fleet is on the map:**
   - With `rnd(100) < 15` (14%) it vanishes.
@@ -519,7 +519,7 @@ With presence, the report shows exact figures:
 
 | row | shows |
 |---|---|
-| Planet | "# n": the planet's orbit number (`PLANET._02`) |
+| Planet | "# n": the planet's orbit number (`PLANET.num`) |
 | Class | Primary, Sec, Tert'ry or Hostile |
 | Owner | "o/  *" when the owner is also the original owner, "o/ (f)" when f is the original owner, "*/  *" when unowned |
 | Pop | current / maximum population |
@@ -574,10 +574,10 @@ RFTS.INI is written by SETUP.EXE and read at start-up by `config_load` (save.c).
 | 0 | 2 | version, must be 0x0A02 (bytes 02 0A) |
 | 2 | 1 | display card: 0 EGA, 1 CGA, 2 Hercules, 3 Tandy, 4 CGA-type through the BIOS, 5/6 text with loaded font (6 = 350 lines), 7 EGA mode 10h (asm.asm notes) |
 | 3 | 1 | high-resolution flag (`g_2AAC`; CGA 640-wide mode per asm.asm) |
-| 4 | 1 | monochrome flag (`g_3296`; 1 turns all highlight colours into inverse/blink attributes) |
-| 5 | 1 | video flags (`g_5804`): bit 1 composite monitor; bits 0 and 2 are other display options (uncertain: bit 0 seems to control waiting for vertical retrace, bit 2 possibly "Alternate CGA Colors") |
+| 4 | 1 | monochrome flag (`g_mono`; 1 turns all highlight colours into inverse/blink attributes) |
+| 5 | 1 | video flags (`g_video_flags`): bit 1 composite monitor; bits 0 and 2 are other display options (uncertain: bit 0 seems to control waiting for vertical retrace, bit 2 possibly "Alternate CGA Colors") |
 | 6 | 2 | sound on |
-| 8 | 2 | star-twinkle animation on the map (`g_5AFC`, tested in `idle_hook` (map.c)) |
+| 8 | 2 | star-twinkle animation on the map (`g_twinkle_on`, tested in `idle_hook` (map.c)) |
 | 10 | 2 | length L of the following string, including its terminating NUL |
 | 12 | L | directory for saved games, e.g. "A:\" |
 
@@ -605,7 +605,7 @@ Saved games are written to the save directory as `XXXXXXXX.RFS`. The first eight
 | 11618 | 62 | the 31 production-cost values (see Production) |
 | 11680 | 12 | movement points of the 6 ship types: scouts, transports, Mark 1–4 (defaults 10, 5, 5, 8, 12, 17) |
 | 11692 | 2 | turn number |
-| 11694 | 2 | initial RPs (the set-up value, `g_2AB4`) |
+| 11694 | 2 | initial RPs (the set-up value, `g_init_rps`) |
 | 11696 | 2 | game length |
 | 11698 | 2 | production-turn flag (1 = Movement and Production) |
 | 11700 | 2 | the player whose turn it was |
@@ -623,7 +623,7 @@ Record layouts (byte offsets; bit fields are allocated from the low bit up, as M
 **Loading** (`game_load`, `game_restore` (save.c)):
 
 - The file version is checked. Any other version gives "Unable to read file / File created by incompatible version of RFTS" (and the file is left open).
-- The arrays are read back. The saved "player whose turn it was" is read into a separate variable (`g_58DC`), not into the current player.
+- The arrays are read back. The saved "player whose turn it was" is read into a separate variable (`g_resume_player`), not into the current player.
 - The star grid and the per-star fleet table are rebuilt (`grid_init` (newgame.c), `fleets_reindex` (fleet.c)).
 - The current turn is then broken off. In the main loop, every player's `ai_turn` is run, and the turn restarts **without** the end-of-turn sequence. Players who had already moved keep their "has moved" bit and are skipped.
 - The player who was moving when the game was saved keeps their saved "may still produce" bit, instead of having it set from the production-turn flag (`turn_begin` (main.c)). So they resume at the same step: production or movement.
@@ -632,7 +632,7 @@ A game restored from the set-up screen returns there. The player types can still
 
 **Not saved:**
 
-- The nova countdown `g_1EE4`.
+- The nova countdown `g_nova_timer`.
 - The game-over flag.
 - Some computer-player variables outside the AI table (uncertain which matter).
 
@@ -972,7 +972,7 @@ This section covers task forces (the code's fleet table), the hex map they move 
 
 The galaxy is a grid of **34 columns by 23 rows** of hexes, and it **wraps in both directions**, so it is a torus. Columns run 0–33 and rows 0–22. The grid has a cell for every hex (`g_grid[34][23]`). A cell holds −1 for empty space, 0–53 for a star (its index), or 54 + a nebula type for a nebula hex (`grid_init`, newgame.c). The standard map has 35 nebula hexes, all of type 1, so their code is 55. The movement code treats any code of 55 or more as debris (`fleets_move`, fleet.c).
 
-The hexes are laid out in vertical columns. **Odd-numbered columns sit half a hex lower** than even ones (`odd_row`, map.c; despite its name, the function is always given a column). Each hex is drawn as 2 × 2 characters (`hex_putc`, map.c).
+The hexes are laid out in vertical columns. **Odd-numbered columns sit half a hex lower** than even ones (`odd_col`, map.c; despite its name, the function is always given a column). Each hex is drawn as 2 × 2 characters (`hex_putc`, map.c).
 
 A note for readers of the source: in the position structures (stars, fleets), the field called `x` holds the **row** and `y` holds the **column**. For example, `g_grid[fleet.y][fleet.x]` reads a fleet's own hex.
 
@@ -1303,7 +1303,7 @@ When no human side is left in a battle, the window closes and the rest of the ba
 
 In a planet attack or invasion, Withdraw instead takes the whole attacking fleet out of the battle at once: its surviving ships become a new idle task force at the same star, and the side drops out. `combat_retreat` (combat.c)
 
-**Computer players** decide after each space-combat round, before losses are applied (`ai_combat` (ai.c)); they never retreat from planet attacks or invasions, where `ai_combat` is not called. Using strength = 4/6/10/20 per Mark 1–4 ship, with T = total strength of all sides in the battle (including its own) and M = its own strength: if T − M > M (it faces more strength than it has), it retreats when M ≤ 8, or otherwise when (T − M) / M × 5 > rnd(20) (integer division first); failing that, if it has more transports than rnd(10) it sends its transports away (`ai_scouts_out` (ai.c), which despite its name moves the transport slot). Either way it marks the star as explored. Retreating ships form a new fleet headed for the player's attack base, its home base or the nearest safe star (`ai_retreat`, `ai_refuge` (ai.c)); see the computer player section. Human players never trigger this logic.
+**Computer players** decide after each space-combat round, before losses are applied (`ai_combat` (ai.c)); they never retreat from planet attacks or invasions, where `ai_combat` is not called. Using strength = 4/6/10/20 per Mark 1–4 ship, with T = total strength of all sides in the battle (including its own) and M = its own strength: if T − M > M (it faces more strength than it has), it retreats when M ≤ 8, or otherwise when (T − M) / M × 5 > rnd(20) (integer division first); failing that, if it has more transports than rnd(10) it sends its transports away (`ai_transports_out` (ai.c), which despite its name moves the transport slot). Either way it marks the star as explored. Retreating ships form a new fleet headed for the player's attack base, its home base or the nearest safe star (`ai_retreat`, `ai_refuge` (ai.c)); see the computer player section. Human players never trigger this logic.
 
 ### End of a space battle and battle points
 
@@ -1451,7 +1451,7 @@ Skill level affects many separate rules. It does not change the strategy procedu
 | Saves RPs when short of money (the "thrift" rule) | no | yes | yes | `ai_want` |
 | Random extra warship and colonist when idle (chance 4/200 per planet) | yes | no | no | `ai_want` |
 | Under Advanced, strips a restless conquered planet's development | no | yes | yes | `ai_want` |
-| Leaves a picket, or stays, at a star with enemy planets | no | yes | yes | `ai_fleet_turn` |
+| Leaves a picket, or stays, at a star with enemy planets | no | yes | yes | `ai_fleet_local` |
 | Population limit below which an undefended planet is not invaded | `rnd(5)−1` (0–4) | `rnd(5)+5` (6–10) | `rnd(5)+6` (7–11) if the planet's social environment < 40, else `rnd(6)` (1–6) | `ai_attack` |
 | A scout destroyed by enemy warships still marks the star explored | no | chance 1/4 | chance 1/4 | `combat_scouts` (combat.c) |
 | Chance of riots on a planet whose service population is below its population | 50% (as for humans) | 25% | never | `planet_turn` (prod.c) |
@@ -1469,7 +1469,7 @@ The computer gets these advantages, besides the skill-level bonuses in the table
 - **Home placement.** Under Advanced, a computer player's home star must lie within 4 hexes of another star. `homes_place` (newgame.c)
 - **Information.** The decision routines read the exact state of the game, including data a human does not see on screen:
   - the owner, industry and PDBs of every planet in an explored system (`ai_assess`, `ai_attack`);
-  - the fleets of all players at any explored star (`ai_pick_base`), and at the attack target (`ai_fleet_move`);
+  - the fleets of all players at any explored star (`ai_pick_base`), and at the attack target (`ai_fleet_attack`);
   - all players' victory-point totals, even with option 8, "Hidden victory points" (`ai_grudge`).
 
   (uncertain: what a human can see of these is described in the reports section. For example, the system report hides owner and defence where the player has no presence.)
@@ -1517,7 +1517,7 @@ The Beginner and Experienced loops do not skip the player itself, so a leading c
 
 ### Sizing up the empire and the galaxy
 
-When the computer is free to choose a new plan, `ai_assess` goes through all planets. While a plan is still running, `ai_hold` only rescores the player's own planets as home bases.
+When the computer is free to choose a new plan, `ai_assess` goes through all planets. While a plan is still running, `ai_home_score` only rescores the player's own planets as home bases.
 
 **Own planets** are sorted into four counts:
 
@@ -1534,12 +1534,12 @@ Each own planet also gets a **home-base score**:
 - under Advanced, + (3 − class) × 2, which is 6 for a Primary planet and 0 for a Hostile one;
 - for each other player with a planet at the same star, + `rnd(5)+5`;
 - for each other player with a fleet at the same star, + `rnd(10)+5`;
-- if conquered and its PDBs × 2 < its population, + PDBs + `rnd(5)` + 10. `ai_hold` uses armies × 2 under Advanced; `ai_assess` always uses PDBs;
+- if conquered and its PDBs × 2 < its population, + PDBs + `rnd(5)` + 10. `ai_home_score` uses armies × 2 under Advanced; `ai_assess` always uses PDBs;
 - if conquered and at the current target star, + `rnd(5)+2`;
 - if weak with a population of 6–19, + maximum industry/2 + `rnd(5)`;
 - 0 if the star is unstable.
 
-The highest score wins. The comparison is strict, so the first planet wins a tie. The code then subtracts the score of the **last** own planet in the table from the winning score. That planet is usually not the current home base. The statement that apparently should have stored the current base's score is dead code in the original. In `ai_hold`, if every planet scores below 1, the result is 999 at the player's home star. In that case the code overwrites the chosen planet with the *star* of the last of the player's fleets that is not under way, and stores a star number where a planet number is expected. (uncertain: this looks like a bug. Its effect is a more or less arbitrary home base.) `ai_assess`, `ai_hold`
+The highest score wins. The comparison is strict, so the first planet wins a tie. The code then subtracts the score of the **last** own planet in the table from the winning score. That planet is usually not the current home base. The statement that apparently should have stored the current base's score is dead code in the original. In `ai_home_score`, if every planet scores below 1, the result is 999 at the player's home star. In that case the code overwrites the chosen planet with the *star* of the last of the player's fleets that is not under way, and stores a star number where a planet number is expected. (uncertain: this looks like a bug. Its effect is a more or less arbitrary home base.) `ai_assess`, `ai_home_score`
 
 Stars the player has explored are scored as targets, both **enemy planets** and **free planets**. Under Advanced only stars within range count.
 
@@ -1569,7 +1569,7 @@ The best planet becomes the attack candidate, with its **defence strength** (PDB
 
   Distances are capped at 50.
 
-The Advanced penalty makes sites close to a human player *more* attractive. `ai_assess`, `ai_near_own`, `ai_near_strong`
+The Advanced penalty makes sites close to a human player *more* attractive. `ai_assess`, `ai_near_own`, `ai_near_human`
 
 ### Choosing a plan
 
@@ -1738,15 +1738,15 @@ The same routines serve the human **AutoExp** button, and option 7, "Automatic e
 
 ### Fleet orders
 
-`ai_fleets` handles each idle fleet of the player in two steps. First it applies the **local rules** of `ai_fleet_turn`. Then whatever is left of the fleet follows the plan:
+`ai_fleets` handles each idle fleet of the player in two steps. First it applies the **local rules** of `ai_fleet_local`. Then whatever is left of the fleet follows the plan:
 
-- attack plan running: `ai_fleet_move`;
+- attack plan running: `ai_fleet_attack`;
 - colonise plan running: `ai_colonize`;
 - otherwise: `ai_settle`.
 
 Ships told to stay where they are become separate fleets ordered to their own star. The later steps therefore leave them alone, and they are merged back afterwards.
 
-**Local rules** (`ai_fleet_turn`):
+**Local rules** (`ai_fleet_local`):
 
 1. **Enemy fleet present.** If any other player has a fleet at the star, all warships stay. If the player has no planet there, this happens only with chance 3/5.
 2. **Advanced: garrisons.** Half of the transports go to the nearest conquered planet whose armies × 4 < its population, with an escort (see below).
@@ -1766,7 +1766,7 @@ Ships told to stay where they are become separate fleets ordered to their own st
 
 **Escorts** (`ai_escort`). Whenever transports split off to travel, they take transports/10 + 1 warships from the parent fleet, heaviest types first.
 
-**Attack plan** (`ai_fleet_move`). This does nothing unless both the base and the target are valid star numbers.
+**Attack plan** (`ai_fleet_attack`). This does nothing unless both the base and the target are valid star numbers.
 
 Away from the base:
 
@@ -1847,12 +1847,12 @@ After each round of a space battle, `ai_combat` adds up the warship strength of 
   |---|---|---|---|---|---|
   | Chance of retreat | 4/20 | 9/20 | 14/20 | 19/20 | certain |
 
-- If it stays, and it has more transports than `rnd(10)`, the transports alone leave the battle (`ai_scouts_out`, which despite its name moves transports).
+- If it stays, and it has more transports than `rnd(10)`, the transports alone leave the battle (`ai_transports_out`, which despite its name moves transports).
 - In every one of these cases, the star is marked explored for the player.
 
 `ai_combat`
 
-**Where to go** (`ai_retreat`, `ai_scouts_out`):
+**Where to go** (`ai_retreat`, `ai_transports_out`):
 
 - the attack base, if the player is in attack mode, is not already there and the base is stable;
 - otherwise the home base, if it is not already there and the home base is stable;
