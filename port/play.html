@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Reach for the Stars — HTML port</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b0e17'/><path d='M16 5l3 7.5 8 .7-6 5.2 1.8 7.8L16 22l-6.8 4.2L11 18.4 5 13.2l8-.7z' fill='%23ffb547'/></svg>" />
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #0b0e17; color: #c7d0e0;
+      font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    }
+    header { text-align: center; padding: 18px 16px 6px; }
+    header h1 { font-size: 18px; margin: 0 0 2px; font-weight: 650; letter-spacing: .2px; }
+    header p { margin: 0; color: #7f8aa3; font-size: 12.5px; }
+    header a { color: #ffb547; text-decoration: none; }
+    #drop {
+      margin: 24px; max-width: 560px; padding: 40px 28px; text-align: center;
+      border: 1.5px dashed #2a3450; border-radius: 14px; background: #10131d;
+    }
+    #drop.drag { border-color: #ffb547; background: #141829; }
+    #drop h2 { margin: 0 0 8px; font-size: 15px; color: #e6ebf5; }
+    #drop p { margin: 6px 0; color: #8a93ab; font-size: 12.5px; }
+    #drop code { background: #1b2030; padding: 1px 5px; border-radius: 4px; color: #ffcf87; }
+    #pick { margin-top: 14px; }
+    button.file {
+      background: #1d2744; color: #dfe6f3; border: 1px solid #334066; border-radius: 8px;
+      padding: 8px 14px; font: inherit; cursor: pointer;
+    }
+    button.file:hover { background: #26335a; }
+    #stage { display: none; flex-direction: column; align-items: center; padding: 8px 0 28px; }
+    #screen-wrap { background: #000; padding: 10px; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+    canvas { display: block; }
+    #help { margin-top: 12px; color: #7f8aa3; font-size: 12px; max-width: 720px; text-align: center; }
+    #help b { color: #c7d0e0; font-weight: 600; }
+    .err { color: #ff8f8f; }
+    kbd { background: #1b2030; border: 1px solid #333c56; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: 11px ui-monospace, monospace; color: #e6ebf5; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Reach for the Stars — HTML port</h1>
+    <p>A reconstruction-based port. Logic translated from the decompiled source; assets read from your own game files. <a href="../">about</a></p>
+  </header>
+
+  <div id="drop">
+    <h2>Load your game files</h2>
+    <p>Drag the folder with <code>RFTS.EXE</code> (and <code>HGC.FNT</code>, <code>*.PCX</code>) onto this box.</p>
+    <p>Nothing is uploaded — the files are read in your browser.</p>
+    <div id="pick"><button class="file" id="pickbtn">Choose folder…</button></div>
+    <input id="file-input" type="file" webkitdirectory multiple hidden />
+    <p id="status" class="" style="margin-top:14px"></p>
+  </div>
+
+  <div id="stage">
+    <div id="screen-wrap"></div>
+    <div id="help">
+      <b>Arrow keys</b> move the cursor across the galaxy · <b>Enter</b> inspects the star ·
+      <b>T</b> twinkle · the viewport scrolls as you reach the edges.
+      <div style="margin-top:6px">Early build: new standard game, galaxy map. Production, fleets and combat are coming.</div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/boot.js"></script>
+</body>
+</html>
